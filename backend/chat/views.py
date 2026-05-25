@@ -1,0 +1,337 @@
+"""
+Archivo      : chat/views.py
+Descripción  : Vistas REST para mensajería institucional interna.
+               Gestiona conversaciones (1-a-1) y mensajes entre usuarios de la misma
+               institución. Filtra por el par remitente/destinatario con Q objects.
+Autor        : Jhonatan Felipe Vera Rico
+Creado       : 2026-05-25
+Dependencias : djangorestframework, config.permissions, chat.models
+"""
+
+from django.utils import timezone
+from django.db.models import Q
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
+
+from .models import (
+    Conversation, DirectMessage, Channel, ChannelMessage,
+    MessageReadDirect, MessageReadChannel, MessageEditHistory,
+)
+from .serializers import (
+    ConversationSerializer, DirectMessageSerializer,
+    ChannelSerializer, ChannelMessageSerializer,
+)
+from config.permissions import IsStaff, IsStaffOrStudent, IsTeacher
+
+
+# ── Conversaciones ────────────────────────────────────────────────────────────
+
+class ConversationListView(APIView):
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Listar conversaciones del usuario',
+        responses={200: ConversationSerializer(many=True)},
+        tags=['chat'],
+    )
+    def get(self, request):
+        qs = Conversation.objects.filter(
+            Q(user_a=request.user) | Q(user_b=request.user)
+        ).select_related('user_a', 'user_b').order_by('-last_message_at')
+        return Response(ConversationSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Crear conversación 1:1',
+        description='Se ordena user_a < user_b automáticamente para evitar duplicados.',
+        request=ConversationSerializer,
+        responses={201: ConversationSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def post(self, request):
+        user_a_id      = request.data.get('user_a')
+        user_b_id      = request.data.get('user_b')
+        institution_id = request.data.get('institution')
+        if user_a_id and user_b_id:
+            a, b = sorted([str(user_a_id), str(user_b_id)])
+            # Return existing conversation instead of failing with 400
+            existing = Conversation.objects.filter(
+                user_a_id=a, user_b_id=b, institution_id=institution_id
+            ).first()
+            if existing:
+                return Response(ConversationSerializer(existing).data, status=status.HTTP_200_OK)
+            data = {**request.data, 'user_a': a, 'user_b': b}
+        else:
+            data = request.data
+        serializer = ConversationSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# ── Mensajes directos ─────────────────────────────────────────────────────────
+
+class DirectMessageListView(APIView):
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Listar mensajes de una conversación',
+        description='No muestra mensajes eliminados (is_deleted=True).',
+        responses={200: DirectMessageSerializer(many=True)},
+        tags=['chat'],
+    )
+    def get(self, request, conversation_id):
+        qs = DirectMessage.objects.filter(
+            conversation_id=conversation_id, is_deleted=False
+        ).select_related('sender').order_by('sent_at')
+        return Response(DirectMessageSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Enviar mensaje directo',
+        request=DirectMessageSerializer,
+        responses={201: DirectMessageSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def post(self, request, conversation_id):
+        data = {**request.data, 'conversation': str(conversation_id), 'sender': str(request.user.id)}
+        serializer = DirectMessageSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            # Keep last_message_at up-to-date so the conversation list stays sorted
+            Conversation.objects.filter(pk=conversation_id).update(
+                last_message_at=timezone.now()
+            )
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class DirectMessageDetailView(APIView):
+    permission_classes = [IsStaffOrStudent]
+
+    def _get(self, pk):
+        try:
+            return DirectMessage.objects.get(pk=pk, is_deleted=False)
+        except DirectMessage.DoesNotExist:
+            return None
+
+    @extend_schema(
+        summary='Editar mensaje directo',
+        request={'application/json': {'type': 'object', 'properties': {'body': {'type': 'string'}}}},
+        responses={200: DirectMessageSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def patch(self, request, pk):
+        msg = self._get(pk)
+        if not msg:
+            return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        if str(msg.sender_id) != str(request.user.id):
+            return Response({'error': 'Solo el autor puede editar su mensaje.'}, status=status.HTTP_403_FORBIDDEN)
+        new_body = request.data.get('body', '').strip()
+        if not new_body:
+            return Response({'error': 'El cuerpo no puede estar vacío.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        MessageEditHistory.objects.create(
+            message_id=msg.id, context='direct', action='edit',
+            acted_by=request.user, body_before=msg.body,
+        )
+        DirectMessage.objects.filter(pk=pk).update(
+            original_body=msg.original_body or msg.body,
+            body=new_body,
+            edited_by=request.user,
+            edited_at=timezone.now(),
+        )
+        msg.refresh_from_db()
+        return Response(DirectMessageSerializer(msg).data)
+
+    @extend_schema(
+        summary='Eliminar mensaje directo (soft-delete)',
+        responses={204: None, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def delete(self, request, pk):
+        msg = self._get(pk)
+        if not msg:
+            return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        is_author  = str(msg.sender_id) == str(request.user.id)
+        is_staff   = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
+        if not (is_author or is_staff):
+            return Response({'error': 'Sin permiso para eliminar este mensaje.'}, status=status.HTTP_403_FORBIDDEN)
+
+        MessageEditHistory.objects.create(
+            message_id=msg.id, context='direct', action='delete',
+            acted_by=request.user, body_before=msg.body,
+        )
+        DirectMessage.objects.filter(pk=pk).update(
+            is_deleted=True, deleted_at=timezone.now(), deleted_by=request.user,
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DirectMessageReadView(APIView):
+    """Marca un mensaje directo como leído por el usuario autenticado."""
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Marcar mensaje directo como leído',
+        responses={201: OpenApiTypes.OBJECT, 200: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def post(self, request, pk):
+        try:
+            msg = DirectMessage.objects.get(pk=pk, is_deleted=False)
+        except DirectMessage.DoesNotExist:
+            return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        _, created = MessageReadDirect.objects.get_or_create(message=msg, user=request.user)
+        return Response({'read': True}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
+# ── Canales ───────────────────────────────────────────────────────────────────
+
+class ChannelListView(APIView):
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsTeacher()]
+        return [IsStaffOrStudent()]
+
+    @extend_schema(
+        summary='Listar canales del usuario',
+        parameters=[
+            OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
+        ],
+        responses={200: ChannelSerializer(many=True)},
+        tags=['chat'],
+    )
+    def get(self, request):
+        institution_id = request.query_params.get('institution_id')
+        qs = Channel.objects.filter(members__user=request.user)
+        if institution_id:
+            qs = qs.filter(institution_id=institution_id)
+        return Response(ChannelSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Crear canal',
+        request=ChannelSerializer,
+        responses={201: ChannelSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def post(self, request):
+        serializer = ChannelSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(created_by=request.user)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# ── Mensajes de canal ─────────────────────────────────────────────────────────
+
+class ChannelMessageListView(APIView):
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Listar mensajes de un canal',
+        description='No muestra mensajes eliminados.',
+        responses={200: ChannelMessageSerializer(many=True)},
+        tags=['chat'],
+    )
+    def get(self, request, channel_id):
+        qs = ChannelMessage.objects.filter(
+            channel_id=channel_id, is_deleted=False
+        ).select_related('sender').order_by('sent_at')
+        return Response(ChannelMessageSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Enviar mensaje al canal',
+        request=ChannelMessageSerializer,
+        responses={201: ChannelMessageSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def post(self, request, channel_id):
+        data = {**request.data, 'channel': str(channel_id), 'sender': str(request.user.id)}
+        serializer = ChannelMessageSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ChannelMessageDetailView(APIView):
+    permission_classes = [IsStaffOrStudent]
+
+    def _get(self, pk):
+        try:
+            return ChannelMessage.objects.get(pk=pk, is_deleted=False)
+        except ChannelMessage.DoesNotExist:
+            return None
+
+    @extend_schema(
+        summary='Editar mensaje de canal',
+        request={'application/json': {'type': 'object', 'properties': {'body': {'type': 'string'}}}},
+        responses={200: ChannelMessageSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def patch(self, request, pk):
+        msg = self._get(pk)
+        if not msg:
+            return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        if str(msg.sender_id) != str(request.user.id):
+            return Response({'error': 'Solo el autor puede editar su mensaje.'}, status=status.HTTP_403_FORBIDDEN)
+        new_body = request.data.get('body', '').strip()
+        if not new_body:
+            return Response({'error': 'El cuerpo no puede estar vacío.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        MessageEditHistory.objects.create(
+            message_id=msg.id, context='channel', action='edit',
+            acted_by=request.user, body_before=msg.body,
+        )
+        ChannelMessage.objects.filter(pk=pk).update(
+            original_body=msg.original_body or msg.body,
+            body=new_body,
+            edited_by=request.user,
+            edited_at=timezone.now(),
+        )
+        msg.refresh_from_db()
+        return Response(ChannelMessageSerializer(msg).data)
+
+    @extend_schema(
+        summary='Eliminar mensaje de canal (soft-delete)',
+        responses={204: None, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def delete(self, request, pk):
+        msg = self._get(pk)
+        if not msg:
+            return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        is_author = str(msg.sender_id) == str(request.user.id)
+        is_staff  = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
+        if not (is_author or is_staff):
+            return Response({'error': 'Sin permiso para eliminar este mensaje.'}, status=status.HTTP_403_FORBIDDEN)
+
+        MessageEditHistory.objects.create(
+            message_id=msg.id, context='channel', action='delete',
+            acted_by=request.user, body_before=msg.body,
+        )
+        ChannelMessage.objects.filter(pk=pk).update(
+            is_deleted=True, deleted_at=timezone.now(), deleted_by=request.user,
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ChannelMessageReadView(APIView):
+    """Marca un mensaje de canal como leído."""
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Marcar mensaje de canal como leído',
+        responses={201: OpenApiTypes.OBJECT, 200: OpenApiTypes.OBJECT},
+        tags=['chat'],
+    )
+    def post(self, request, pk):
+        try:
+            msg = ChannelMessage.objects.get(pk=pk, is_deleted=False)
+        except ChannelMessage.DoesNotExist:
+            return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        _, created = MessageReadChannel.objects.get_or_create(message=msg, user=request.user)
+        return Response({'read': True}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
