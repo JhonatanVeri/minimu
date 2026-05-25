@@ -1,0 +1,128 @@
+"""
+Tests unitarios — LoginView
+Cubre: credenciales válidas, credenciales inválidas, usuario inactivo,
+cuenta bloqueada, usuario inexistente, flujo 2FA.
+"""
+
+import pytest
+import bcrypt
+from datetime import timedelta
+from unittest.mock import patch, MagicMock
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from accounts.tests.factories import UserFactory
+
+
+URL = '/api/auth/login/'
+
+
+# ── Helpers ──────────────────────────────────────────────────────────────────
+
+def _make_password(plain: str) -> str:
+    return bcrypt.hashpw(plain.encode(), bcrypt.gensalt(4)).decode()
+
+
+# ── Tests sin 2FA ─────────────────────────────────────────────────────────────
+
+@pytest.mark.django_db
+class TestLoginView:
+
+    def setup_method(self):
+        self.client = APIClient()
+
+    def test_login_exitoso(self):
+        user = UserFactory(password=_make_password('Test1234!'), requires_2fa=False)
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
+        assert resp.status_code == 200
+        data = resp.json()
+        assert 'access' in data
+        assert 'refresh' in data
+        assert data['user']['email'] == user.email
+        assert data['user']['role'] == user.role
+
+    def test_login_password_incorrecto(self):
+        user = UserFactory(password=_make_password('Test1234!'))
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Mal123!'}, format='json')
+        assert resp.status_code == 401
+        assert 'error' in resp.json()
+
+    def test_login_usuario_inexistente(self):
+        resp = self.client.post(URL, {'email': 'noexiste@test.com', 'password': 'Test1234!'}, format='json')
+        assert resp.status_code == 401
+
+    def test_login_usuario_inactivo(self):
+        user = UserFactory(password=_make_password('Test1234!'), is_active=False)
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
+        assert resp.status_code == 403
+        assert 'inactivo' in resp.json()['error'].lower()
+
+    def test_login_cuenta_bloqueada(self):
+        locked = timezone.now() + timedelta(minutes=10)
+        user = UserFactory(password=_make_password('Test1234!'), locked_until=locked)
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
+        assert resp.status_code == 403
+        assert 'bloqueada' in resp.json()['error'].lower()
+
+    def test_login_payload_vacio(self):
+        resp = self.client.post(URL, {}, format='json')
+        assert resp.status_code == 400
+
+    def test_login_email_invalido(self):
+        resp = self.client.post(URL, {'email': 'noesunemail', 'password': 'Test1234!'}, format='json')
+        assert resp.status_code == 400
+
+    def test_login_incrementa_failed_attempts(self):
+        from accounts.models import User
+        user = UserFactory(password=_make_password('Test1234!'), failed_attempts=0)
+        self.client.post(URL, {'email': user.email, 'password': 'MalPassw0rd!'}, format='json')
+        user.refresh_from_db()
+        assert user.failed_attempts == 1
+
+    def test_login_exitoso_resetea_failed_attempts(self):
+        from accounts.models import User
+        user = UserFactory(password=_make_password('Test1234!'), failed_attempts=3)
+        self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
+        user.refresh_from_db()
+        assert user.failed_attempts == 0
+
+    def test_login_cinco_intentos_bloquea_cuenta(self):
+        from accounts.models import User
+        user = UserFactory(password=_make_password('Test1234!'), failed_attempts=4)
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Mal!'}, format='json')
+        assert resp.status_code == 401
+        user.refresh_from_db()
+        assert user.locked_until is not None
+
+
+# ── Tests con 2FA ─────────────────────────────────────────────────────────────
+
+@pytest.mark.django_db
+class TestLogin2FA:
+
+    def setup_method(self):
+        self.client = APIClient()
+
+    @patch('accounts.views._send_otp_email')
+    def test_login_2fa_retorna_requires_2fa(self, mock_email):
+        user = UserFactory(password=_make_password('Test1234!'), requires_2fa=True)
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data.get('requires_2fa') is True
+        assert 'user_id' in data
+        assert 'email_hint' in data
+        mock_email.assert_called_once()
+
+    @patch('accounts.views._send_otp_email')
+    def test_login_2fa_email_hint_enmascarado(self, mock_email):
+        user = UserFactory(
+            email='rector@minimu.com',
+            password=_make_password('Test1234!'),
+            requires_2fa=True,
+        )
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
+        hint = resp.json()['email_hint']
+        assert '***' in hint
+        assert hint.startswith('rec')
