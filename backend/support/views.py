@@ -1,0 +1,143 @@
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import AllowAny
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
+
+from .models import SupportTicket, SupportMessage
+from .serializers import (
+    SupportTicketSerializer, SupportTicketListSerializer,
+    SupportMessageSerializer,
+)
+
+
+def _is_superadmin(user):
+    return user.is_authenticated and getattr(user, 'role', None) == 'SUPERADMIN'
+
+
+class SupportTicketListView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        summary='Listar tickets de soporte (superadmin)',
+        parameters=[
+            OpenApiParameter('status', OpenApiTypes.STR, description='Filtrar: OPEN, IN_PROGRESS, CLOSED'),
+        ],
+        responses={200: SupportTicketListSerializer(many=True)},
+        tags=['support'],
+    )
+    def get(self, request):
+        if not _is_superadmin(request.user):
+            return Response({'error': 'No autorizado'}, status=status.HTTP_403_FORBIDDEN)
+        qs = SupportTicket.objects.prefetch_related('messages').all()
+        st = request.query_params.get('status')
+        if st:
+            qs = qs.filter(status=st)
+        return Response(SupportTicketListSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Crear ticket de soporte (público)',
+        tags=['support'],
+    )
+    def post(self, request):
+        data = dict(request.data)
+
+        if request.user.is_authenticated:
+            data['name']  = request.user.name or request.user.email
+            data['email'] = request.user.email
+
+        name    = (data.get('name') or '').strip()
+        email   = (data.get('email') or '').strip()
+        subject = (data.get('subject') or '').strip()
+        body    = (data.get('body') or '').strip()
+
+        if not name or not email or not subject or not body:
+            return Response(
+                {'error': 'name, email, subject y body son requeridos'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        ticket = SupportTicket.objects.create(
+            name=name,
+            email=email,
+            subject=subject,
+            user=request.user if request.user.is_authenticated else None,
+        )
+        SupportMessage.objects.create(
+            ticket=ticket,
+            sender_name=name,
+            is_staff=False,
+            body=body,
+        )
+        return Response(SupportTicketSerializer(ticket).data, status=status.HTTP_201_CREATED)
+
+
+class SupportTicketDetailView(APIView):
+    permission_classes = [AllowAny]
+
+    def _get(self, pk):
+        try:
+            return SupportTicket.objects.prefetch_related('messages').get(pk=pk)
+        except SupportTicket.DoesNotExist:
+            return None
+
+    @extend_schema(
+        summary='Detalle de ticket con mensajes',
+        responses={200: SupportTicketSerializer, 404: OpenApiTypes.OBJECT},
+        tags=['support'],
+    )
+    def get(self, request, pk):
+        ticket = self._get(pk)
+        if not ticket:
+            return Response({'error': 'Ticket no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(SupportTicketSerializer(ticket).data)
+
+    @extend_schema(summary='Cambiar estado del ticket (superadmin)', tags=['support'])
+    def patch(self, request, pk):
+        if not _is_superadmin(request.user):
+            return Response({'error': 'No autorizado'}, status=status.HTTP_403_FORBIDDEN)
+        ticket = self._get(pk)
+        if not ticket:
+            return Response({'error': 'Ticket no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        new_status = request.data.get('status')
+        if new_status not in ['OPEN', 'IN_PROGRESS', 'CLOSED']:
+            return Response({'error': 'Estado inválido'}, status=status.HTTP_400_BAD_REQUEST)
+        ticket.status = new_status
+        ticket.save(update_fields=['status', 'updated_at'])
+        return Response(SupportTicketSerializer(ticket).data)
+
+
+class SupportMessageCreateView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(summary='Enviar mensaje en un ticket', tags=['support'])
+    def post(self, request, pk):
+        try:
+            ticket = SupportTicket.objects.get(pk=pk)
+        except SupportTicket.DoesNotExist:
+            return Response({'error': 'Ticket no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+
+        if ticket.status == 'CLOSED':
+            return Response({'error': 'El ticket está cerrado'}, status=status.HTTP_400_BAD_REQUEST)
+
+        body = (request.data.get('body') or '').strip()
+        if not body:
+            return Response({'error': 'body es requerido'}, status=status.HTTP_400_BAD_REQUEST)
+
+        is_staff = _is_superadmin(request.user)
+        if is_staff:
+            sender_name = 'Soporte MINIMU'
+            if ticket.status == 'OPEN':
+                ticket.status = 'IN_PROGRESS'
+                ticket.save(update_fields=['status', 'updated_at'])
+        else:
+            sender_name = ticket.name
+
+        msg = SupportMessage.objects.create(
+            ticket=ticket,
+            sender_name=sender_name,
+            is_staff=is_staff,
+            body=body,
+        )
+        return Response(SupportMessageSerializer(msg).data, status=status.HTTP_201_CREATED)

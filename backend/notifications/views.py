@@ -1,0 +1,76 @@
+"""
+Archivo      : notifications/views.py
+Descripción  : Vistas REST para notificaciones en tiempo real del usuario.
+               Permite listar notificaciones propias y marcarlas como leídas.
+               Cada notificación está vinculada al usuario y a su institución.
+Autor        : Jhonatan Felipe Vera Rico
+Creado       : 2026-05-25
+Dependencias : djangorestframework, config.permissions, notifications.models
+"""
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
+
+from .models import NotificationLog
+from .serializers import NotificationLogSerializer
+from config.permissions import IsStaff, IsStaffOrStudent
+
+
+class NotificationLogListView(APIView):
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsStaff()]
+        return [IsStaffOrStudent()]
+
+    @extend_schema(
+        summary='Listar notificaciones',
+        description='Cada usuario ve sus propias notificaciones. Staff puede filtrar por recipient_id.',
+        parameters=[
+            OpenApiParameter('recipient_id',   OpenApiTypes.UUID, description='Filtrar por usuario (solo staff)'),
+            OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
+            OpenApiParameter('type',           OpenApiTypes.STR,  description='Tipo: USER_CREATED, CREDENTIALS_SENT, GRADE_PUBLISHED'),
+            OpenApiParameter('success',        OpenApiTypes.BOOL, description='Filtrar por éxito/fallo del envío'),
+        ],
+        responses={200: NotificationLogSerializer(many=True)},
+        tags=['notifications'],
+    )
+    def get(self, request):
+        recipient_id   = request.query_params.get('recipient_id')
+        institution_id = request.query_params.get('institution_id')
+        notif_type     = request.query_params.get('type')
+        success        = request.query_params.get('success')
+
+        is_staff = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
+
+        if is_staff and recipient_id:
+            qs = NotificationLog.objects.filter(recipient_id=recipient_id)
+        else:
+            qs = NotificationLog.objects.filter(recipient=request.user)
+
+        if institution_id:
+            qs = qs.filter(institution_id=institution_id)
+        if notif_type:
+            qs = qs.filter(type=notif_type)
+        if success is not None:
+            qs = qs.filter(success=(success.lower() == 'true'))
+
+        return Response(
+            NotificationLogSerializer(qs.order_by('-sent_at'), many=True).data
+        )
+
+    @extend_schema(
+        summary='Registrar notificación',
+        description='Solo staff. Útil para registrar avisos manuales enviados.',
+        request=NotificationLogSerializer,
+        responses={201: NotificationLogSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['notifications'],
+    )
+    def post(self, request):
+        serializer = NotificationLogSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
