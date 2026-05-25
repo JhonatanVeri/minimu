@@ -1,0 +1,616 @@
+"""
+Archivo      : lms/views.py
+Descripción  : Vistas del módulo LMS — semanas, actividades (TASK/FORM/PDF/FORUM),
+               entregas de estudiantes, respuestas a formularios y foros de discusión.
+               El acceso está segmentado por rol: docentes crean, estudiantes entregan.
+Autor        : Jhonatan Felipe Vera Rico
+Creado       : 2026-05-25
+Dependencias : djangorestframework, config.permissions, lms.models, lms.serializers
+"""
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
+
+from students.models import Student
+from .models import (
+    CourseWeek, Activity, Form, FormQuestion, FormOption,
+    Forum, ForumPost, Submission, FormResponse, StudentCourseStatus,
+)
+from .serializers import (
+    CourseWeekSerializer, ActivitySerializer,
+    FormSerializer, FormStudentSerializer,
+    FormQuestionSerializer, FormOptionSerializer,
+    ForumSerializer, ForumPostSerializer,
+    SubmissionSerializer, FormResponseSerializer,
+    StudentCourseStatusSerializer,
+)
+from config.permissions import IsTeacher, IsStaff, IsStaffOrStudent
+
+
+class CourseWeekListView(APIView):
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsTeacher()]
+        return [IsStaffOrStudent()]
+
+    @extend_schema(
+        summary='Listar semanas del curso',
+        parameters=[
+            OpenApiParameter('course_id', OpenApiTypes.UUID, description='Filtrar por curso'),
+        ],
+        responses={200: CourseWeekSerializer(many=True)},
+        tags=['lms'],
+    )
+    def get(self, request):
+        course_id = request.query_params.get('course_id')
+        qs = CourseWeek.objects.all()
+        if course_id:
+            qs = qs.filter(course_id=course_id)
+        return Response(CourseWeekSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Crear semana',
+        request=CourseWeekSerializer,
+        responses={201: CourseWeekSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def post(self, request):
+        serializer = CourseWeekSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class CourseWeekDetailView(APIView):
+    def get_permissions(self):
+        if self.request.method in ('PATCH', 'DELETE'):
+            return [IsTeacher()]
+        return [IsStaffOrStudent()]
+
+    def _get(self, pk):
+        try:
+            return CourseWeek.objects.get(pk=pk)
+        except CourseWeek.DoesNotExist:
+            return None
+
+    @extend_schema(summary='Detalle de semana', responses={200: CourseWeekSerializer, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    def get(self, request, pk):
+        week = self._get(pk)
+        if not week:
+            return Response({'error': 'Semana no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(CourseWeekSerializer(week).data)
+
+    @extend_schema(summary='Actualizar semana', request=CourseWeekSerializer, responses={200: CourseWeekSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    def patch(self, request, pk):
+        week = self._get(pk)
+        if not week:
+            return Response({'error': 'Semana no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = CourseWeekSerializer(week, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @extend_schema(summary='Eliminar semana (y sus actividades)', responses={204: None, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    def delete(self, request, pk):
+        week = self._get(pk)
+        if not week:
+            return Response({'error': 'Semana no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        week.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ActivityDetailView(APIView):
+    def get_permissions(self):
+        if self.request.method in ('PATCH', 'DELETE'):
+            return [IsTeacher()]
+        return [IsStaffOrStudent()]
+
+    def _get(self, pk):
+        try:
+            return Activity.objects.prefetch_related('resources').get(pk=pk)
+        except Activity.DoesNotExist:
+            return None
+
+    @extend_schema(summary='Detalle de actividad', responses={200: ActivitySerializer, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    def get(self, request, pk):
+        activity = self._get(pk)
+        if not activity:
+            return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(ActivitySerializer(activity).data)
+
+    @extend_schema(summary='Actualizar actividad', request=ActivitySerializer, responses={200: ActivitySerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    def patch(self, request, pk):
+        activity = self._get(pk)
+        if not activity:
+            return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = ActivitySerializer(activity, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @extend_schema(summary='Eliminar actividad', responses={204: None, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    def delete(self, request, pk):
+        activity = self._get(pk)
+        if not activity:
+            return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        activity.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ActivityListView(APIView):
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsTeacher()]
+        return [IsStaffOrStudent()]
+
+    @extend_schema(
+        summary='Listar actividades',
+        parameters=[
+            OpenApiParameter('course_id', OpenApiTypes.UUID, description='Filtrar por curso'),
+            OpenApiParameter('week_id',   OpenApiTypes.UUID, description='Filtrar por semana'),
+            OpenApiParameter('group_id',  OpenApiTypes.UUID, description='Filtrar por grupo (útil para padres)'),
+        ],
+        responses={200: ActivitySerializer(many=True)},
+        tags=['lms'],
+    )
+    def get(self, request):
+        course_id = request.query_params.get('course_id')
+        week_id   = request.query_params.get('week_id')
+        group_id  = request.query_params.get('group_id')
+        qs = Activity.objects.prefetch_related('resources').all()
+        if course_id:
+            qs = qs.filter(course_id=course_id)
+        if week_id:
+            qs = qs.filter(course_week_id=week_id)
+        if group_id:
+            qs = qs.filter(course__group_id=group_id)
+        return Response(ActivitySerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Crear actividad',
+        description='Tipo puede ser FORM, PDF o FORUM. Las fechas opens_at deben ser anteriores a closes_at.',
+        request=ActivitySerializer,
+        responses={201: ActivitySerializer, 400: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def post(self, request):
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+
+        # Auto-resolve course_week: find first week for the course, or create one
+        if not data.get('course_week') and data.get('course'):
+            try:
+                from academic.models import Course as AcademicCourse
+                course_obj = AcademicCourse.objects.get(pk=data['course'])
+                week = CourseWeek.objects.filter(course=course_obj).order_by('week_number').first()
+                if not week:
+                    week = CourseWeek.objects.create(
+                        course=course_obj,
+                        institution_id=course_obj.institution_id,
+                        week_number=1,
+                        title='General',
+                        is_enabled=True,
+                    )
+                data['course_week'] = str(week.id)
+            except Exception:
+                pass
+
+        serializer = ActivitySerializer(data=data)
+        if serializer.is_valid():
+            serializer.save(created_by=request.user)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class FormDetailView(APIView):
+    """Vista docente/staff: banco completo con respuestas correctas."""
+    permission_classes = [IsTeacher]
+
+    @extend_schema(
+        summary='Ver formulario completo (docente)',
+        responses={200: FormSerializer, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def get(self, request, activity_id):
+        try:
+            form = Form.objects.prefetch_related('questions__options').get(activity_id=activity_id)
+        except Form.DoesNotExist:
+            return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(FormSerializer(form).data)
+
+
+class FormStudentView(APIView):
+    """Vista estudiante: preguntas/opciones filtradas y mezcladas por estudiante."""
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Ver formulario (vista estudiante)',
+        description='Devuelve preguntas y opciones personalizadas para el estudiante (bank + shuffle). '
+                    'Requiere student_id como query param.',
+        parameters=[
+            OpenApiParameter('student_id', OpenApiTypes.UUID, description='ID del estudiante', required=True),
+        ],
+        responses={200: FormStudentSerializer, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def get(self, request, activity_id):
+        # Estudiantes usan su propio user_id como seed; staff puede pasar student_id como param
+        if request.user.role == 'STUDENT':
+            student_id = str(request.user.id)
+        else:
+            student_id = str(request.query_params.get('student_id', ''))
+        try:
+            form = Form.objects.prefetch_related('questions__options').get(activity_id=activity_id)
+        except Form.DoesNotExist:
+            return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = FormStudentSerializer(form, context={'student_id': student_id})
+        return Response(serializer.data)
+
+
+class FormQuestionListView(APIView):
+    """Gestión del banco de preguntas de un formulario."""
+    permission_classes = [IsTeacher]
+
+    @extend_schema(
+        summary='Listar preguntas del formulario',
+        responses={200: FormQuestionSerializer(many=True), 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def get(self, request, activity_id):
+        try:
+            form = Form.objects.get(activity_id=activity_id)
+        except Form.DoesNotExist:
+            return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        qs = form.questions.prefetch_related('options').order_by('order_index')
+        return Response(FormQuestionSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Crear pregunta en el formulario',
+        description='Tipos: MULTIPLE, OPEN, TRUE_FALSE. Para TRUE_FALSE se auto-crean las opciones.',
+        request=FormQuestionSerializer,
+        responses={201: FormQuestionSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def post(self, request, activity_id):
+        try:
+            form = Form.objects.get(activity_id=activity_id)
+        except Form.DoesNotExist:
+            return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = FormQuestionSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(form=form)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class FormQuestionDetailView(APIView):
+    permission_classes = [IsTeacher]
+
+    @extend_schema(
+        summary='Actualizar pregunta',
+        request=FormQuestionSerializer,
+        responses={200: FormQuestionSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def patch(self, request, question_id):
+        try:
+            question = FormQuestion.objects.prefetch_related('options').get(pk=question_id)
+        except FormQuestion.DoesNotExist:
+            return Response({'error': 'Pregunta no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = FormQuestionSerializer(question, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @extend_schema(
+        summary='Eliminar pregunta',
+        responses={204: None, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def delete(self, request, question_id):
+        try:
+            question = FormQuestion.objects.get(pk=question_id)
+        except FormQuestion.DoesNotExist:
+            return Response({'error': 'Pregunta no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        question.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FormOptionListView(APIView):
+    """Gestión del banco de opciones de una pregunta."""
+    permission_classes = [IsTeacher]
+
+    @extend_schema(
+        summary='Listar opciones de una pregunta',
+        responses={200: FormOptionSerializer(many=True), 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def get(self, request, question_id):
+        try:
+            question = FormQuestion.objects.get(pk=question_id)
+        except FormQuestion.DoesNotExist:
+            return Response({'error': 'Pregunta no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        qs = question.options.order_by('order_index')
+        return Response(FormOptionSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Agregar opción al banco de una pregunta',
+        request=FormOptionSerializer,
+        responses={201: FormOptionSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def post(self, request, question_id):
+        try:
+            question = FormQuestion.objects.get(pk=question_id)
+        except FormQuestion.DoesNotExist:
+            return Response({'error': 'Pregunta no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = FormOptionSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(question=question)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class FormOptionDetailView(APIView):
+    permission_classes = [IsTeacher]
+
+    @extend_schema(
+        summary='Actualizar opción',
+        request=FormOptionSerializer,
+        responses={200: FormOptionSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def patch(self, request, option_id):
+        try:
+            option = FormOption.objects.get(pk=option_id)
+        except FormOption.DoesNotExist:
+            return Response({'error': 'Opción no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = FormOptionSerializer(option, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @extend_schema(
+        summary='Eliminar opción',
+        responses={204: None, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def delete(self, request, option_id):
+        try:
+            option = FormOption.objects.get(pk=option_id)
+        except FormOption.DoesNotExist:
+            return Response({'error': 'Opción no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        option.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ForumDetailView(APIView):
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Ver foro de una actividad',
+        responses={200: ForumSerializer, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def get(self, request, activity_id):
+        try:
+            forum = Forum.objects.prefetch_related('posts__author').get(activity_id=activity_id)
+        except Forum.DoesNotExist:
+            return Response({'error': 'Foro no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(ForumSerializer(forum).data)
+
+    @extend_schema(
+        summary='Publicar en el foro',
+        request=ForumPostSerializer,
+        responses={201: ForumPostSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def post(self, request, activity_id):
+        try:
+            forum = Forum.objects.get(activity_id=activity_id)
+        except Forum.DoesNotExist:
+            return Response({'error': 'Foro no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        data = {**request.data, 'forum': str(forum.id), 'author': str(request.user.id)}
+        serializer = ForumPostSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SubmissionListView(APIView):
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Listar entregas',
+        parameters=[
+            OpenApiParameter('activity_id', OpenApiTypes.UUID, description='Filtrar por actividad'),
+            OpenApiParameter('student_id', OpenApiTypes.UUID, description='Filtrar por estudiante'),
+        ],
+        responses={200: SubmissionSerializer(many=True)},
+        tags=['lms'],
+    )
+    def get(self, request):
+        activity_id = request.query_params.get('activity_id')
+        student_id  = request.query_params.get('student_id')
+        qs = Submission.objects.select_related('student__user', 'activity').all()
+        # Estudiante solo ve sus propias entregas
+        if request.user.role == 'STUDENT':
+            qs = qs.filter(student_id=request.user.id)
+        else:
+            if student_id:
+                qs = qs.filter(student_id=student_id)
+        if activity_id:
+            qs = qs.filter(activity_id=activity_id)
+        return Response(SubmissionSerializer(qs, many=True).data)
+
+    @extend_schema(
+        summary='Crear entrega',
+        description='Solo dentro del plazo de la actividad. No se permiten entregas duplicadas. '
+                    'Estudiantes no necesitan enviar student: se toma del token.',
+        request=SubmissionSerializer,
+        responses={201: SubmissionSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def post(self, request):
+        data = request.data.copy()
+        # Estudiante: inyectar su propio student_id desde el token (no confiar en el body)
+        if request.user.role == 'STUDENT':
+            data['student'] = str(request.user.id)
+        # Auto-inject institution from the activity to avoid requiring it from the client
+        activity_id = data.get('activity')
+        if activity_id:
+            try:
+                activity_obj = Activity.objects.get(pk=activity_id)
+                data['institution'] = str(activity_obj.institution_id)
+            except Activity.DoesNotExist:
+                pass
+        serializer = SubmissionSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SubmissionDetailView(APIView):
+    def get_permissions(self):
+        if self.request.method == 'PATCH':
+            return [IsTeacher()]
+        return [IsStaffOrStudent()]
+
+    def _get(self, pk):
+        try:
+            return Submission.objects.select_related('student__user', 'activity', 'graded_by').get(pk=pk)
+        except Submission.DoesNotExist:
+            return None
+
+    @extend_schema(summary='Detalle de entrega', responses={200: SubmissionSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    def get(self, request, pk):
+        submission = self._get(pk)
+        if not submission:
+            return Response({'error': 'Entrega no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        # Estudiante solo puede ver sus propias entregas
+        if request.user.role == 'STUDENT' and str(submission.student_id) != str(request.user.id):
+            return Response({'error': 'No tienes permiso para ver esta entrega.'}, status=status.HTTP_403_FORBIDDEN)
+        return Response(SubmissionSerializer(submission).data)
+
+    @extend_schema(
+        summary='Calificar entrega',
+        description='Solo TEACHER puede calificar. Actualiza score, observations y graded_at.',
+        request=SubmissionSerializer,
+        responses={200: SubmissionSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def patch(self, request, pk):
+        submission = self._get(pk)
+        if not submission:
+            return Response({'error': 'Entrega no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+        data = request.data.copy()
+        from django.utils import timezone as tz
+        data['graded_by'] = str(request.user.id)
+        data['graded_at'] = tz.now().isoformat()
+        data['status']    = 'GRADED'
+        serializer = SubmissionSerializer(submission, data=data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ForumPostDeleteView(APIView):
+    """Soft-delete de un post del foro. El autor o un teacher puede eliminarlo."""
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Eliminar post del foro (soft-delete)',
+        description='Marca el post como eliminado. El contenido queda en la BD pero no se muestra.',
+        responses={204: None, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def delete(self, request, pk):
+        try:
+            post = ForumPost.objects.get(pk=pk)
+        except ForumPost.DoesNotExist:
+            return Response({'error': 'Post no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+
+        is_author  = str(post.author_id) == str(request.user.id)
+        is_teacher = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
+        if not (is_author or is_teacher):
+            return Response({'error': 'Solo el autor o un docente pueden eliminar este post.'}, status=status.HTTP_403_FORBIDDEN)
+
+        ForumPost.objects.filter(pk=pk).update(is_deleted=True)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FormResponseCreateView(APIView):
+    permission_classes = [IsStaffOrStudent]
+
+    @extend_schema(
+        summary='Registrar respuesta de formulario',
+        description='La opción debe pertenecer a la pregunta. No se permiten respuestas duplicadas por pregunta. '
+                    'Estudiantes solo pueden responder en sus propias entregas.',
+        request=FormResponseSerializer,
+        responses={201: FormResponseSerializer, 400: OpenApiTypes.OBJECT, 403: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def post(self, request):
+        # Estudiante solo puede responder en sus propias entregas
+        if request.user.role == 'STUDENT':
+            submission_id = request.data.get('submission')
+            if submission_id:
+                owns = Submission.objects.filter(
+                    id=submission_id, student_id=request.user.id
+                ).exists()
+                if not owns:
+                    return Response(
+                        {'error': 'No tienes permiso para responder en esta entrega.'},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+        serializer = FormResponseSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class StudentCourseStatusListView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary='Estado de estudiantes en cursos',
+        parameters=[
+            OpenApiParameter('student_id', OpenApiTypes.UUID, description='Filtrar por estudiante'),
+            OpenApiParameter('course_id', OpenApiTypes.UUID, description='Filtrar por curso'),
+            OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
+            OpenApiParameter('status', OpenApiTypes.STR, description='Filtrar por estado: ACTIVE, AT_RISK, FAILED'),
+        ],
+        responses={200: StudentCourseStatusSerializer(many=True)},
+        tags=['lms'],
+    )
+    def get(self, request):
+        student_id     = request.query_params.get('student_id')
+        course_id      = request.query_params.get('course_id')
+        institution_id = request.query_params.get('institution_id')
+        status_filter  = request.query_params.get('status')
+
+        qs = StudentCourseStatus.objects.select_related(
+            'student__user', 'course__subject'
+        ).all()
+
+        if student_id:
+            qs = qs.filter(student_id=student_id)
+        if course_id:
+            qs = qs.filter(course_id=course_id)
+        if institution_id:
+            qs = qs.filter(institution_id=institution_id)
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+
+        return Response(StudentCourseStatusSerializer(qs, many=True).data)
