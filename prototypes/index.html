@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Dashboard UI - Gemini Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* CSS TOTAL */
+        :root {
+            --bg: #E3E9E9;
+            --sidebar: #3D5654;
+            --gold: #C59D3F;
+            --text-muted: #8E9A99;
+            --white: #FFFFFF;
+            --input-bg: #F2F6F6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .dashboard {
+            width: 95vw;
+            height: 90vh;
+            display: flex;
+            background: var(--bg);
+            border-radius: 40px;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar);
+            color: var(--white);
+            display: flex;
+            flex-direction: column;
+            padding: 40px 0;
+        }
+
+        .profile {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .avatar {
+            width: 85px;
+            height: 85px;
+            border: 3px solid var(--gold);
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            padding: 4px;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .profile h2 { font-size: 0.9rem; letter-spacing: 1px; }
+        .profile p { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+
+        .nav-menu a {
+            display: flex;
+            align-items: center;
+            padding: 16px 35px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .nav-menu a i { margin-right: 15px; font-size: 1.1rem; }
+
+        .nav-menu a.active {
+            background: var(--bg);
+            color: var(--sidebar);
+            border-radius: 40px 0 0 40px;
+            margin-left: 20px;
+        }
+
+        .active-users {
+            padding: 30px 35px;
+            margin-top: 20px;
+        }
+
+        .active-users p { font-size: 0.65rem; font-weight: 700; margin-bottom: 15px; color: var(--gold); }
+
+        .user-avatars { display: flex; align-items: center; }
+        .user-avatars img {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid var(--sidebar);
+            margin-right: -10px;
+        }
+
+        .more-users {
+            width: 30px;
+            height: 30px;
+            background: var(--gold);
+            border-radius: 50%;
+            font-size: 0.6rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            margin-left: 15px;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .search-panel {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 30px;
+            margin-bottom: 30px;
+        }
+
+        .row { display: flex; gap: 15px; margin-bottom: 15px; }
+
+        .input-pill {
+            background: var(--input-bg);
+            padding: 12px 20px;
+            border-radius: 20px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .input-pill i { color: var(--text-muted); margin-right: 10px; }
+
+        .swap-btn {
+            width: 35px;
+            height: 35px;
+            background: var(--sidebar);
+            color: var(--white);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 5px;
+        }
+
+        .trip-options {
+            background: var(--input-bg);
+            padding: 5px;
+            border-radius: 25px;
+            display: flex;
+        }
+
+        .trip-options button {
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            background: transparent;
+        }
+
+        .trip-options button.active { background: var(--sidebar); color: var(--white); }
+
+        .search-btn {
+            background: var(--gold);
+            color: var(--white);
+            border: none;
+            padding: 0 40px;
+            border-radius: 25px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: auto;
+        }
+
+        /* TICKETS */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .ticket-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; }
+
+        .ticket {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        /* El corte circular lateral */
+        .ticket::before, .ticket::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: var(--bg);
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .ticket::before { left: -12px; }
+        .ticket::after { right: -12px; }
+
+        .airline img { width: 45px; display: block; margin: 0 auto 5px; }
+        .airline span { font-size: 0.7rem; font-weight: 700; display: block; text-align: center;}
+
+        .station h3 { font-size: 1.1rem; }
+        .station p { font-size: 0.7rem; color: var(--text-muted); }
+
+        .duration-info {
+            text-align: center;
+            padding: 0 20px;
+            border-left: 1px dashed #DDD;
+            border-right: 1px dashed #DDD;
+        }
+
+        .duration-info h4 { color: var(--gold); font-size: 0.85rem; }
+        .duration-info p { font-size: 0.6rem; color: var(--text-muted); font-weight: 700; }
+
+        .price { font-weight: 700; font-size: 1.1rem; }
+
+        .book-btn {
+            background: var(--gold);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* MAP CARD DERECHA */
+        .map-card {
+            background: var(--sidebar);
+            border-radius: 30px;
+            padding: 25px;
+            color: var(--white);
+        }
+
+        .map-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .map-info h3 { font-size: 1.4rem; }
+        .map-info span { font-size: 0.6rem; opacity: 0.6; }
+
+        .map-viz {
+            height: 120px;
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .flight-path {
+            width: 100%;
+            height: 100%;
+        }
+
+        .stop-pills { display: flex; gap: 8px; margin-bottom: 30px; }
+        .stop-pills button {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 8px;
+            border-radius: 10px;
+            font-size: 0.6rem;
+            font-weight: 600;
+        }
+        .stop-pills button.active { background: var(--gold); }
+
+        .price-range label { font-size: 0.7rem; font-weight: 700; display: block; margin-bottom: 15px;}
+        .range-slider {
+            height: 2px;
+            background: rgba(255,255,255,0.2);
+            position: relative;
+        }
+        .slider-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--gold);
+            border-radius: 50%;
+            position: absolute;
+            top: -5px;
+        }
+        .price-label {
+            position: absolute;
+            top: 15px;
+            background: var(--gold);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.6rem;
+        }
+
+        /* Mini mapa en Sidebar */
+        .sidebar-map {
+            margin-top: auto;
+            padding: 20px;
+            opacity: 0.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <aside class="sidebar">
+            <div class="profile">
+                <div class="avatar">
+                    <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Alex">
+                </div>
+                <h2>ALEX JOHNSON</h2>
+                <p>alex.johnson@gmail.com</p>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#"><i class="fas fa-th-large"></i> DASHBOARD</a>
+                <a href="#" class="active"><i class="fas fa-plane"></i> FLIGHTS</a>
+                <a href="#"><i class="fas fa-wallet"></i> WALLET</a>
+                <a href="#"><i class="fas fa-file-alt"></i> REPORTS</a>
+                <a href="#"><i class="fas fa-chart-line"></i> STATISTICS</a>
+                <a href="#"><i class="fas fa-cog"></i> SETTINGS</a>
+            </nav>
+
+            <div class="active-users">
+                <p>ACTIVE USERS</p>
+                <div class="user-avatars">
+                    <img src="https://i.pravatar.cc/150?u=1" alt="">
+                    <img src="https://i.pravatar.cc/150?u=2" alt="">
+                    <img src="https://i.pravatar.cc/150?u=3" alt="">
+                    <img src="https://i.pravatar.cc/150?u=4" alt="">
+                    <div class="more-users">+70</div>
+                </div>
+            </div>
+
+            <div class="sidebar-map">
+                <svg viewBox="0 0 200 100" width="100%">
+                    <path d="M20,70 Q100,0 180,70" stroke="white" stroke-dasharray="4" fill="none"/>
+                    <circle cx="20" cy="70" r="3" fill="var(--gold)"/>
+                    <circle cx="180" cy="70" r="3" fill="var(--gold)"/>
+                </svg>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="search-panel">
+                <div class="row">
+                    <div class="input-pill" style="flex: 2;">
+                        <i class="fas fa-map-marker-alt"></i> NEW YORK (JFK)
+                        <div class="swap-btn"><i class="fas fa-exchange-alt"></i></div>
+                        MUMBAI (BOM)
+                    </div>
+                    <div class="input-pill"><i class="far fa-calendar"></i> 29 JULY 2019</div>
+                    <div class="input-pill"><i class="far fa-user"></i> 2 TRAVELLER</div>
+                </div>
+                <div class="row">
+                    <div class="trip-options">
+                        <button class="active">ONE WAY</button>
+                        <button>ROUND TRIP</button>
+                        <button>MULTI CITY</button>
+                    </div>
+                    <div class="input-pill" style="width: auto; flex: none; margin-left: 20px;">
+                        <i class="fas fa-couch"></i> FIRST CLASS
+                    </div>
+                    <button class="search-btn">SEARCH</button>
+                </div>
+            </header>
+
+            <div class="results-header">
+                <span>RESULT (25)</span>
+                <div>
+                    <button style="border:none; background:white; padding:8px 20px; border-radius:15px; font-weight:700; margin-right:10px;">FILTER</button>
+                    <button style="border:none; background:white; padding:8px 20px; border-radius:15px; font-weight:700;">TICKET OF CLASS <i class="fas fa-chevron-down"></i></button>
+                </div>
+            </div>
+
+            <div class="ticket-grid">
+                <div class="flight-list">
+                    <div class="ticket">
+                        <div class="airline">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/d/d0/Emirates_logo.svg" alt="">
+                            <span>Emirates</span>
+                        </div>
+                        <div class="station"><h3>JFK</h3><p>13:00</p></div>
+                        <div class="duration-info">
+                            <p>EMIRATES</p>
+                            <h4>11H 20M</h4>
+                            <p>NON-STOP</p>
+                        </div>
+                        <div class="station"><h3>BOM</h3><p>14:20</p></div>
+                        <div class="price">$1,572</div>
+                        <button class="book-btn">BOOK NOW</button>
+                    </div>
+                    <div class="ticket">
+                        <div class="airline">
+                            <img src="https://upload.wikimedia.org/wikipedia/en/thumb/9/9b/Qatar_Airways_Logo.svg/1200px-Qatar_Airways_Logo.svg.png" alt="">
+                            <span>Qatar Airways</span>
+                        </div>
+                        <div class="station"><h3>JFK</h3><p>13:00</p></div>
+                        <div class="duration-info">
+                            <p>QATAR AIRWAYS</p>
+                            <h4>11H 20M</h4>
+                            <p>NON-STOP</p>
+                        </div>
+                        <div class="station"><h3>BOM</h3><p>14:20</p></div>
+                        <div class="price">$2,072</div>
+                        <button class="book-btn">BOOK NOW</button>
+                    </div>
+                </div>
+
+                <aside class="map-card">
+                    <div class="map-info">
+                        <div><span>FROM</span><h3>JFK</h3></div>
+                        <div style="font-size: 0.7rem; font-weight: 700;">NON-STOP</div>
+                        <div style="text-align: right;"><span>TO</span><h3>BOM</h3></div>
+                    </div>
+
+                    <div class="map-viz">
+                        <svg viewBox="0 0 200 100" class="flight-path">
+                            <path id="arc" d="M20,80 Q100,0 180,80" fill="none" stroke="var(--gold)" stroke-width="2" stroke-dasharray="5,5"/>
+                            <circle cx="20" cy="80" r="4" fill="var(--gold)"/>
+                            <circle cx="180" cy="80" r="4" fill="var(--gold)"/>
+                            <text font-size="16">
+                                <textPath href="#arc" startOffset="50%" fill="#C59D3F">✈</textPath>
+                            </text>
+                        </svg>
+                    </div>
+
+                    <div class="stop-pills">
+                        <button class="active">NON STOP</button>
+                        <button>ONE STOP</button>
+                        <button>MORE STOP</button>
+                    </div>
+
+                    <div class="price-range">
+                        <label>PRICE</label>
+                        <div class="range-slider">
+                            <div class="slider-dot" style="left: 10%;">
+                                <div class="price-label">$500</div>
+                            </div>
+                            <div class="slider-dot" style="right: 10%;">
+                                <div class="price-label">$2500</div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+</body>
+</html>

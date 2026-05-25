@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="es">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MINIMU - Plataforma Académica Multi-Tenant</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --primary: #1F7B5E;
+      --primary-light: #2A9D6E;
+      --secondary: #D4AF37;
+      --accent: #5B8E9E;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --text-primary: #1F2937;
+      --text-secondary: #6B7280;
+      --bg-light: #F9FAFB;
+      --bg-white: #FFFFFF;
+      --border: #E5E7EB;
+      --soft-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      --soft-shadow-hover: 0 15px 40px rgba(0,0,0,0.12);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body, #app-container {
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      color: var(--text-primary);
+      background: var(--bg-light);
+      overflow-x: hidden;
+      font-weight: 400;
+      letter-spacing: 0.3px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideInLeft {
+      from {
+        opacity: 0;
+        transform: translateX(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes scaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0px) rotate(var(--rotation, 0deg));
+      }
+      50% {
+        transform: translateY(-15px) rotate(var(--rotation, 0deg));
+      }
+    }
+
+    .animate-fade-in-up {
+      animation: fadeInUp 0.6s ease-out forwards;
+    }
+
+    .animate-slide-in-left {
+      animation: slideInLeft 0.6s ease-out forwards;
+    }
+
+    .animate-scale-in {
+      animation: scaleIn 0.5s ease-out;
+    }
+
+    .stagger-item {
+      animation: fadeInUp 0.6s ease-out forwards;
+    }
+
+    .stagger-item:nth-child(1) { animation-delay: 0.1s; }
+    .stagger-item:nth-child(2) { animation-delay: 0.2s; }
+    .stagger-item:nth-child(3) { animation-delay: 0.3s; }
+    .stagger-item:nth-child(4) { animation-delay: 0.4s; }
+    .stagger-item:nth-child(5) { animation-delay: 0.5s; }
+
+    .btn {
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      letter-spacing: 0.2px;
+      font-family: 'Poppins', sans-serif;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 15px rgba(31, 123, 94, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-light);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(31, 123, 94, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--bg-white);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(31, 123, 94, 0.05);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+    }
+
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 12px;
+    }
+
+    .card {
+      background: var(--bg-white);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 24px;
+      transition: all 0.4s ease;
+      position: relative;
+      box-shadow: var(--soft-shadow);
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--soft-shadow-hover);
+      border-color: var(--secondary);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .input-group label {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    .input {
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 400;
+      background: var(--bg-white);
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(31, 123, 94, 0.1);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      width: fit-content;
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+    }
+
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+    }
+
+    .badge-danger {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+    }
+
+    .header {
+      background: var(--bg-white);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--primary);
+      font-family: 'Poppins', sans-serif;
+      letter-spacing: -0.5px;
+    }
+
+    .nav-link {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: all 0.3s ease;
+      padding: 6px 12px;
+    }
+
+    .nav-link:hover {
+      color: var(--primary);
+    }
+
+    @media (max-width: 768px) {
+      .header {
+        padding: 16px 20px;
+      }
+
+      .logo {
+        font-size: 20px;
+      }
+    }
+  </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body>
+  <div id="app-container" class="h-full w-full flex flex-col">
+   <!-- Header -->
+   <header class="header" style="display: flex; justify-content: space-between; align-items: center; position: relative;">
+    <div style="display: flex; align-items: center; gap: 16px;"><button id="back-btn" onclick="goBack()" style="display: none; background: none; border: none; cursor: pointer; padding: 8px; border-radius: 8px; transition: all 0.3s ease;" onmouseover="this.style.background='rgba(31, 123, 94, 0.1)'" onmouseout="this.style.background='none'"> <i data-lucide="arrow-left" style="width: 24px; height: 24px; color: var(--primary);"></i> </button>
+     <div>
+      <div class="logo">
+       MINIMU
+      </div>
+      <div id="header-school-name" style="font-size: 12px; color: var(--text-secondary); font-weight: 400; margin-top: 2px;">
+       Cargando...
+      </div>
+     </div>
+    </div>
+    <nav class="flex gap-8"></nav>
+   </header><!-- Main Content -->
+   <main class="flex-1 w-full overflow-auto" style="background: linear-gradient(135deg, rgba(31, 123, 94, 0.05) 0%, rgba(212, 175, 55, 0.05) 100%);">
+    <div class="max-w-5xl mx-auto h-full flex items-center justify-center p-8">
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-12 w-full">
+      <!-- Left Side - School Info -->
+      <div class="flex flex-col justify-center animate-slide-in-left relative">
+       <!-- Decorative school items - Enhanced -->
+       <div style="position: absolute; top: 5%; left: -60px; opacity: 0.12; font-size: 72px; transform: rotate(20deg); animation: float 4s ease-in-out infinite;">
+        📓
+       </div>
+       <div style="position: absolute; bottom: 20%; right: -60px; opacity: 0.14; font-size: 68px; transform: rotate(-35deg); animation: float 5s ease-in-out infinite 0.5s;">
+        📎
+       </div>
+       <div style="position: absolute; top: 50%; left: 15%; opacity: 0.1; font-size: 64px; transform: rotate(45deg); animation: float 4.5s ease-in-out infinite 1s;">
+        ✏️
+       </div>
+       <div style="position: absolute; bottom: 10%; left: -30px; opacity: 0.11; font-size: 70px; transform: rotate(-20deg); animation: float 5.5s ease-in-out infinite 1.5s;">
+        📚
+       </div>
+       <div style="position: absolute; top: 20%; right: 10%; opacity: 0.12; font-size: 66px; transform: rotate(15deg); animation: float 4.2s ease-in-out infinite 2s;">
+        📐
+       </div>
+       <div style="position: absolute; bottom: 35%; right: 5%; opacity: 0.09; font-size: 62px; transform: rotate(-40deg); animation: float 5.2s ease-in-out infinite 0.8s;">
+        🖊️
+       </div>
+       <div class="mb-8 text-center md:text-left">
+        <div id="school-logo-container" class="mb-6">
+         <img id="school-logo" src="" alt="Logo del Colegio" style="max-width: 120px; height: auto; display: none; margin: 0 auto md:mr-0;">
+        </div>
+        <h1 id="welcome-title" class="text-5xl font-bold mb-4" style="color: var(--primary);">Bienvenido</h1>
+        <p id="school-description" class="text-xl" style="color: var(--text-secondary);">Plataforma académica para tu institución educativa</p>
+       </div>
+      </div><!-- Right Side - Login/Forgot Password Forms -->
+      <div class="animate-fade-in-up relative">
+       <!-- Decorative school elements on right -->
+       <div style="position: absolute; top: -20px; right: 20px; opacity: 0.15; font-size: 52px; transform: rotate(-15deg); animation: float 4.5s ease-in-out infinite;">
+        📚
+       </div>
+       <div style="position: absolute; bottom: 40px; right: -10px; opacity: 0.12; font-size: 64px; transform: rotate(25deg); animation: float 5s ease-in-out infinite 0.6s;">
+        ✏️
+       </div>
+       <div style="position: absolute; top: 50%; left: -30px; opacity: 0.1; font-size: 60px; transform: rotate(-30deg); animation: float 4.8s ease-in-out infinite 1.2s;">
+        📐
+       </div>
+       <div style="position: absolute; top: 15%; left: 20%; opacity: 0.11; font-size: 58px; transform: rotate(35deg); animation: float 5.5s ease-in-out infinite 0.4s;">
+        📝
+       </div>
+       <div style="position: absolute; bottom: 20%; left: -10px; opacity: 0.13; font-size: 66px; transform: rotate(-25deg); animation: float 4.3s ease-in-out infinite 1.8s;">
+        🎓
+       </div><!-- LOGIN FORM -->
+       <div id="login-panel" style="display: block;">
+        <form id="login-form" onsubmit="handlePublicLogin(event)">
+         <div class="card mb-6">
+          <div class="input-group">
+           <label>Correo Electrónico</label> <input class="input" type="email" id="login-email" placeholder="tu@correo.com" required>
+          </div>
+          <div class="input-group">
+           <label>Contraseña</label> <input class="input" type="password" id="login-password" placeholder="••••••••••" required>
+          </div>
+          <div class="flex items-center gap-2">
+           <input type="checkbox" id="login-remember" class="w-4 h-4 rounded" style="cursor: pointer; accent-color: var(--primary);"> <label for="login-remember" style="cursor: pointer; font-size: 14px;">Recuérdame en este dispositivo</label>
+          </div>
+         </div><button type="submit" class="btn btn-primary w-full mb-4" style="justify-content: center;"> <i data-lucide="arrow-right" class="w-5 h-5"></i> Iniciar Sesión </button>
+         <div class="text-center">
+          <p style="font-size: 13px; color: var(--text-secondary);">¿Olvidaste tu contraseña? <a href="#" onclick="toggleForgotPassword(event)" style="color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer;">Recupérala aquí</a></p>
+         </div>
+        </form>
+       </div><!-- FORGOT PASSWORD FORM -->
+       <div id="forgot-panel" style="display: none;">
+        <form id="forgot-form" onsubmit="handleForgotPassword(event)">
+         <div style="text-align: center; margin-bottom: 24px;">
+          <div style="font-size: 56px; margin-bottom: 12px; animation: bounce 2s infinite;">
+           🔐
+          </div>
+          <h3 style="font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Recuperar Contraseña</h3>
+          <p style="font-size: 13px; color: var(--text-secondary);">Te enviaremos un enlace para restablecer tu contraseña</p>
+         </div>
+         <div class="card mb-6">
+          <div class="input-group">
+           <label>Correo Electrónico</label> <input class="input" type="email" id="forgot-email" placeholder="tu@correo.com" required>
+          </div>
+          <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); padding: 12px; border-radius: 8px; font-size: 13px; color: #047857; display: none;" id="forgot-info-box">
+           <i data-lucide="check-circle" style="width: 16px; height: 16px; display: inline-block; margin-right: 6px; vertical-align: middle;"></i> Revisa tu correo para el enlace de recuperación
+          </div>
+         </div><button type="submit" class="btn btn-primary w-full mb-4" style="justify-content: center;"> <i data-lucide="mail" class="w-5 h-5"></i> Enviar Enlace de Recuperación </button>
+         <div class="text-center">
+          <p style="font-size: 13px; color: var(--text-secondary);">¿Recordaste tu contraseña? <a href="#" onclick="toggleForgotPassword(event)" style="color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer;">Volver a iniciar sesión</a></p>
+         </div>
+        </form>
+       </div>
+      </div>
+     </div>
+    </div>
+   </main>
+  </div>
+  <script>
+    let schoolData = {};
+    let allSchools = [];
+
+    const dataHandler = {
+      onDataChanged(data) {
+        allSchools = data;
+        if (data.length > 0) {
+          loadSchoolData(data[0]);
+        }
+      }
+    };
+
+    async function initElementSdk() {
+      if (!window.elementSdk) return;
+
+      const defaultConfig = {
+        platform_title: 'MINIMU',
+        school_name_input: 'Mi Colegio',
+        school_description_input: 'Plataforma académica para tu institución',
+        school_logo_input: '',
+        primary_color_input: '#1F7B5E',
+        secondary_color_input: '#D4AF37'
+      };
+
+      await window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: (config) => {
+          document.documentElement.style.setProperty('--primary', config.primary_color_input);
+          document.documentElement.style.setProperty('--primary-light', config.primary_color_input + 'cc');
+          document.documentElement.style.setProperty('--secondary', config.secondary_color_input);
+          
+          if (config.school_name_input) {
+            document.getElementById('welcome-title').textContent = `Bienvenido a ${config.school_name_input}`;
+          }
+          if (config.school_description_input) {
+            document.getElementById('school-description').textContent = config.school_description_input;
+          }
+          if (config.school_logo_input) {
+            const logo = document.getElementById('school-logo');
+            logo.src = config.school_logo_input;
+            logo.style.display = 'block';
+          }
+        },
+        mapToCapabilities: () => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['platform_title', config.platform_title],
+          ['school_name_input', config.school_name_input],
+          ['school_description_input', config.school_description_input],
+          ['school_logo_input', config.school_logo_input],
+          ['primary_color_input', config.primary_color_input],
+          ['secondary_color_input', config.secondary_color_input]
+        ])
+      });
+    }
+
+    async function initDataSdk() {
+      const initResult = await window.dataSdk.init(dataHandler);
+      if (!initResult.isOk) {
+        console.error('Failed to initialize data SDK');
+      }
+    }
+
+    function loadSchoolData(school) {
+      schoolData = school;
+      
+      if (school.primary_color) {
+        document.documentElement.style.setProperty('--primary', school.primary_color);
+        document.documentElement.style.setProperty('--primary-light', school.primary_color + 'cc');
+      }
+      if (school.secondary_color) {
+        document.documentElement.style.setProperty('--secondary', school.secondary_color);
+      }
+
+      const welcomeTitle = document.getElementById('welcome-title');
+      welcomeTitle.textContent = `Bienvenido a ${school.school_name || 'Mi Colegio'}`;
+
+      const headerSchoolName = document.getElementById('header-school-name');
+      headerSchoolName.textContent = school.school_name || 'Colegio';
+
+      const schoolDesc = document.getElementById('school-description');
+      schoolDesc.textContent = school.school_description || 'Plataforma académica para tu institución educativa';
+
+      if (school.school_logo) {
+        const logoImg = document.getElementById('school-logo');
+        logoImg.src = school.school_logo;
+        logoImg.style.display = 'block';
+        logoImg.onerror = function() {
+          this.style.display = 'none';
+          console.error('Logo image failed to load:', this.src);
+        };
+      }
+    }
+
+    function toggleForgotPassword(e) {
+      e.preventDefault();
+      const loginPanel = document.getElementById('login-panel');
+      const forgotPanel = document.getElementById('forgot-panel');
+      const backBtn = document.getElementById('back-btn');
+      
+      if (loginPanel.style.display === 'block') {
+        loginPanel.style.display = 'none';
+        forgotPanel.style.display = 'block';
+        backBtn.style.display = 'flex';
+        lucide.createIcons();
+      } else {
+        loginPanel.style.display = 'block';
+        forgotPanel.style.display = 'none';
+        backBtn.style.display = 'none';
+        document.getElementById('forgot-form').reset();
+        document.getElementById('forgot-info-box').style.display = 'none';
+      }
+    }
+
+    function goBack(e) {
+      if (e) e.preventDefault();
+      toggleForgotPassword({ preventDefault: () => {} });
+    }
+
+    function handlePublicLogin(e) {
+      e.preventDefault();
+      
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+
+      if (!email || !password) {
+        showErrorMessage('Por favor completa todos los campos');
+        return;
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        showErrorMessage('Ingresa un correo electrónico válido');
+        return;
+      }
+
+      showSuccessMessage(`¡Bienvenido ${email}! 🎉`);
+      
+      setTimeout(() => {
+        document.getElementById('login-form').reset();
+      }, 1000);
+    }
+
+    function handleForgotPassword(e) {
+      e.preventDefault();
+      
+      const email = document.getElementById('forgot-email').value;
+
+      if (!email) {
+        showErrorMessage('Por favor ingresa tu correo electrónico');
+        return;
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        showErrorMessage('Ingresa un correo electrónico válido');
+        return;
+      }
+
+      // Show success message in the form
+      document.getElementById('forgot-info-box').style.display = 'block';
+      showSuccessMessage(`Se envió un enlace a ${email} ✓`);
+      
+      setTimeout(() => {
+        document.getElementById('forgot-form').reset();
+        document.getElementById('forgot-info-box').style.display = 'none';
+      }, 3000);
+    }
+
+    function showSuccessMessage(message) {
+      const toast = document.createElement('div');
+      toast.style.cssText = `
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        background: var(--success);
+        color: white;
+        padding: 16px 24px;
+        border-radius: 10px;
+        box-shadow: var(--soft-shadow-hover);
+        z-index: 1000;
+        animation: slideInLeft 0.4s ease-out;
+        font-weight: 600;
+        max-width: 400px;
+      `;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.animation = 'fadeInUp 0.4s ease-out reverse';
+        setTimeout(() => toast.remove(), 400);
+      }, 3000);
+    }
+
+    function showErrorMessage(message) {
+      const toast = document.createElement('div');
+      toast.style.cssText = `
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        background: var(--danger);
+        color: white;
+        padding: 16px 24px;
+        border-radius: 10px;
+        box-shadow: var(--soft-shadow-hover);
+        z-index: 1000;
+        animation: slideInLeft 0.4s ease-out;
+        font-weight: 600;
+        max-width: 400px;
+      `;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.animation = 'fadeInUp 0.4s ease-out reverse';
+        setTimeout(() => toast.remove(), 400);
+      }, 3000);
+    }
+
+    async function initialize() {
+      await initElementSdk();
+      await initDataSdk();
+      lucide.createIcons();
+    }
+
+    initialize();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e485a0a22e9603c',t:'MTc3NDg4NjY4My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

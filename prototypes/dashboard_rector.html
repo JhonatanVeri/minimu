@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="es">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MINIMU - Plataforma Académica Multi-Tenant</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --primary: #1F7B5E;
+      --primary-light: #2A9D6E;
+      --secondary: #D4AF37;
+      --accent: #5B8E9E;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --text-primary: #1F2937;
+      --text-secondary: #6B7280;
+      --bg-light: #F9FAFB;
+      --bg-white: #FFFFFF;
+      --border: #E5E7EB;
+      --soft-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      --soft-shadow-hover: 0 15px 40px rgba(0,0,0,0.12);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body, #app-container {
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      color: var(--text-primary);
+      background: var(--bg-light);
+      overflow-x: hidden;
+      font-weight: 400;
+      letter-spacing: 0.3px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideInLeft {
+      from {
+        opacity: 0;
+        transform: translateX(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .animate-fade-in-up {
+      animation: fadeInUp 0.6s ease-out forwards;
+    }
+
+    .animate-slide-in-left {
+      animation: slideInLeft 0.6s ease-out forwards;
+    }
+
+    .stagger-item {
+      animation: fadeInUp 0.6s ease-out forwards;
+    }
+
+    .stagger-item:nth-child(1) { animation-delay: 0.1s; }
+    .stagger-item:nth-child(2) { animation-delay: 0.2s; }
+    .stagger-item:nth-child(3) { animation-delay: 0.3s; }
+    .stagger-item:nth-child(4) { animation-delay: 0.4s; }
+    .stagger-item:nth-child(5) { animation-delay: 0.5s; }
+
+    .btn {
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      letter-spacing: 0.2px;
+      font-family: 'Poppins', sans-serif;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 15px rgba(31, 123, 94, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-light);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(31, 123, 94, 0.3);
+    }
+
+    .btn-primary:disabled {
+      background: var(--text-secondary);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: var(--bg-white);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(31, 123, 94, 0.05);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+    }
+
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 12px;
+    }
+
+    .card {
+      background: var(--bg-white);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 24px;
+      transition: all 0.4s ease;
+      position: relative;
+      box-shadow: var(--soft-shadow);
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--soft-shadow-hover);
+      border-color: var(--secondary);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .input-group label {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    .input {
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 400;
+      background: var(--bg-white);
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(31, 123, 94, 0.1);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      width: fit-content;
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+    }
+
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+    }
+
+    .badge-danger {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+    }
+
+    .header {
+      background: var(--bg-white);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--primary);
+      font-family: 'Poppins', sans-serif;
+      letter-spacing: -0.5px;
+    }
+
+    .nav-link {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: all 0.3s ease;
+      padding: 6px 12px;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .nav-link:hover {
+      color: var(--primary);
+    }
+
+    .password-strength-weak {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+    }
+
+    .password-strength-medium {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+    }
+
+    .password-strength-strong {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+    }
+
+    @media (max-width: 768px) {
+      .header {
+        padding: 16px 20px;
+      }
+
+      .logo {
+        font-size: 20px;
+      }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body>
+  <div id="app-container" class="h-full w-full flex flex-col">
+   <header class="header">
+    <div class="flex items-center gap-4">
+     <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: var(--primary); color: white; font-weight: bold; font-size: 18px;">
+      M
+     </div>
+     <div class="logo" style="margin: 0;">
+      MINIMU
+     </div>
+    </div>
+   </header>
+   <main class="flex-1 w-full overflow-auto" style="background: var(--bg-light);">
+    <div id="create-institution-view" class="w-full p-8">
+     <div class="max-w-2xl mx-auto">
+      <div class="mb-12 animate-fade-in-up">
+       <h1 class="text-4xl font-bold mb-3">Crear Nueva Institución</h1>
+       <p class="text-lg" style="color: var(--text-secondary);">Completa el formulario para registrar tu institución educativa</p>
+      </div>
+      <form id="create-form" class="space-y-8" onsubmit="handleCreateInstitution(event)">
+       <div class="card animate-slide-in-left">
+        <div class="flex items-center gap-3 mb-8">
+         <i data-lucide="building-2" style="color: var(--primary); width: 24px; height: 24px;"></i>
+         <h2 class="text-xl font-bold">🔹 Información Básica</h2>
+        </div>
+        <div class="input-group">
+         <label>Nombre de la Institución</label> <input class="input" type="text" id="institution-name" placeholder="Ej: Instituto Tecnológico Central" required>
+        </div>
+        <div class="input-group">
+         <label>NIT (Número de Identificación Tributaria)</label> <input class="input" type="text" id="nit" placeholder="123456789-0" required> <span class="text-xs" style="color: var(--text-secondary);">Será validado automáticamente</span>
+        </div>
+       </div>
+       <div class="card animate-slide-in-left" style="animation-delay: 0.1s;">
+        <div class="flex items-center gap-3 mb-8">
+         <i data-lucide="check-square" style="color: var(--secondary); width: 24px; height: 24px;"></i>
+         <h2 class="text-xl font-bold">🔹 Sistema de Calificación</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-6 mb-6">
+         <div class="input-group">
+          <label>Nota Mínima</label> <input class="input" type="number" id="min-grade" min="0" max="10" step="0.1" placeholder="0.0" required>
+         </div>
+         <div class="input-group">
+          <label>Nota Máxima</label> <input class="input" type="number" id="max-grade" min="0" max="10" step="0.1" placeholder="5.0" required>
+         </div>
+        </div>
+        <div class="input-group">
+         <label>Tipo de Período</label> <select class="input" id="period-type" required> <option value="">Selecciona un tipo</option> <option value="semestral">Semestral</option> <option value="anual">Anual</option> </select>
+        </div>
+       </div>
+       <div class="card animate-slide-in-left" style="animation-delay: 0.2s;">
+        <div class="flex items-center gap-3 mb-8">
+         <i data-lucide="book-open" style="color: var(--accent); width: 24px; height: 24px;"></i>
+         <h2 class="text-xl font-bold">🔹 Configuración Académica</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-6 mb-6">
+         <div class="input-group">
+          <label>Semanas por Período</label> <input class="input" type="number" id="weeks-per-period" min="4" max="52" placeholder="16" required>
+         </div>
+         <div class="input-group">
+          <label>Mínimo de Actividades</label> <input class="input" type="number" id="min-activities" min="1" max="50" placeholder="5" required>
+         </div>
+        </div>
+        <div class="grid grid-cols-2 gap-6">
+         <div class="input-group">
+          <label>Límite de Pérdida (%)</label> <input class="input" type="number" id="loss-limit" min="0" max="100" step="0.5" placeholder="75" required> <span class="text-xs" style="color: var(--text-secondary);">Porcentaje mínimo de asistencia</span>
+         </div>
+         <div class="input-group">
+          <label>Límite de Riesgo (%)</label> <input class="input" type="number" id="risk-limit" min="0" max="100" step="0.5" placeholder="60" required> <span class="text-xs" style="color: var(--text-secondary);">Nota de alerta académica</span>
+         </div>
+        </div>
+       </div>
+       <div class="card animate-slide-in-left" style="animation-delay: 0.3s;">
+        <div class="flex items-center gap-3 mb-8">
+         <i data-lucide="palette" style="color: var(--success); width: 24px; height: 24px;"></i>
+         <h2 class="text-xl font-bold">🔹 Personalización (Opcional)</h2>
+        </div>
+        <div class="input-group">
+         <label>Logo de la Institución</label>
+         <div style="border: 2px dashed var(--border); border-radius: 12px; padding: 32px; text-align: center; transition: all 0.3s ease; cursor: pointer;" id="logo-drop-area" onclick="document.getElementById('logo-upload').click();">
+          <input type="file" id="logo-upload" accept="image/*" style="display: none;"> <i data-lucide="upload-cloud" style="width: 48px; height: 48px; margin: 0 auto 12px; color: var(--primary); display: block;"></i>
+          <p class="font-semibold mb-2">Arrastra tu logo aquí</p>
+          <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">o haz clic para seleccionar un archivo</p>
+          <div style="display: flex; gap: 8px; justify-content: center;">
+           <span class="badge badge-success">PNG</span> <span class="badge badge-success">JPG</span> <span class="badge badge-success">SVG</span>
+          </div>
+         </div>
+         <div id="logo-preview" style="margin-top: 16px; text-align: center; display: none;">
+          <img id="logo-img" src="" alt="Logo preview" style="max-width: 150px; max-height: 150px; border-radius: 12px; box-shadow: var(--soft-shadow);">
+          <p style="margin-top: 12px; font-size: 13px; color: var(--text-secondary);">Logo cargado ✓</p>
+         </div>
+        </div>
+        <div class="grid grid-cols-2 gap-6 mt-6">
+         <div class="input-group">
+          <label>Color Principal</label>
+          <div class="flex gap-3 items-center">
+           <input class="input" type="color" id="primary-color" value="#1F7B5E" style="width: 60px; height: 44px; padding: 4px; cursor: pointer;"> <span class="text-sm font-mono" style="color: var(--text-secondary);" id="primary-color-text">#1F7B5E</span>
+          </div>
+         </div>
+         <div class="input-group">
+          <label>Color Secundario</label>
+          <div class="flex gap-3 items-center">
+           <input class="input" type="color" id="secondary-color" value="#D4AF37" style="width: 60px; height: 44px; padding: 4px; cursor: pointer;"> <span class="text-sm font-mono" style="color: var(--text-secondary);" id="secondary-color-text">#D4AF37</span>
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="card animate-slide-in-left" style="animation-delay: 0.4s;">
+        <div class="flex items-center gap-3 mb-8">
+         <i data-lucide="users" style="color: #8B5CF6; width: 24px; height: 24px;"></i>
+         <h2 class="text-xl font-bold">🔹 Roles de la Institución</h2>
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 16px; font-size: 14px;">Selecciona los roles que existirán en tu institución</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px;">
+         <div style="position: relative;"><label style="display: flex; align-items: center; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.3s ease; background: var(--bg-white);" class="role-checkbox-label"> <input type="checkbox" id="role-admin" value="ADMIN" class="role-checkbox" style="margin-right: 10px; cursor: pointer; width: 18px; height: 18px;"> <span style="font-weight: 500; font-size: 14px;">Admin</span> </label>
+          <div class="role-tooltip" style="position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: white; padding: 8px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; margin-bottom: 8px; opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 100; pointer-events: none;">
+           Administrativo general
+          </div>
+         </div>
+         <div style="position: relative;"><label style="display: flex; align-items: center; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.3s ease; background: var(--bg-white);" class="role-checkbox-label"> <input type="checkbox" id="role-director" value="DIRECTOR" class="role-checkbox" style="margin-right: 10px; cursor: pointer; width: 18px; height: 18px;"> <span style="font-weight: 500; font-size: 14px;">Director</span> </label>
+          <div class="role-tooltip" style="position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: white; padding: 8px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; margin-bottom: 8px; opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 100; pointer-events: none; width: max-content;">
+           Director Académico / Coordinador
+          </div>
+         </div>
+         <div style="position: relative;"><label style="display: flex; align-items: center; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.3s ease; background: var(--bg-white);" class="role-checkbox-label"> <input type="checkbox" id="role-teacher" value="TEACHER" class="role-checkbox" style="margin-right: 10px; cursor: pointer; width: 18px; height: 18px;"> <span style="font-weight: 500; font-size: 14px;">Docente</span> </label>
+          <div class="role-tooltip" style="position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: white; padding: 8px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; margin-bottom: 8px; opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 100; pointer-events: none;">
+           Profesor/Catedrático
+          </div>
+         </div>
+         <div style="position: relative;"><label style="display: flex; align-items: center; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.3s ease; background: var(--bg-white);" class="role-checkbox-label"> <input type="checkbox" id="role-student" value="STUDENT" class="role-checkbox" style="margin-right: 10px; cursor: pointer; width: 18px; height: 18px;"> <span style="font-weight: 500; font-size: 14px;">Estudiante</span> </label>
+          <div class="role-tooltip" style="position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: white; padding: 8px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; margin-bottom: 8px; opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 100; pointer-events: none;">
+           Alumno/Aprendiz
+          </div>
+         </div>
+         <div style="position: relative;"><label style="display: flex; align-items: center; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.3s ease; background: var(--bg-white);" class="role-checkbox-label"> <input type="checkbox" id="role-parent" value="PARENT" class="role-checkbox" style="margin-right: 10px; cursor: pointer; width: 18px; height: 18px;"> <span style="font-weight: 500; font-size: 14px;">Padre/Acudiente</span> </label>
+          <div class="role-tooltip" style="position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: white; padding: 8px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap; margin-bottom: 8px; opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 100; pointer-events: none;">
+           Representante legal
+          </div>
+         </div>
+        </div>
+        <div id="selected-roles" style="padding: 12px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.2); border-radius: 10px; margin-bottom: 16px; display: none;">
+         <p style="font-size: 12px; color: #6B21A8; margin-bottom: 6px; font-weight: 600;">Roles seleccionados:</p>
+         <div id="selected-roles-list" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        </div>
+       </div>
+       <div class="card animate-slide-in-left" style="animation-delay: 0.5s;">
+        <div class="flex items-center gap-3 mb-8">
+         <i data-lucide="lock" style="color: var(--danger); width: 24px; height: 24px;"></i>
+         <h2 class="text-xl font-bold">Credenciales del Rector</h2>
+        </div>
+        <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.2); padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; color: #92400e;">
+         <i data-lucide="alert-circle" style="width: 16px; height: 16px; display: inline-block; margin-right: 8px; vertical-align: middle;"></i> Estos datos serán la clave de acceso para el administrador rector
+        </div>
+        <div class="input-group">
+         <label>Correo de Acceso del Rector</label> <input class="input" type="email" id="rector-email" placeholder="rector@institucion.edu.co" required> <span class="text-xs" style="color: var(--text-secondary);">Este correo será usado para acceder a la plataforma</span>
+        </div>
+        <div class="input-group">
+         <label>Contraseña de Acceso</label>
+         <div style="position: relative;">
+          <input class="input" type="password" id="rector-password" placeholder="Ingresa una contraseña segura" required style="padding-right: 44px;" oninput="checkPasswordStrength()"> <button type="button" onclick="togglePasswordVisibility()" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 8px;"> <i data-lucide="eye" style="width: 20px; height: 20px; color: var(--text-secondary);"></i> </button>
+         </div><span class="text-xs" style="color: var(--text-secondary);">Mínimo 8 caracteres, incluye números y letras</span>
+        </div>
+        <div id="password-strength" style="margin-top: 12px; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; display: none;"></div>
+        <div class="input-group" style="margin-top: 16px;">
+         <label>Confirmar Contraseña</label>
+         <div style="position: relative;">
+          <input class="input" type="password" id="rector-password-confirm" placeholder="Confirma la contraseña" required style="padding-right: 44px;"> <button type="button" onclick="togglePasswordConfirmVisibility()" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 8px;"> <i data-lucide="eye" style="width: 20px; height: 20px; color: var(--text-secondary);"></i> </button>
+         </div>
+         <div id="password-match" style="margin-top: 8px; font-size: 12px; display: none;"></div>
+        </div>
+       </div>
+       <div class="flex gap-4 justify-end pb-8 animate-fade-in-up" style="animation-delay: 0.6s;">
+        <button type="reset" class="btn btn-secondary" onclick="resetFormData()"> <i data-lucide="x"></i> Limpiar </button> <button type="submit" class="btn btn-primary"> <i data-lucide="check-circle"></i> Crear Institución </button>
+       </div>
+      </form>
+     </div>
+    </div>
+   </main>
+  </div>
+  <script>
+    let logoBase64 = null;
+
+    // Initialize the application
+    async function initializeApp() {
+      lucide.createIcons();
+      setupRoleCheckboxListeners();
+    }
+
+    // Role descriptions based on institution type
+    const roleDescriptions = {
+      colegio: {
+        ADMIN: 'Administrativo general',
+        DIRECTOR: 'Coordinador / Director Académico',
+        TEACHER: 'Profesor',
+        STUDENT: 'Alumno',
+        PARENT: 'Representante legal'
+      },
+      universidad: {
+        ADMIN: 'Administrativo general',
+        DIRECTOR: 'Decano / Director de Programa',
+        TEACHER: 'Catedrático / Docente',
+        STUDENT: 'Estudiante',
+        PARENT: 'Representante legal'
+      },
+      default: {
+        ADMIN: 'Administrativo general',
+        DIRECTOR: 'Director Académico',
+        TEACHER: 'Docente',
+        STUDENT: 'Estudiante',
+        PARENT: 'Padre/Acudiente'
+      }
+    };
+
+    // Role checkbox listeners
+    function setupRoleCheckboxListeners() {
+      const roleCheckboxes = document.querySelectorAll('.role-checkbox');
+      roleCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateSelectedRoles);
+      });
+
+      // Add hover listeners for tooltips
+      setupRoleTooltips();
+    }
+
+    function setupRoleTooltips() {
+      const labels = document.querySelectorAll('.role-checkbox-label');
+      labels.forEach(label => {
+        const checkbox = label.querySelector('.role-checkbox');
+        const tooltip = label.parentElement.querySelector('.role-tooltip');
+        
+        if (tooltip && checkbox) {
+          label.addEventListener('mouseenter', () => {
+            const institutionType = getInstitutionType();
+            const roleDescMap = roleDescriptions[institutionType] || roleDescriptions.default;
+            tooltip.textContent = roleDescMap[checkbox.value] || checkbox.value;
+            tooltip.style.opacity = '1';
+            tooltip.style.visibility = 'visible';
+          });
+
+          label.addEventListener('mouseleave', () => {
+            tooltip.style.opacity = '0';
+            tooltip.style.visibility = 'hidden';
+          });
+        }
+      });
+    }
+
+    function getInstitutionType() {
+      // Determinar tipo de institución basado en campos del formulario
+      // Por ahora retornamos un tipo por defecto, pero puede expandirse
+      // según criterios específicos de tu sistema
+      return 'default';
+    }
+
+    function updateSelectedRoles() {
+      const selectedRoles = [];
+      const roleCheckboxes = document.querySelectorAll('.role-checkbox:checked');
+      
+      roleCheckboxes.forEach(checkbox => {
+        selectedRoles.push(checkbox.value);
+      });
+
+      const selectedRolesDiv = document.getElementById('selected-roles');
+      const selectedRolesList = document.getElementById('selected-roles-list');
+
+      if (selectedRoles.length > 0) {
+        selectedRolesDiv.style.display = 'block';
+        selectedRolesList.innerHTML = selectedRoles.map(role => 
+          `<span class="badge" style="background: rgba(139, 92, 246, 0.2); color: #6B21A8; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;">${role}</span>`
+        ).join('');
+      } else {
+        selectedRolesDiv.style.display = 'none';
+        selectedRolesList.innerHTML = '';
+      }
+    }
+
+    // Color input listeners
+    document.getElementById('primary-color').addEventListener('input', function() {
+      document.getElementById('primary-color-text').textContent = this.value;
+    });
+
+    document.getElementById('secondary-color').addEventListener('input', function() {
+      document.getElementById('secondary-color-text').textContent = this.value;
+    });
+
+    // Logo upload handlers
+    const logoDropArea = document.getElementById('logo-drop-area');
+    const logoUpload = document.getElementById('logo-upload');
+
+    logoDropArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      logoDropArea.style.borderColor = 'var(--primary)';
+      logoDropArea.style.background = 'rgba(31, 123, 94, 0.02)';
+    });
+
+    logoDropArea.addEventListener('dragleave', () => {
+      logoDropArea.style.borderColor = 'var(--border)';
+      logoDropArea.style.background = 'transparent';
+    });
+
+    logoDropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      logoDropArea.style.borderColor = 'var(--border)';
+      logoDropArea.style.background = 'transparent';
+      if (e.dataTransfer.files.length > 0) {
+        handleLogoFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    logoUpload.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleLogoFile(e.target.files[0]);
+      }
+    });
+
+    function handleLogoFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showErrorMessage('Por favor selecciona un archivo de imagen válido');
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        showErrorMessage('El archivo es demasiado grande (máximo 5MB)');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        logoBase64 = e.target.result;
+        document.getElementById('logo-img').src = logoBase64;
+        document.getElementById('logo-preview').style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('rector-password');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function togglePasswordConfirmVisibility() {
+      const input = document.getElementById('rector-password-confirm');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function checkPasswordStrength() {
+      const password = document.getElementById('rector-password').value;
+      const strengthDiv = document.getElementById('password-strength');
+      
+      if (password.length === 0) {
+        strengthDiv.style.display = 'none';
+        return;
+      }
+
+      strengthDiv.style.display = 'block';
+      let strength = 0;
+
+      if (password.length >= 8) strength++;
+      if (/[a-z]/.test(password)) strength++;
+      if (/[A-Z]/.test(password)) strength++;
+      if (/[0-9]/.test(password)) strength++;
+      if (/[!@#$%^&*]/.test(password)) strength++;
+
+      let className = '';
+      let message = '';
+
+      if (strength <= 2) {
+        className = 'password-strength-weak';
+        message = '🔴 Contraseña débil';
+      } else if (strength === 3) {
+        className = 'password-strength-medium';
+        message = '🟡 Contraseña media';
+      } else {
+        className = 'password-strength-strong';
+        message = '🟢 Contraseña fuerte';
+      }
+
+      strengthDiv.className = className;
+      strengthDiv.innerHTML = `<i data-lucide="shield-check" style="width: 16px; height: 16px; display: inline-block; margin-right: 6px; vertical-align: middle;"></i> ${message}`;
+      lucide.createIcons();
+    }
+
+    document.getElementById('rector-password-confirm').addEventListener('input', function() {
+      const password = document.getElementById('rector-password').value;
+      const confirm = this.value;
+      const matchDiv = document.getElementById('password-match');
+
+      if (confirm.length === 0) {
+        matchDiv.style.display = 'none';
+        return;
+      }
+
+      matchDiv.style.display = 'block';
+
+      if (password === confirm) {
+        matchDiv.style.color = 'var(--success)';
+        matchDiv.innerHTML = '<i data-lucide="check-circle" style="width: 14px; height: 14px; display: inline-block; margin-right: 6px; vertical-align: middle;"></i> Las contraseñas coinciden';
+      } else {
+        matchDiv.style.color = 'var(--danger)';
+        matchDiv.innerHTML = '<i data-lucide="x-circle" style="width: 14px; height: 14px; display: inline-block; margin-right: 6px; vertical-align: middle;"></i> Las contraseñas no coinciden';
+      }
+      lucide.createIcons();
+    });
+
+    function resetFormData() {
+      document.getElementById('create-form').reset();
+      document.getElementById('primary-color-text').textContent = '#1F7B5E';
+      document.getElementById('secondary-color-text').textContent = '#D4AF37';
+      document.getElementById('logo-preview').style.display = 'none';
+      document.getElementById('password-strength').style.display = 'none';
+      document.getElementById('password-match').style.display = 'none';
+      document.getElementById('selected-roles').style.display = 'none';
+      logoBase64 = null;
+    }
+
+    async function handleCreateInstitution(e) {
+      e.preventDefault();
+
+      const selectedRoles = [];
+      const roleCheckboxes = document.querySelectorAll('.role-checkbox:checked');
+      roleCheckboxes.forEach(checkbox => {
+        selectedRoles.push(checkbox.value);
+      });
+
+      if (selectedRoles.length === 0) {
+        showErrorMessage('Debes seleccionar al menos un rol para la institución');
+        return;
+      }
+
+      const password = document.getElementById('rector-password').value;
+      const confirm = document.getElementById('rector-password-confirm').value;
+
+      if (password !== confirm) {
+        showErrorMessage('Las contraseñas no coinciden');
+        return;
+      }
+
+      if (password.length < 8) {
+        showErrorMessage('La contraseña debe tener mínimo 8 caracteres');
+        return;
+      }
+
+      const formData = {
+        institutionName: document.getElementById('institution-name').value,
+        nit: document.getElementById('nit').value,
+        minGrade: document.getElementById('min-grade').value,
+        maxGrade: document.getElementById('max-grade').value,
+        periodType: document.getElementById('period-type').value,
+        weeksPerPeriod: document.getElementById('weeks-per-period').value,
+        minActivities: document.getElementById('min-activities').value,
+        lossLimit: document.getElementById('loss-limit').value,
+        riskLimit: document.getElementById('risk-limit').value,
+        primaryColor: document.getElementById('primary-color').value,
+        secondaryColor: document.getElementById('secondary-color').value,
+        logoBase64: logoBase64,
+        rectorEmail: document.getElementById('rector-email').value,
+        rectorPassword: password,
+        roles: selectedRoles.join(','),
+        createdAt: new Date().toISOString()
+      };
+
+      if (window.dataSdk) {
+        const result = await window.dataSdk.create(formData);
+        if (result.isOk) {
+          showSuccessMessage('¡Institución creada exitosamente! 🎉');
+          setTimeout(() => {
+            resetFormData();
+          }, 500);
+        } else {
+          showErrorMessage('Error al crear la institución: ' + result.error.message);
+        }
+      }
+    }
+
+    function showSuccessMessage(message) {
+      const toast = document.createElement('div');
+      toast.style.cssText = `position: fixed; top: 24px; right: 24px; background: var(--success); color: white; padding: 16px 24px; border-radius: 10px; box-shadow: var(--soft-shadow-hover); z-index: 1000; animation: slideInLeft 0.4s ease-out; font-weight: 600;`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.animation = 'fadeInUp 0.4s ease-out reverse';
+        setTimeout(() => toast.remove(), 400);
+      }, 3000);
+    }
+
+    function showErrorMessage(message) {
+      const toast = document.createElement('div');
+      toast.style.cssText = `position: fixed; top: 24px; right: 24px; background: var(--danger); color: white; padding: 16px 24px; border-radius: 10px; box-shadow: var(--soft-shadow-hover); z-index: 1000; animation: slideInLeft 0.4s ease-out; font-weight: 600;`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.animation = 'fadeInUp 0.4s ease-out reverse';
+        setTimeout(() => toast.remove(), 400);
+      }, 3000);
+    }
+
+    window.addEventListener('DOMContentLoaded', initializeApp);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e48a1cea278603c',t:'MTc3NDg4OTYyMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
