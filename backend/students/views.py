@@ -1,0 +1,489 @@
+"""
+Archivo      : students/views.py
+Descripción  : Vistas REST para matrícula de estudiantes.
+               Incluye importación masiva desde Excel (openpyxl), envío de
+               credenciales por correo al crear estudiante, y endpoint
+               /students/my-children/ para que los padres vean sus hijos.
+Autor        : Jhonatan Felipe Vera Rico
+Creado       : 2026-05-25
+Dependencias : djangorestframework, openpyxl, config.permissions, students.models
+"""
+
+import logging
+import openpyxl
+from django.utils import timezone
+from django.core.mail import send_mail
+from django.conf import settings
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
+
+logger = logging.getLogger(__name__)
+
+from .models import Parent, Student, StudentImport
+from .serializers import ParentSerializer, StudentSerializer, StudentImportSerializer
+from accounts.models import User
+from institutions.models import Institution, StaffMembership
+from institutions.serializers import InstitutionSerializer
+from config.permissions import IsStaff, IsAdmin, IsStaffOrParent, IsStudent
+import bcrypt as bcrypt_lib
+
+
+class ParentListView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        summary='Listar padres de familia',
+        parameters=[
+            OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
+        ],
+        responses={200: ParentSerializer(many=True)},
+        tags=['students'],
+    )
+    def get(self, request):
+        institution_id = request.query_params.get('institution_id')
+        qs = Parent.objects.select_related('user').all()
+        if institution_id:
+            qs = qs.filter(user__student__institution_id=institution_id)
+        return Response(ParentSerializer(qs, many=True).data)
+
+
+class StudentListView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(
+        summary='Listar estudiantes',
+        parameters=[
+            OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
+            OpenApiParameter('group_id', OpenApiTypes.UUID, description='Filtrar por grupo'),
+            OpenApiParameter('grade_id', OpenApiTypes.UUID, description='Filtrar por grado'),
+        ],
+        responses={200: StudentSerializer(many=True)},
+        tags=['students'],
+    )
+    def get(self, request):
+        institution_id = request.query_params.get('institution_id')
+        group_id       = request.query_params.get('group_id')
+        grade_id       = request.query_params.get('grade_id')
+        course_id      = request.query_params.get('course_id')
+
+        qs = Student.objects.select_related(
+            'user', 'parent__user', 'group', 'grade', 'institution'
+        ).all()
+
+        if institution_id:
+            qs = qs.filter(institution_id=institution_id)
+        if group_id:
+            qs = qs.filter(group_id=group_id)
+        if grade_id:
+            qs = qs.filter(grade_id=grade_id)
+        if course_id:
+            # Course → group (FK), Student → group (FK): filtrar por el grupo del curso
+            qs = qs.filter(group__course__id=course_id)
+
+        return Response(StudentSerializer(qs, many=True).data)
+
+    def post(self, request):
+        name = request.data.get('name', '').strip()
+        email = request.data.get('email', '').strip()
+        document_number = request.data.get('document_number', '').strip()
+        grade_id = request.data.get('grade_id') or None
+        group_id = request.data.get('group_id') or None
+        institution_id = request.data.get('institution_id')
+
+        if not name or not email:
+            return Response(
+                {'error': 'Nombre y email son obligatorios'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not institution_id:
+            membership = StaffMembership.objects.filter(
+                user=request.user,
+                is_active=True
+            ).first()
+            if not membership:
+                return Response(
+                    {'error': 'No se encontró institución asociada'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            institution_id = membership.institution_id
+
+        try:
+            institution = Institution.objects.get(pk=institution_id)
+        except Institution.DoesNotExist:
+            return Response(
+                {'error': 'Institución no encontrada'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if User.objects.filter(email=email).exists():
+            return Response(
+                {'error': 'Ya existe un usuario con ese email'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        temp_password = f"Student{email.split('@')[0]}123!"
+        hashed = bcrypt_lib.hashpw(
+            temp_password.encode('utf-8'),
+            bcrypt_lib.gensalt(12)
+        ).decode('utf-8')
+
+        student_user = User.objects.create(
+            name=name,
+            email=email,
+            password=hashed,
+            role='STUDENT',
+            is_active=True,
+        )
+
+        default_parent_email = f"parent.{email}"
+        try:
+            parent_user = User.objects.get(email=default_parent_email)
+            parent = Parent.objects.get(user=parent_user)
+        except (User.DoesNotExist, Parent.DoesNotExist):
+            p_hashed = bcrypt_lib.hashpw(
+                b"Parent123!",
+                bcrypt_lib.gensalt(12)
+            ).decode('utf-8')
+
+            parent_user = User.objects.create(
+                name=f"Padre de {name}",
+                email=default_parent_email,
+                password=p_hashed,
+                role='PARENT',
+                is_active=True,
+            )
+            parent = Parent.objects.create(user=parent_user)
+
+        student = Student.objects.create(
+            user=student_user,
+            parent=parent,
+            institution=institution,
+            document_number=document_number or email.split('@')[0],
+            grade_id=grade_id,
+            group_id=group_id,
+        )
+
+        try:
+            send_mail(
+                subject='Tus credenciales de acceso a MINIMU',
+                message=f"""Hola {name},
+
+Tu cuenta en MINIMU ha sido creada correctamente.
+
+Rol: Estudiante
+Correo: {email}
+Contraseña temporal: {temp_password}
+
+Accede aquí:
+http://localhost:3000/login
+
+Por seguridad, debes cambiar esta contraseña en tu primer inicio de sesión.
+
+Equipo MINIMU
+""",
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[email],
+                fail_silently=False,
+            )
+        except Exception as e:
+            logger.error('Error enviando correo a estudiante %s: %s', email, str(e))
+
+        return Response({
+            'id': str(student.user.id),
+            'name': student_user.name,
+            'email': student_user.email,
+            'temp_password': temp_password,
+        }, status=status.HTTP_201_CREATED)
+
+
+class StudentDetailView(APIView):
+    permission_classes = [IsStaffOrParent]
+
+    @extend_schema(
+        summary='Detalle de estudiante',
+        responses={200: StudentSerializer, 404: OpenApiTypes.OBJECT},
+        tags=['students'],
+    )
+    def get(self, request, pk):
+        try:
+            student = Student.objects.select_related(
+                'user', 'parent__user', 'group', 'grade'
+            ).get(pk=pk)
+        except Student.DoesNotExist:
+            return Response(
+                {'error': 'Estudiante no encontrado'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        return Response(StudentSerializer(student).data)
+
+
+class StudentImportView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        summary='Importar estudiantes desde Excel',
+        description='''Sube un archivo .xlsx con las siguientes columnas en orden:
+        name | email | password | document_number | group_id | grade_id | parent_email.
+        Devuelve un reporte de éxitos y errores por fila.''',
+        request=OpenApiTypes.BINARY,
+        responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT},
+        tags=['students'],
+    )
+    def post(self, request):
+        file = request.FILES.get('file')
+        institution_id = request.data.get('institution_id')
+
+        if not file or not institution_id:
+            return Response(
+                {'error': 'file e institution_id son requeridos'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            institution = Institution.objects.get(pk=institution_id)
+        except Institution.DoesNotExist:
+            return Response(
+                {'error': 'Institución no encontrada'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        import_record = StudentImport.objects.create(
+            institution=institution,
+            uploaded_by=request.user,
+            file_name=file.name,
+            status='PENDING'
+        )
+
+        errors = []
+        success_count = 0
+
+        try:
+            wb = openpyxl.load_workbook(file)
+            ws = wb.active
+            rows = list(ws.iter_rows(min_row=2, values_only=True))
+
+            StudentImport.objects.filter(pk=import_record.pk).update(total_rows=len(rows))
+
+            for i, row in enumerate(rows, start=2):
+                try:
+                    name, email, password, document_number, group_id, grade_id, parent_email = row[:7]
+
+                    if not all([name, email, password, document_number, group_id, grade_id, parent_email]):
+                        errors.append({'row': i, 'error': 'Faltan campos obligatorios'})
+                        continue
+
+                    try:
+                        parent_user = User.objects.get(email=parent_email)
+                        parent = Parent.objects.get(user=parent_user)
+                    except (User.DoesNotExist, Parent.DoesNotExist):
+                        errors.append({'row': i, 'error': f'Padre no encontrado: {parent_email}'})
+                        continue
+
+                    if User.objects.filter(email=email).exists():
+                        errors.append({'row': i, 'error': f'Email ya existe: {email}'})
+                        continue
+
+                    student_user = User.objects.create_user(
+                        email=email,
+                        name=name,
+                        password=password,
+                        role='STUDENT'
+                    )
+
+                    Student.objects.create(
+                        user=student_user,
+                        parent=parent,
+                        group_id=group_id,
+                        grade_id=grade_id,
+                        institution=institution,
+                        document_number=str(document_number)
+                    )
+
+                    success_count += 1
+
+                except Exception as e:
+                    errors.append({'row': i, 'error': str(e)})
+
+            final_status = 'SUCCESS' if not errors else 'FAILED'
+            StudentImport.objects.filter(pk=import_record.pk).update(
+                status=final_status,
+                error_detail=errors if errors else None,
+                processed_at=timezone.now()
+            )
+
+        except Exception as e:
+            StudentImport.objects.filter(pk=import_record.pk).update(
+                status='FAILED',
+                error_detail=[{'error': str(e)}],
+                processed_at=timezone.now()
+            )
+            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        return Response({
+            'import_id': str(import_record.pk),
+            'total_rows': len(rows),
+            'success_count': success_count,
+            'error_count': len(errors),
+            'errors': errors,
+            'status': final_status,
+        })
+
+
+class StudentImportListView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        summary='Historial de importaciones',
+        parameters=[
+            OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
+        ],
+        responses={200: StudentImportSerializer(many=True)},
+        tags=['students'],
+    )
+    def get(self, request):
+        institution_id = request.query_params.get('institution_id')
+        qs = StudentImport.objects.all().order_by('-created_at')
+        if institution_id:
+            qs = qs.filter(institution_id=institution_id)
+        return Response(StudentImportSerializer(qs, many=True).data)
+
+class StudentParentLinkView(APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request, pk):
+        parent_name = request.data.get('parent_name', '').strip()
+        parent_email = request.data.get('parent_email', '').strip()
+        parent_phone = request.data.get('parent_phone', '').strip()
+
+        if not parent_email or not parent_name:
+            return Response(
+                {'error': 'Nombre y email del padre son obligatorios'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            student = Student.objects.select_related('user').get(pk=pk)
+        except Student.DoesNotExist:
+            return Response(
+                {'error': 'Estudiante no encontrado'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        parent_created = False
+        temp_password = None
+
+        try:
+            parent_user = User.objects.get(email=parent_email)
+        except User.DoesNotExist:
+            temp_password = f"Parent{parent_email.split('@')[0]}123!"
+            hashed = bcrypt_lib.hashpw(
+                temp_password.encode('utf-8'),
+                bcrypt_lib.gensalt(12)
+            ).decode('utf-8')
+
+            parent_user = User.objects.create(
+                name=parent_name,
+                email=parent_email,
+                password=hashed,
+                role='PARENT',
+                is_active=True,
+            )
+            Parent.objects.create(user=parent_user, phone=parent_phone or None)
+            parent_created = True
+
+        try:
+            parent = Parent.objects.get(user=parent_user)
+        except Parent.DoesNotExist:
+            Parent.objects.create(user=parent_user, phone=parent_phone or None)
+            parent = Parent.objects.get(user=parent_user)
+
+        Student.objects.filter(pk=pk).update(parent=parent)
+
+        if parent_created and temp_password:
+            try:
+                send_mail(
+                    subject='Tus credenciales de acceso a MINIMU',
+                    message=f"""Hola {parent_name},
+
+Tu cuenta en MINIMU ha sido creada correctamente.
+
+Rol: Padre de familia
+Correo: {parent_email}
+Contraseña temporal: {temp_password}
+
+Accede aquí:
+http://localhost:3000/login
+
+Has sido vinculado al estudiante: {student.user.name}
+
+Por seguridad, debes cambiar esta contraseña en tu primer inicio de sesión.
+
+Equipo MINIMU
+""",
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[parent_email],
+                    fail_silently=False,
+                )
+            except Exception as e:
+                logger.error('Error enviando correo a padre %s: %s', parent_email, str(e))
+
+        return Response({
+            'message': 'Padre vinculado correctamente.',
+            'parent_email': parent_email,
+            'parent_name': parent_name,
+            'email_sent': parent_created,
+        })
+
+
+class StudentMeView(APIView):
+    """El estudiante autenticado consulta su propio perfil e institución."""
+    permission_classes = [IsStudent]
+
+    def get(self, request):
+        try:
+            student = Student.objects.select_related(
+                'user', 'grade', 'group', 'institution'
+            ).get(user=request.user)
+        except Student.DoesNotExist:
+            return Response({'error': 'No eres estudiante registrado'}, status=status.HTTP_404_NOT_FOUND)
+
+        return Response({
+            'id': str(student.user.id),
+            'name': student.user.name,
+            'email': student.user.email,
+            'institution': InstitutionSerializer(student.institution).data,
+            'grade': student.grade.name if student.grade else None,
+            'group': student.group.name if student.group else None,
+        })
+
+
+class MyChildrenView(APIView):
+    """El padre autenticado consulta sus propios hijos."""
+    permission_classes = [IsStaffOrParent]
+
+    def get(self, request):
+        try:
+            parent = Parent.objects.get(user=request.user)
+        except Parent.DoesNotExist:
+            return Response([], status=status.HTTP_200_OK)
+
+        students = Student.objects.select_related(
+            'user', 'grade', 'group', 'institution'
+        ).filter(parent=parent)
+
+        data = [
+            {
+                'user': str(s.user.id),
+                'name': s.user.name,
+                'email': s.user.email,
+                'grade_name': s.grade.name if s.grade else '',
+                'group_name': s.group.name if s.group else '',
+                'institution_id': str(s.institution.id) if s.institution else None,
+            }
+            for s in students
+        ]
+        return Response(data)
