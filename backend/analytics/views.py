@@ -10,7 +10,6 @@ Dependencias : djangorestframework, config.permissions, grades.models
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 

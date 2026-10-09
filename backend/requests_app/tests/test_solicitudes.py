@@ -13,7 +13,10 @@ from conftest import make_jwt
 
 
 LIST_URL   = '/api/solicitudes/'
-REVIEW_URL = lambda pk: f'/api/solicitudes/{pk}/review/'
+
+
+def REVIEW_URL(pk):
+    return f'/api/solicitudes/{pk}/review/'
 
 
 def _sa_client():

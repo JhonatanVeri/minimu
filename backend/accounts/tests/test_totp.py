@@ -5,7 +5,6 @@ Tests unitarios — TOTPVerifyView (verificación de OTP por email)
 import pytest
 import uuid
 from datetime import timedelta
-from unittest.mock import patch
 from django.utils import timezone
 from django.db import connection
 from rest_framework.test import APIClient

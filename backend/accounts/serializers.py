@@ -7,9 +7,11 @@ class LoginSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         return value.lower().strip()
-    
+
+
 class TOTPSetupSerializer(serializers.Serializer):
     user_id = serializers.UUIDField()
+
 
 class TOTPVerifySerializer(serializers.Serializer):
     user_id = serializers.UUIDField()

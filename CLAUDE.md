@@ -63,4 +63,4 @@ flutter test                 # or: flutter test test/path/file_test.dart
 - **No Django migrations.** All models are `managed = False`; the DB schema and business rules (triggers/constraints) live in `backend/schema.sql`. Change the schema there, never via `makemigrations`/`migrate`. Django maps PG errors to HTTP codes in `config/exception_handler.py`.
 - `frontend-web/app/globals.css` loads Tailwind **without preflight**: most pages still carry their own inline `<style>` CSS and are being migrated to the shared tokens/components. `@/components/ui/*` (shadcn) is not yet used by pages.
 - Tenant isolation is enforced in the view layer (`BelongsToInstitution` / `StaffMembership`), not the DB.
-- CI (`.github/workflows/`) runs per-project workflows gated by `paths` filters; `monorepo.yml` aggregates a unified summary. Backend CI lints with flake8 first, then pytest against a Postgres 16 service.
+- CI (`.github/workflows/`) runs per-project workflows gated by `paths` filters; `monorepo.yml` aggregates a unified summary. Backend CI lints with flake8 (config in `backend/.flake8`) first, then pytest against a Postgres 16 service.

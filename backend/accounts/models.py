@@ -69,7 +69,7 @@ class User(AbstractBaseUser):
 
     def __str__(self):
         return f'{self.name} [{self.role}]'
-    
+
 
 class TOTPDevice(models.Model):
     user        = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, db_column='user_id')

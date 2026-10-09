@@ -15,7 +15,7 @@ class InstitutionRequestSerializer(serializers.ModelSerializer):
             'grading_min', 'grading_max', 'period_mode',
             'status', 'rejection_reason',
             'reviewed_by', 'reviewed_at',
-            'created_at', 'updated_at','enable_parents',
+            'created_at', 'updated_at', 'enable_parents',
         ]
         read_only_fields = [
             'id', 'status', 'rejection_reason',

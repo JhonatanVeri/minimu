@@ -18,7 +18,6 @@ from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 import bcrypt as bcrypt_lib
-import uuid
 
 from .models import InstitutionRequest
 from .serializers import InstitutionRequestSerializer, InstitutionRequestReviewSerializer
