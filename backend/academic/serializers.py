@@ -25,7 +25,7 @@ class AcademicPeriodSerializer(serializers.ModelSerializer):
 
 class GradeSerializer(serializers.ModelSerializer):
     class Meta:
-        model  = Grade 
+        model  = Grade
         fields = ['id', 'institution', 'name', 'order_index', 'created_at']
         read_only_fields = ['id', 'created_at']
 
@@ -61,6 +61,7 @@ class SubjectSerializer(serializers.ModelSerializer):
         if grade_id:
             validated_data['grade'] = Grade.objects.get(pk=grade_id)
         return super().update(instance, validated_data)
+
 
 class CourseSerializer(serializers.ModelSerializer):
     subject_name    = serializers.CharField(source='subject.name', read_only=True)

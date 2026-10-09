@@ -20,8 +20,6 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
-logger = logging.getLogger(__name__)
-
 from .models import Parent, Student, StudentImport
 from .serializers import ParentSerializer, StudentSerializer, StudentImportSerializer
 from accounts.models import User
@@ -29,6 +27,8 @@ from institutions.models import Institution, StaffMembership
 from institutions.serializers import InstitutionSerializer
 from config.permissions import IsStaff, IsAdmin, IsStaffOrParent, IsStudent
 import bcrypt as bcrypt_lib
+
+logger = logging.getLogger(__name__)
 
 
 class ParentListView(APIView):
@@ -350,6 +350,7 @@ class StudentImportListView(APIView):
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         return Response(StudentImportSerializer(qs, many=True).data)
+
 
 class StudentParentLinkView(APIView):
     permission_classes = [IsAdmin]

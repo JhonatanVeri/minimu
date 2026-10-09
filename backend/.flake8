@@ -1,0 +1,13 @@
+[flake8]
+max-line-length = 160
+exclude = venv,migrations,__pycache__,.git
+# E221/E251/E241: el proyecto alinea asignaciones y argumentos a propósito.
+# DJ01: los modelos son managed=False y reflejan columnas TEXT NULL de schema.sql.
+extend-ignore = E221,E241,E251,DJ01
+per-file-ignores =
+    */admin.py:F401
+    */tests.py:F401
+    chat/models.py:E501
+    lms/views.py:E501
+    config/settings_prod.py:F403,F405
+    config/test_settings.py:F403,F405

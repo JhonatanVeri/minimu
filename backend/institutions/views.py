@@ -15,8 +15,6 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
-logger = logging.getLogger(__name__)
-
 from .models import Institution, StaffMembership, AcademicConfig
 from .serializers import (
     InstitutionSerializer,
@@ -24,6 +22,8 @@ from .serializers import (
     AcademicConfigSerializer,
 )
 from config.permissions import IsSuperAdmin, IsRector, IsAdmin, IsStaff
+
+logger = logging.getLogger(__name__)
 
 
 class InstitutionListView(APIView):
@@ -255,7 +255,6 @@ class StaffMembershipListView(APIView):
         # Enviar correo de bienvenida (no bloquea la respuesta)
         try:
             from django.core.mail import EmailMultiAlternatives
-            from django.conf import settings as django_settings
             msg = EmailMultiAlternatives(
                 subject='Bienvenido a MINIMU',
                 body=f'Hola {user.name},\n\nTu cuenta ha sido creada.\nCorreo: {user.email}\nContraseña: {password}\n\n— Equipo MINIMU',
@@ -280,7 +279,6 @@ class TeacherCreateView(APIView):
 
         name           = request.data.get('name', '').strip()
         email          = request.data.get('email', '').strip()
-        phone          = request.data.get('phone', '').strip()
         institution_id = request.data.get('institution_id')
 
         if not name or not email:

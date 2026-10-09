@@ -37,7 +37,7 @@ class GradeRecordSerializer(serializers.ModelSerializer):
         if score is not None and institution:
             try:
                 from institutions.models import AcademicConfig
-                config = AcademicConfig.objects.get(institution=institution)
+                AcademicConfig.objects.get(institution=institution)
                 inst   = Institution.objects.get(pk=institution.pk)
                 if score < inst.grading_min:
                     raise serializers.ValidationError(

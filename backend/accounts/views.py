@@ -23,15 +23,15 @@ import secrets
 import logging
 from datetime import timedelta
 
-logger = logging.getLogger(__name__)
-
-from .models import User, TOTPDevice
+from .models import User
 from .emails import (
     send_otp_email as _send_otp_email, send_reset_email as _send_reset_email,
     SUPPORTED_LANGUAGES, SUPPORTED_THEMES,
 )
-from .serializers import LoginSerializer, TOTPSetupSerializer, TOTPVerifySerializer
+from .serializers import LoginSerializer, TOTPVerifySerializer
 from config.permissions import IsSuperAdmin
+
+logger = logging.getLogger(__name__)
 
 
 def _build_tokens(user):
@@ -315,7 +315,8 @@ def _validate_avatar(avatar_b64: str):
     # NSFW detection — requires: pip install nudenet
     try:
         from nudenet import NudeDetector
-        import tempfile, os
+        import tempfile
+        import os
         detector = NudeDetector()
         suffix = '.jpg' if raw[:3] == b'\xff\xd8\xff' else '.png'
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as f:
@@ -534,7 +535,7 @@ class PasswordResetConfirmView(APIView):
         user_id = row[0]
 
         try:
-            user = User.objects.get(pk=user_id)
+            User.objects.get(pk=user_id)
         except User.DoesNotExist:
             return Response(
                 {'error': 'Usuario no encontrado.'},
