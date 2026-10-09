@@ -40,11 +40,7 @@ jobs:
 
       - name: Ejecutar flake8
         run: |
-          flake8 . \
-            --max-line-length=120 \
-            --exclude=venv,migrations,__pycache__,.git \
-            --statistics \
-            --count
+          flake8 . --statistics --count   # configuración en backend/.flake8
 
   # ── Job 2: Tests con pytest + PostgreSQL ────────────────────────────────────
   test:
