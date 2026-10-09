@@ -121,7 +121,7 @@ class _CalendarViewState extends State<CalendarView> {
             firstDay:  DateTime(2020),
             lastDay:   DateTime(2040),
             focusedDay: _focusedDay,
-            locale:     'es_ES',
+            locale:     Localizations.localeOf(context).languageCode,
             selectedDayPredicate: (day) => isSameDay(day, _selectedDay),
             eventLoader: _eventsForDay,
             onDaySelected: (selected, focused) =>

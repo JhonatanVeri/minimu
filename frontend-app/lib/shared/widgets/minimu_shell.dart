@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/auth/domain/auth_cubit.dart';
+import 'preferences_button.dart';
 
 // ── Estado del contador de notificaciones ─────────────────────────────────────
 
@@ -111,6 +112,7 @@ class MiniumShell extends StatelessWidget {
                   ],
                 ),
                 actions: [
+                  const PreferencesButton(),
                   const _NotifBell(),
                   IconButton(
                     icon: const Icon(Icons.logout, size: 20),
@@ -296,6 +298,7 @@ class _Sidebar extends StatelessWidget {
                     ],
                   ),
                 ),
+                PreferencesButton(color: Colors.white.withValues(alpha: 0.6)),
                 IconButton(
                   icon: Icon(Icons.logout,
                       size: 18,

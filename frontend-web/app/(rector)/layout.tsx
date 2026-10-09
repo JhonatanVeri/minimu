@@ -28,6 +28,7 @@ export default function RectorLayout({ children }: { children: React.ReactNode }
   const { isAuthenticated, user, institution, logout } = useAuthStore()
   const router   = useRouter()
   const pathname = usePathname()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     if (!isAuthenticated) { router.push('/login'); return }
@@ -35,8 +36,6 @@ export default function RectorLayout({ children }: { children: React.ReactNode }
   }, [isAuthenticated, user, router])
 
   if (!isAuthenticated || !['RECTOR', 'ADMIN'].includes(user?.role ?? '')) return null
-
-  const [menuOpen, setMenuOpen] = useState(false)
 
   const handleLogout = () => { logout(); window.location.href = '/login' }
 

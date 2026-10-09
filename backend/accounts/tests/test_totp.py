@@ -41,6 +41,8 @@ class TestTOTPVerifyView:
         assert 'access' in data
         assert 'refresh' in data
         assert data['user']['email'] == user.email
+        assert data['user']['language'] == 'es'
+        assert data['user']['theme'] == 'system'
 
     def test_codigo_incorrecto(self):
         user = UserFactory(requires_2fa=True)

@@ -1,0 +1,66 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+MINIMU is a multi-tenant SaaS for Colombian schools (each institution = one tenant). Monorepo with three independent clients/servers that share one REST contract:
+
+| Dir | Stack |
+|---|---|
+| `backend/` | Django 5 + DRF, PostgreSQL 16, SimpleJWT. Has its own `backend/CLAUDE.md` (auth flow, multi-tenancy, error handling, URL map) — read it before backend work. |
+| `frontend-web/` | Next.js 16 (App Router) + React 19 + TypeScript, Tailwind, shadcn/base-ui, Zustand (`stores/auth.store.ts`), TanStack Query, axios (`lib/api`) |
+| `frontend-app/` | Flutter 3.41 / Dart 3.11, flutter_bloc (Cubit, `features/auth/domain/auth_cubit.dart`), GoRouter, Dio — no Riverpod in this copy |
+| `prototypes/` | Static HTML/CSS design prototypes (reference only) |
+
+Role hierarchy (used by all three): `SUPERADMIN > RECTOR > ADMIN > DIRECTOR > TEACHER > STUDENT / PARENT`. The web app has one route group per role under `frontend-web/app/` (`(rector)`, `(docente)`, `(estudiante)`, `(padre)`, `(superadmin)`) plus a shared `(dashboard)` layout and `(auth)`; the Flutter router uses a `ShellRoute` per role.
+
+Note: `C:\Users\USUARIO\Desktop\minimu_app` is a separate copy of the Flutter app whose CLAUDE.md describes Riverpod/build_runner; that does not match `frontend-app/` here (flutter_bloc).
+
+## Commands
+
+Backend (`cd backend`, Windows venv):
+```bash
+venv\Scripts\activate
+pip install -r requirements.txt
+psql -U minimu_user -d minimu_db -f schema.sql   # schema is applied by hand
+python manage.py runserver                       # docs at /api/docs/
+flake8 . --max-line-length=120 --exclude=venv,migrations,__pycache__,.git
+DJANGO_SETTINGS_MODULE=config.test_settings pytest                 # all tests
+DJANGO_SETTINGS_MODULE=config.test_settings pytest path/to/test_file.py::test_name   # single test
+```
+Tests need a PostgreSQL DB with `schema.sql` applied (CI uses db `minimu_test`, user `minimu_user`, and `DB_*` env vars).
+
+Frontend web (`cd frontend-web`):
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run lint       # ESLint
+npx tsc --noEmit   # type check (CI step)
+npm test           # vitest (all)  |  npx vitest run path/to/file.test.ts
+npm run i18n:check # every messages/*.json must have the same keys as es.json
+npm run build
+```
+
+Flutter (`cd frontend-app`):
+```bash
+flutter pub get
+flutter run -d chrome        # API defaults to http://localhost:8000/api
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api   # Android emulator
+flutter analyze
+flutter test                 # or: flutter test test/path/file_test.dart
+```
+
+## Language & theme (es / en / fr / pt, light / dark / system)
+
+- Stored per user in the backend (`user.language`, `user.theme`; read/written via `GET/PATCH /api/auth/me/`, also returned in the `user` object of `/auth/2fa/verify/`) and cached on the device. OTP/reset emails are sent in the user's language (`backend/accounts/emails.py`). DBs created before this need `backend/sql/2026-10-09_user_preferences.sql`.
+- Web: `next-intl` without locale routes — `i18n/request.ts` picks cookie `NEXT_LOCALE` → `Accept-Language` → `es`. Strings live in `messages/*.json` (use `useTranslations`); theme via `next-themes` (`.dark` class). Selector: `components/layout/preferences-menu.tsx`.
+- App: `lib/core/preferences/preferences_cubit.dart` + ARB files in `lib/l10n/` (`flutter gen-l10n` runs on `pub get`/`analyze`; use `AppLocalizations.of(context)`). Selector: `shared/widgets/preferences_button.dart`.
+- New user-facing text goes into the message files in all 4 languages (Spanish is the source); never hard-code it.
+
+## Key gotchas
+
+- **No Django migrations.** All models are `managed = False`; the DB schema and business rules (triggers/constraints) live in `backend/schema.sql`. Change the schema there, never via `makemigrations`/`migrate`. Django maps PG errors to HTTP codes in `config/exception_handler.py`.
+- `frontend-web/app/globals.css` loads Tailwind **without preflight**: most pages still carry their own inline `<style>` CSS and are being migrated to the shared tokens/components. `@/components/ui/*` (shadcn) is not yet used by pages.
+- Tenant isolation is enforced in the view layer (`BelongsToInstitution` / `StaffMembership`), not the DB.
+- CI (`.github/workflows/`) runs per-project workflows gated by `paths` filters; `monorepo.yml` aggregates a unified summary. Backend CI lints with flake8 first, then pytest against a Postgres 16 service.

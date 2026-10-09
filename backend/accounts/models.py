@@ -55,6 +55,8 @@ class User(AbstractBaseUser):
     # Mapeamos password al campo password_hash de la DB
     password = models.TextField(db_column='password_hash')
     avatar   = models.TextField(null=True, blank=True)
+    language = models.CharField(max_length=5, default='es')
+    theme    = models.CharField(max_length=10, default='system')
 
     objects = UserManager()
 

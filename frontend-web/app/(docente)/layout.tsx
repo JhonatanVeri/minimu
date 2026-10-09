@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth.store'
+import { useHydrated } from '@/lib/hooks/use-hydrated'
 import Link from 'next/link'
 import {
   LayoutDashboard, BookOpen, ClipboardList,
@@ -22,10 +23,8 @@ export default function DocenteLayout({ children }: { children: React.ReactNode 
   const { isAuthenticated, user, institution, logout } = useAuthStore()
   const router   = useRouter()
   const pathname = usePathname()
-  const [hydrated, setHydrated] = useState(false)
+  const hydrated = useHydrated()
   const [menuOpen, setMenuOpen] = useState(false)
-
-  useEffect(() => { setHydrated(true) }, [])
 
   useEffect(() => {
     if (!hydrated) return
