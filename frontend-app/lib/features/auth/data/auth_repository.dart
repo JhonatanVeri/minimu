@@ -138,6 +138,19 @@ class AuthRepository {
     }
   }
 
+  /// Guarda idioma/tema en la cuenta (PATCH /auth/me/).
+  Future<UserModel> savePreferences({String? language, String? theme}) async {
+    try {
+      final res = await dio.patch('/auth/me/', data: {
+        if (language != null) 'language': language,
+        if (theme != null) 'theme': theme,
+      });
+      return UserModel.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw AuthException(_extractError(e));
+    }
+  }
+
   Future<void> logout() async {
     try {
       final refresh = await SecureStorage.getRefreshToken();

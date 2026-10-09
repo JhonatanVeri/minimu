@@ -17,6 +17,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/auth_cubit.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/preferences_button.dart';
 import '../widgets/auth_widgets.dart';
 import '../../../support/presentation/support_chat_screen.dart';
 
@@ -118,6 +120,11 @@ class _WideLayout extends StatelessWidget {
             child: Stack(
               children: [
                 const FloatingCirclesBg(),
+                const Positioned(
+                  top: 8,
+                  right: 8,
+                  child: SafeArea(child: PreferencesButton()),
+                ),
                 SafeArea(
                   child: Center(
                     child: SingleChildScrollView(
@@ -152,7 +159,9 @@ class _MobileLayout extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       floatingActionButton: const SupportFab(),
-      body: SingleChildScrollView(
+      body: Stack(
+        children: [
+          SingleChildScrollView(
         child: Column(
           children: [
             SizedBox(
@@ -185,6 +194,21 @@ class _MobileLayout extends StatelessWidget {
             ),
           ],
         ),
+      ),
+          Positioned(
+            top: 4,
+            right: 8,
+            child: SafeArea(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  shape: BoxShape.circle,
+                ),
+                child: const PreferencesButton(color: AppColors.darkGreen),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

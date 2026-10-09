@@ -1,0 +1,15 @@
+{
+  "@@locale": "fr",
+  "commonSave": "Enregistrer",
+  "commonCancel": "Annuler",
+  "commonClose": "Fermer",
+  "commonLoading": "Chargement…",
+  "commonRetry": "Réessayer",
+  "prefsOpen": "Langue et thème",
+  "prefsLanguage": "Langue",
+  "prefsTheme": "Thème",
+  "prefsThemeLight": "Clair",
+  "prefsThemeDark": "Sombre",
+  "prefsThemeSystem": "Système",
+  "prefsSaveError": "Votre préférence n'a pas pu être enregistrée. Elle n'a été appliquée que sur cet appareil."
+}

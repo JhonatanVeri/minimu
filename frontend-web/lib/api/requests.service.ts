@@ -22,6 +22,10 @@ export interface InstitutionRequest {
   created_at: string
   updated_at: string
   enable_parents?: boolean
+  weeks_per_period?: number | string
+  min_graded_activities?: number | string
+  activity_loss_threshold?: number | string
+  at_risk_threshold?: number | string
 }
 
 export const requestsService = {

@@ -1,0 +1,15 @@
+{
+  "@@locale": "es",
+  "commonSave": "Guardar",
+  "commonCancel": "Cancelar",
+  "commonClose": "Cerrar",
+  "commonLoading": "Cargando…",
+  "commonRetry": "Reintentar",
+  "prefsOpen": "Idioma y tema",
+  "prefsLanguage": "Idioma",
+  "prefsTheme": "Tema",
+  "prefsThemeLight": "Claro",
+  "prefsThemeDark": "Oscuro",
+  "prefsThemeSystem": "Sistema",
+  "prefsSaveError": "No se pudo guardar tu preferencia. Se aplicó solo en este dispositivo."
+}

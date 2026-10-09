@@ -1,0 +1,18 @@
+{
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "loading": "Cargando…",
+    "retry": "Reintentar"
+  },
+  "preferences": {
+    "open": "Idioma y tema",
+    "language": "Idioma",
+    "theme": "Tema",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema",
+    "saveError": "No se pudo guardar tu preferencia. Se aplicó solo en este dispositivo."
+  }
+}

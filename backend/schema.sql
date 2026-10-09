@@ -154,6 +154,9 @@ CREATE TABLE "user" (
     failed_attempts SMALLINT     NOT NULL DEFAULT 0,
     locked_until    TIMESTAMPTZ,
     last_login      TIMESTAMPTZ,
+    avatar          TEXT,
+    language        VARCHAR(5)   NOT NULL DEFAULT 'es' CHECK (language IN ('es','en','fr','pt')),
+    theme           VARCHAR(10)  NOT NULL DEFAULT 'system' CHECK (theme IN ('light','dark','system')),
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );

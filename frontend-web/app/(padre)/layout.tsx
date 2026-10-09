@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth.store'
+import { useHydrated } from '@/lib/hooks/use-hydrated'
 import Link from 'next/link'
 import { LayoutDashboard, GraduationCap, Calendar, LogOut, ChevronDown, Menu, X } from 'lucide-react'
 import { PadreProvider, usePadre } from './padre-context'
@@ -290,9 +291,7 @@ function PadreSidebar() {
 export default function PadreLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user, institution } = useAuthStore()
   const router   = useRouter()
-  const [hydrated, setHydrated] = useState(false)
-
-  useEffect(() => { setHydrated(true) }, [])
+  const hydrated = useHydrated()
 
   useEffect(() => {
     if (!hydrated) return

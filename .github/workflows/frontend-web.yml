@@ -41,6 +41,12 @@ jobs:
       - name: Ejecutar ESLint
         run: npm run lint
 
+      - name: Verificar traducciones (es/en/fr/pt)
+        run: npm run i18n:check
+
+      - name: Tests unitarios (vitest)
+        run: npm test
+
   # ── Job 2: Type check con TypeScript ────────────────────────────────────────
   type-check:
     name: Type Check (TypeScript)

@@ -1,0 +1,18 @@
+{
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "loading": "Chargement…",
+    "retry": "Réessayer"
+  },
+  "preferences": {
+    "open": "Langue et thème",
+    "language": "Langue",
+    "theme": "Thème",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système",
+    "saveError": "Votre préférence n'a pas pu être enregistrée. Elle n'a été appliquée que sur cet appareil."
+  }
+}
