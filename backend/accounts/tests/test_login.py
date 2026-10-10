@@ -31,15 +31,18 @@ class TestLoginView:
     def setup_method(self):
         self.client = APIClient()
 
-    def test_login_exitoso(self):
+    @patch('accounts.views._send_otp_email')
+    def test_login_exitoso_pide_2fa(self, mock_email):
+        """El 2FA por correo es obligatorio: el login no devuelve tokens, envía el OTP."""
         user = UserFactory(password=_make_password('Test1234!'), requires_2fa=False)
         resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
         assert resp.status_code == 200
         data = resp.json()
-        assert 'access' in data
-        assert 'refresh' in data
-        assert data['user']['email'] == user.email
-        assert data['user']['role'] == user.role
+        assert data['requires_2fa'] is True
+        assert 'access' not in data
+        assert data['user_id'] == str(user.id)
+        mock_email.assert_called_once()
+        assert mock_email.call_args.args[3] == user.language  # el correo sale en su idioma
 
     def test_login_password_incorrecto(self):
         user = UserFactory(password=_make_password('Test1234!'))
