@@ -9,6 +9,8 @@
 // =============================================================================
 
 import 'package:flutter/material.dart';
+import 'app_tokens.dart';
+import 'glass_theme.dart';
 
 // -----------------------------------------------------------------------------
 // Clase        : AppColors
@@ -47,16 +49,18 @@ class AppTheme {
   static ThemeData get dark => ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
+    fontFamily: kFontFamily,
+    extensions: const [GlassTheme.dark],
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.mediumGreen,
       brightness: Brightness.dark,
-      primary: const Color(0xFF4F9A35),
-      onPrimary: const Color(0xFF0B140A),
+      primary: const Color(0xFF5FAE42),
+      onPrimary: const Color(0xFF08110A),
       secondary: AppColors.gold,
       surface: const Color(0xFF142011),
       onSurface: const Color(0xFFEEF3EC),
     ),
-    scaffoldBackgroundColor: const Color(0xFF0C130B),
+    scaffoldBackgroundColor: const Color(0xFF0A110A),
     appBarTheme: const AppBarTheme(
       backgroundColor: Color(0xFF0F1D0A),
       foregroundColor: Colors.white,
@@ -92,6 +96,8 @@ class AppTheme {
 
   static ThemeData get light => ThemeData(
     useMaterial3: true,
+    fontFamily: kFontFamily,
+    extensions: const [GlassTheme.light],
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.mediumGreen,
       primary: AppColors.mediumGreen,
