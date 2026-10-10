@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: backend/requirements*.txt
 
       - name: Instalar dependencias de lint
         run: pip install flake8 flake8-django
@@ -75,10 +75,10 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: backend/requirements*.txt
 
       - name: Instalar dependencias
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
       - name: Aplicar schema SQL
         env:
@@ -94,14 +94,11 @@ jobs:
           DB_PASSWORD: test_password
           DB_HOST: localhost
           DB_PORT: '5432'
+          EMAIL_HOST_USER: ci@minimu.test
+          EMAIL_HOST_PASSWORD: ci-password
           DJANGO_SETTINGS_MODULE: config.test_settings
         run: |
-          pytest \
-            --tb=short \
-            --cov=. \
-            --cov-report=term-missing \
-            --cov-omit='*/migrations/*,*/tests/*,manage.py,venv/*' \
-            -v
+          pytest --tb=short -v --cov=. --cov-report=term-missing --cov-report=html
 
       - name: Subir reporte de cobertura
         if: always()

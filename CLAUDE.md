@@ -26,10 +26,11 @@ pip install -r requirements.txt
 psql -U minimu_user -d minimu_db -f schema.sql   # schema is applied by hand
 python manage.py runserver                       # docs at /api/docs/
 flake8 . --max-line-length=120 --exclude=venv,migrations,__pycache__,.git
-DJANGO_SETTINGS_MODULE=config.test_settings pytest                 # all tests
-DJANGO_SETTINGS_MODULE=config.test_settings pytest path/to/test_file.py::test_name   # single test
+pip install -r requirements-dev.txt                 # pytest, factory-boy, flake8…
+pytest                                                # all tests (pytest.ini sets config.test_settings)
+pytest accounts/tests/test_login.py::TestLoginView::test_login_password_incorrecto   # single test
 ```
-Tests need a PostgreSQL DB with `schema.sql` applied (CI uses db `minimu_test`, user `minimu_user`, and `DB_*` env vars).
+Tests need a PostgreSQL DB with `schema.sql` already applied (`conftest.py` reuses it instead of creating one) plus env vars `SECRET_KEY`, `DB_*`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (CI uses db `minimu_test`, user `minimu_user`). `schema.sql` must contain every table/column the models use — `sql/*.sql` are idempotent scripts for already-created databases.
 
 Frontend web (`cd frontend-web`):
 ```bash
