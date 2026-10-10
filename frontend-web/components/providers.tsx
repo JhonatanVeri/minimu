@@ -8,6 +8,7 @@
  */
 import { ThemeProvider as NextThemesProvider } from 'next-themes'
 import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { PreferencesMenu } from '@/components/layout/preferences-menu'
 import { PreferencesSync } from '@/components/layout/preferences-sync'
 
@@ -15,7 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <PreferencesSync />
-      {children}
+      <TooltipProvider>{children}</TooltipProvider>
       <Toaster />
       <PreferencesMenu />
     </NextThemesProvider>

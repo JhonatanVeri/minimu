@@ -58,7 +58,7 @@ export function PreferencesMenu() {
         <div
           role="dialog"
           aria-label={t('open')}
-          className="w-56 rounded-2xl border border-border bg-card p-3 text-card-foreground shadow-lg"
+          className="glass-strong w-60 rounded-xl p-4 text-popover-foreground"
         >
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {t('language')}
@@ -70,10 +70,10 @@ export function PreferencesMenu() {
                 type="button"
                 onClick={() => changeLocale(l)}
                 aria-pressed={l === locale}
-                className={`min-h-9 rounded-lg px-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`min-h-10 rounded-sm px-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   l === locale
                     ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-foreground hover:bg-border'
+                    : 'bg-foreground/5 text-foreground hover:bg-foreground/10'
                 }`}
               >
                 {LOCALE_NAMES[l]}
@@ -92,10 +92,10 @@ export function PreferencesMenu() {
                 aria-pressed={theme === value}
                 aria-label={t(value)}
                 title={t(value)}
-                className={`flex min-h-9 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`flex min-h-10 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   theme === value
                     ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-foreground hover:bg-border'
+                    : 'bg-foreground/5 text-foreground hover:bg-foreground/10'
                 }`}
               >
                 <Icon className="size-4" />
@@ -110,7 +110,7 @@ export function PreferencesMenu() {
         aria-expanded={open}
         aria-label={t('open')}
         title={t('open')}
-        className="flex size-11 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-accent"
+        className="glass glass-interactive flex size-11 items-center justify-center rounded-full text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Languages className="size-5" />
       </button>

@@ -58,9 +58,17 @@ flutter test                 # or: flutter test test/path/file_test.dart
 - App: `lib/core/preferences/preferences_cubit.dart` + ARB files in `lib/l10n/` (`flutter gen-l10n` runs on `pub get`/`analyze`; use `AppLocalizations.of(context)`). Selector: `shared/widgets/preferences_button.dart`.
 - New user-facing text goes into the message files in all 4 languages (Spanish is the source); never hard-code it.
 
+## Design system ("Glass Design Pro")
+
+- One token table in two places that must stay in sync (`frontend-app/test/core/design_tokens_test.dart` reads `globals.css` and fails on drift): web `frontend-web/app/globals.css` (`@theme`, `:root`, `.dark`, `.glass*` classes) and app `lib/core/theme/{app_tokens,glass_theme}.dart`. Scales: radius 12/16/24/28, spacing 4/8/12/16/24/32, blur 8/16/24. Font: Plus Jakarta Sans (`next/font` on web, bundled TTFs in `frontend-app/assets/fonts`). Gold is an accent only (focus, active state, secondary CTA).
+- Web: use `GlassCard`/`GlassPanel` (`components/ui/glass.tsx`) and the glass-styled shadcn components (`components/ui/*`, plus `tabs`, `tooltip`, `sheet`). Use `.glass-flat` (no blur) for repeated list items.
+- App: use `shared/widgets/glass/glass.dart` (`GlassCard`, `GlassButton`, `GlassTextField`, `GlassAppBar`, `GlassBottomNav`, `showGlassDialog`, `showGlassBottomSheet`, `GlassBackground`) and read colors via `GlassTheme.of(context)`; pass `blur: false` for repeated list items.
+- Contrast (WCAG AA) of every text/surface token pair is enforced by tests on both platforms (`lib/design/contrast.test.ts`, `design_tokens_test.dart`) — change a color and run them.
+
 ## Key gotchas
 
 - **No Django migrations.** All models are `managed = False`; the DB schema and business rules (triggers/constraints) live in `backend/schema.sql`. Change the schema there, never via `makemigrations`/`migrate`. Django maps PG errors to HTTP codes in `config/exception_handler.py`.
 - `frontend-web/app/globals.css` loads Tailwind **without preflight**: most pages still carry their own inline `<style>` CSS and are being migrated to the shared tokens/components. `@/components/ui/*` (shadcn) is not yet used by pages.
+- `frontend-app/` in this repo has no `web/`, `android/` or `ios/` platform folders, so `flutter build web|apk` (and the corresponding CI jobs) cannot work until they are generated (`flutter create . --platforms web,android,ios`).
 - Tenant isolation is enforced in the view layer (`BelongsToInstitution` / `StaffMembership`), not the DB.
 - CI (`.github/workflows/`) runs per-project workflows gated by `paths` filters; `monorepo.yml` aggregates a unified summary. Backend CI lints with flake8 (config in `backend/.flake8`) first, then pytest against a Postgres 16 service.

@@ -1,60 +1,118 @@
-/* Tailwind sin preflight: las páginas existentes traen su propio CSS y se migran
-   una a una (Fases 1-4). El preflight completo se activará al terminar. */
+/* ============================================================================
+   MINIMU — sistema de diseño "Glass Design Pro" (web)
+   Los mismos tokens viven en la app Flutter: lib/core/theme/app_tokens.dart
+   y lib/core/theme/glass_theme.dart. Si cambias un valor aquí, cámbialo allá.
+
+   Escala de radios : sm 12 · md 16 · lg 24 · xl 28   (rounded-sm/md/lg/xl)
+   Escala de espacio: 4 · 8 · 12 · 16 · 24 · 32       (p-1 p-2 p-3 p-4 p-6 p-8)
+   Blur             : sm 8 · md 16 · lg 24            (--glass-blur-*)
+   Dorado           : solo acento (foco, activo, CTA secundario), nunca relleno grande.
+
+   Tailwind se carga SIN preflight: las páginas existentes traen su propio CSS y se
+   migran una a una (Fases 2-4). El preflight completo se activará al terminar.
+   ========================================================================== */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-primary: #2D5016;
+  /* Marca */
+  --color-primary: #2E5E1E;
   --color-primary-foreground: #ffffff;
-  --color-primary-light: #3d6b1f;
-  --color-primary-dark: #1a3009;
+  --color-primary-light: #3d7a25;
+  --color-primary-dark: #1D3528;
 
   --color-accent: #C9A84C;
-  --color-accent-foreground: #ffffff;
+  --color-accent-foreground: #1D3528;
   --color-accent-light: #d4b86a;
   --color-accent-dark: #a8892e;
 
-  --color-sidebar: #1e3a0f;
-  --color-sidebar-active: rgba(201, 168, 76, 0.15);
+  --color-sidebar: #1D3528;
+  --color-sidebar-active: rgba(201, 168, 76, 0.18);
 
-  --color-background: #f8f9fa;
-  --color-foreground: #1a1a1a;
+  /* Texto y superficies sólidas (fallback y elementos sin glass) */
+  --color-background: #eef3ec;
+  --color-foreground: #14210f;
 
   --color-card: #ffffff;
-  --color-card-foreground: #1a1a1a;
-
-  --color-muted: #f1f5f0;
-  --color-muted-foreground: #6b7280;
-
-  --color-border: #e5e7eb;
-  --color-input: #e5e7eb;
-  --color-ring: #C9A84C;
-
-  --color-secondary: #f1f5f0;
-  --color-secondary-foreground: #1a3009;
-  --color-destructive: #dc2626;
+  --color-card-foreground: #14210f;
   --color-popover: #ffffff;
-  --color-popover-foreground: #1a1a1a;
+  --color-popover-foreground: #14210f;
 
-  --radius-lg: 0.75rem;
-  --radius-md: 0.5rem;
-  --radius-sm: 0.375rem;
+  --color-muted: #e6eee3;
+  --color-muted-foreground: #3f4d3f;
+
+  --color-secondary: #e6eee3;
+  --color-secondary-foreground: #1D3528;
+
+  --color-border: #d5e0d1;
+  --color-input: #c8d6c4;
+  --color-ring: #5c4711;        /* dorado profundo: 3:1 sobre el mesh claro; en .dark vuelve a #C9A84C */
+  --color-destructive: #a01d12;
+
+  --color-success: #1b5e20;
+  --color-warning: #6b5314;
+  --color-info: #124a86;
+
+  /* Radios */
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 1.75rem;
+
+  /* Tipografía */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Sombras */
+  --shadow-glass: var(--glass-shadow);
 }
 
-/* Modo oscuro (clase .dark aplicada por next-themes). Tokens base; el acabado
-   glass completo llega en la Fase 1. */
+/* ---------------------------------------------------------------------------
+   Tokens glass — claro
+   --------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  --glass-bg-subtle: rgba(255, 255, 255, 0.45);
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-strong: rgba(255, 255, 255, 0.78);
+  --glass-fallback: #f7faf6;           /* sólido si no hay backdrop-filter */
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-edge: rgba(29, 53, 40, 0.08); /* contorno fino para separar del fondo claro */
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 8px 32px rgba(29, 53, 40, 0.10);
+  --glass-shadow-hover: 0 12px 40px rgba(29, 53, 40, 0.16);
+
+  --glass-blur-sm: 8px;
+  --glass-blur-md: 16px;
+  --glass-blur-lg: 24px;
+
+  /* Fondo mesh: verde bosque, verde claro y destellos dorados muy sutiles */
+  --app-bg-base: #eef3ec;
+  --app-bg-mesh:
+    radial-gradient(60% 50% at 8% 0%, rgba(46, 94, 30, 0.24), transparent 62%),
+    radial-gradient(50% 45% at 100% 8%, rgba(201, 168, 76, 0.16), transparent 60%),
+    radial-gradient(60% 60% at 85% 100%, rgba(79, 154, 53, 0.20), transparent 62%),
+    radial-gradient(45% 45% at 0% 100%, rgba(29, 53, 40, 0.16), transparent 60%);
+}
+
+/* ---------------------------------------------------------------------------
+   Tokens glass — oscuro (clase .dark aplicada por next-themes)
+   --------------------------------------------------------------------------- */
 .dark {
   color-scheme: dark;
-  --color-primary: #4f9a35;
-  --color-primary-foreground: #0b140a;
-  --color-primary-light: #66b64a;
+
+  --color-primary: #5fae42;
+  --color-primary-foreground: #08110a;
+  --color-primary-light: #78c45a;
   --color-primary-dark: #2E5E1E;
+  --color-accent-foreground: #14210f;
 
   --color-sidebar: #0f1d0a;
-  --color-background: #0c130b;
+  --color-background: #0a110a;
   --color-foreground: #eef3ec;
 
   --color-card: #142011;
@@ -63,24 +121,127 @@
   --color-popover-foreground: #eef3ec;
 
   --color-muted: #1b2a17;
-  --color-muted-foreground: #9db39a;
+  --color-muted-foreground: #a6bba3;
 
   --color-secondary: #1b2a17;
   --color-secondary-foreground: #eef3ec;
 
   --color-border: #2a3d25;
-  --color-input: #2a3d25;
-  --color-destructive: #f87171;
+  --color-input: #34492e;
+  --color-ring: #C9A84C;
+  --color-destructive: #fca5a5;
+  --color-success: #6fcf73;
+  --color-warning: #e3c46b;
+  --color-info: #6fb1f0;
+
+  --glass-bg-subtle: rgba(22, 40, 20, 0.35);
+  --glass-bg: rgba(22, 40, 20, 0.45);
+  --glass-bg-strong: rgba(22, 40, 20, 0.55);
+  --glass-fallback: #142011;
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-edge: rgba(0, 0, 0, 0.35);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --glass-shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.6);
+
+  --app-bg-base: #0a110a;
+  --app-bg-mesh:
+    radial-gradient(60% 50% at 8% 0%, rgba(46, 94, 30, 0.38), transparent 62%),
+    radial-gradient(50% 45% at 100% 8%, rgba(201, 168, 76, 0.10), transparent 60%),
+    radial-gradient(60% 60% at 85% 100%, rgba(79, 154, 53, 0.22), transparent 62%),
+    radial-gradient(45% 45% at 0% 100%, rgba(29, 53, 40, 0.55), transparent 60%);
 }
 
-body {
-  background-color: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-jakarta), system-ui, sans-serif;
+/* ---------------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------------- */
+@layer base {
+  body {
+    background-color: var(--app-bg-base);
+    background-image: var(--app-bg-mesh);
+    background-attachment: fixed;
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+
+  /* Foco visible en todo lo interactivo (dorado = acento de foco) */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Superficies glass
+   .glass          panel estándar (blur md)
+   .glass-subtle   fondo más transparente (blur sm) — barras, chips
+   .glass-strong   diálogos, menús, paneles flotantes (blur lg)
+   .glass-flat     translúcido SIN blur — para ítems repetidos en listas largas
+   --------------------------------------------------------------------------- */
+@layer components {
+  .glass,
+  .glass-subtle,
+  .glass-strong,
+  .glass-flat {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  }
+
+  .glass {
+    -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(140%);
+    backdrop-filter: blur(var(--glass-blur-md)) saturate(140%);
+  }
+  .glass-subtle {
+    background: var(--glass-bg-subtle);
+    -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(130%);
+    backdrop-filter: blur(var(--glass-blur-sm)) saturate(130%);
+  }
+  .glass-strong {
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur-lg)) saturate(150%);
+  }
+  .glass-flat {
+    box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge);
+  }
+
+  .glass-interactive {
+    transition: box-shadow 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+  }
+  .glass-interactive:hover {
+    box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow-hover);
+    transform: translateY(-1px);
+  }
+
+  /* Sin backdrop-filter, o con preferencia de más contraste: superficie sólida */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass, .glass-subtle, .glass-strong, .glass-flat { background: var(--glass-fallback); }
+  }
+  @media (prefers-contrast: more) {
+    .glass, .glass-subtle, .glass-strong, .glass-flat {
+      background: var(--glass-fallback);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-color: var(--color-foreground);
+    }
+  }
+}
+
+/* Movimiento reducido: sin transiciones ni animaciones (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .glass-interactive:hover { transform: none; }
 }
 
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
