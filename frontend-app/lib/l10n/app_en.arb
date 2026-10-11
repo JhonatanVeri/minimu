@@ -8,8 +8,124 @@
   "prefsOpen": "Language and theme",
   "prefsLanguage": "Language",
   "prefsTheme": "Theme",
-  "prefsThemeLight": "Light",
-  "prefsThemeDark": "Dark",
-  "prefsThemeSystem": "System",
-  "prefsSaveError": "Your preference could not be saved. It was applied on this device only."
+  "prefsLight": "Light",
+  "prefsDark": "Dark",
+  "prefsSystem": "System",
+  "prefsSaveError": "Your preference could not be saved. It was applied on this device only.",
+  "authLogoAlt": "MINIMU",
+  "authImageAlt": "MINIMU illustration",
+  "authTagline": "Institutional academic platform",
+  "authBackToLogin": "Back to sign in",
+  "authFieldsEmail": "Email address",
+  "authFieldsEmailPlaceholder": "you@school.edu",
+  "authFieldsPassword": "Password",
+  "authFieldsPasswordPlaceholder": "Your password",
+  "authFieldsShowPassword": "Show password",
+  "authFieldsHidePassword": "Hide password",
+  "authLoginCaption": "Your school's entire academic management, in one place.",
+  "authLoginHeading": "Welcome back",
+  "authLoginSubheading": "Sign in with your institutional account",
+  "authLoginSubmit": "Sign in",
+  "authLoginSubmitting": "Signing in…",
+  "authLoginForgot": "Forgot your password?",
+  "authLoginNewSchool": "Is your school not on MINIMU yet?",
+  "authLoginRegister": "Request access",
+  "authLoginFeatureMulti": "Multi-institution",
+  "authLoginFeatureAcademic": "Academic management",
+  "authLoginFeatureSecure": "Secure access",
+  "authOtpHeading": "Two-step verification",
+  "authOtpHint": "We sent a 6-digit code to",
+  "authOtpYourEmail": "your email",
+  "authOtpBoxLabel": "Digit {n} of {total}",
+  "@authOtpBoxLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpVerify": "Verify",
+  "authOtpVerifying": "Verifying…",
+  "authOtpRemaining": "Time remaining",
+  "authOtpExpiring": "Code about to expire!",
+  "authOtpExpired": "The code has expired. Request a new one.",
+  "authOtpResend": "Resend code",
+  "authOtpResendIn": "Resend in {time}",
+  "@authOtpResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpResending": "Sending…",
+  "authOtpResent": "We sent you a new code.",
+  "authOtpPaste": "You can paste the whole code.",
+  "authResetCaption": "Get back into your account securely.",
+  "authResetRequestHeading": "Reset password",
+  "authResetRequestIntro": "Enter your email and we'll send you a link to create a new password.",
+  "authResetSend": "Send link",
+  "authResetSending": "Sending…",
+  "authResetSentHeading": "Check your inbox",
+  "authResetSentBody": "If the email is registered, you'll receive a link to reset your password. Check your spam folder too.",
+  "authResetNewHeading": "Create your new password",
+  "authResetNewIntro": "Choose a strong password that you don't use anywhere else.",
+  "authResetNewPassword": "New password",
+  "authResetConfirmPassword": "Confirm password",
+  "authResetChange": "Change password",
+  "authResetChanging": "Saving…",
+  "authResetRuleMin": "At least 8 characters",
+  "authResetRuleMix": "Letters and numbers",
+  "authResetRuleMatch": "Passwords match",
+  "authResetStrength": "Strength",
+  "authResetStrength0": "Very weak",
+  "authResetStrength1": "Weak",
+  "authResetStrength2": "Fair",
+  "authResetStrength3": "Good",
+  "authResetStrength4": "Excellent",
+  "authResetSuccessHeading": "All set!",
+  "authResetSuccessBody": "Your password was updated successfully. We'll take you to sign in in a few seconds.",
+  "authResetGoLogin": "Go to sign in",
+  "authErrorsGeneric": "An unexpected error occurred. Please try again.",
+  "authErrorsNetwork": "We couldn't reach the server. Check your connection and try again.",
+  "authErrorsInvalidCredentials": "Incorrect email or password.",
+  "authErrorsAttemptsLeft": "Incorrect email or password. You have {count} attempts left before your account is locked.",
+  "@authErrorsAttemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorsAttemptsLeftOne": "Incorrect email or password. You have 1 attempt left before your account is locked.",
+  "authErrorsLocked": "Your account is locked for {minutes} minutes because of too many failed attempts.",
+  "@authErrorsLocked": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorsLockedUntil": "Your account is temporarily locked. You can try again in {time}.",
+  "@authErrorsLockedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authErrorsLockedTitle": "Account temporarily locked",
+  "authErrorsInactive": "Your account is inactive. Contact your institution's administrator.",
+  "authErrorsInvalidOtp": "The code is incorrect or has expired.",
+  "authErrorsEmailRequired": "Enter your email address.",
+  "authErrorsEmailInvalid": "Enter a valid email, for example name@school.edu.",
+  "authErrorsPasswordRequired": "Enter your password.",
+  "authErrorsPasswordMin": "The password must be at least 8 characters long.",
+  "authErrorsPasswordsMismatch": "The passwords don't match.",
+  "authErrorsResetSend": "We couldn't send the email. Please try again later.",
+  "authErrorsResetInvalid": "The link is invalid or has expired. Request a new one.",
+  "authErrorsResendFailed": "We couldn't resend the code. Please try again."
 }

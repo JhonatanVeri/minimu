@@ -54,11 +54,16 @@ class _MinimumAppState extends State<MinimumApp> {
   @override
   void initState() {
     super.initState();
-    widget.authCubit.stream.listen((s) {
+    // El estado inicial puede haberse emitido antes de suscribirnos (el main
+    // espera las preferencias): se revisa el estado actual y luego el stream.
+    void maybeRemoveSplash(AuthState s) {
       if (s is! AuthInitial && s is! AuthLoading) {
         FlutterNativeSplash.remove();
       }
-    }, cancelOnError: false);
+    }
+
+    maybeRemoveSplash(widget.authCubit.state);
+    widget.authCubit.stream.listen(maybeRemoveSplash, cancelOnError: false);
   }
 
   @override

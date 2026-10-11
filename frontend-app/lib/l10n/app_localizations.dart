@@ -150,29 +150,497 @@ abstract class AppLocalizations {
   /// **'Tema'**
   String get prefsTheme;
 
-  /// No description provided for @prefsThemeLight.
+  /// No description provided for @prefsLight.
   ///
   /// In es, this message translates to:
   /// **'Claro'**
-  String get prefsThemeLight;
+  String get prefsLight;
 
-  /// No description provided for @prefsThemeDark.
+  /// No description provided for @prefsDark.
   ///
   /// In es, this message translates to:
   /// **'Oscuro'**
-  String get prefsThemeDark;
+  String get prefsDark;
 
-  /// No description provided for @prefsThemeSystem.
+  /// No description provided for @prefsSystem.
   ///
   /// In es, this message translates to:
   /// **'Sistema'**
-  String get prefsThemeSystem;
+  String get prefsSystem;
 
   /// No description provided for @prefsSaveError.
   ///
   /// In es, this message translates to:
   /// **'No se pudo guardar tu preferencia. Se aplicó solo en este dispositivo.'**
   String get prefsSaveError;
+
+  /// No description provided for @authLogoAlt.
+  ///
+  /// In es, this message translates to:
+  /// **'MINIMU'**
+  String get authLogoAlt;
+
+  /// No description provided for @authImageAlt.
+  ///
+  /// In es, this message translates to:
+  /// **'Ilustración de MINIMU'**
+  String get authImageAlt;
+
+  /// No description provided for @authTagline.
+  ///
+  /// In es, this message translates to:
+  /// **'Plataforma académica institucional'**
+  String get authTagline;
+
+  /// No description provided for @authBackToLogin.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al inicio de sesión'**
+  String get authBackToLogin;
+
+  /// No description provided for @authFieldsEmail.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo electrónico'**
+  String get authFieldsEmail;
+
+  /// No description provided for @authFieldsEmailPlaceholder.
+  ///
+  /// In es, this message translates to:
+  /// **'tu@colegio.edu.co'**
+  String get authFieldsEmailPlaceholder;
+
+  /// No description provided for @authFieldsPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña'**
+  String get authFieldsPassword;
+
+  /// No description provided for @authFieldsPasswordPlaceholder.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu contraseña'**
+  String get authFieldsPasswordPlaceholder;
+
+  /// No description provided for @authFieldsShowPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar contraseña'**
+  String get authFieldsShowPassword;
+
+  /// No description provided for @authFieldsHidePassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar contraseña'**
+  String get authFieldsHidePassword;
+
+  /// No description provided for @authLoginCaption.
+  ///
+  /// In es, this message translates to:
+  /// **'Toda la gestión académica de tu colegio, en un solo lugar.'**
+  String get authLoginCaption;
+
+  /// No description provided for @authLoginHeading.
+  ///
+  /// In es, this message translates to:
+  /// **'Bienvenido de nuevo'**
+  String get authLoginHeading;
+
+  /// No description provided for @authLoginSubheading.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa con tu cuenta institucional'**
+  String get authLoginSubheading;
+
+  /// No description provided for @authLoginSubmit.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresar'**
+  String get authLoginSubmit;
+
+  /// No description provided for @authLoginSubmitting.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresando…'**
+  String get authLoginSubmitting;
+
+  /// No description provided for @authLoginForgot.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Olvidaste tu contraseña?'**
+  String get authLoginForgot;
+
+  /// No description provided for @authLoginNewSchool.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Tu colegio aún no usa MINIMU?'**
+  String get authLoginNewSchool;
+
+  /// No description provided for @authLoginRegister.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicita acceso'**
+  String get authLoginRegister;
+
+  /// No description provided for @authLoginFeatureMulti.
+  ///
+  /// In es, this message translates to:
+  /// **'Multi-institución'**
+  String get authLoginFeatureMulti;
+
+  /// No description provided for @authLoginFeatureAcademic.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión académica'**
+  String get authLoginFeatureAcademic;
+
+  /// No description provided for @authLoginFeatureSecure.
+  ///
+  /// In es, this message translates to:
+  /// **'Acceso seguro'**
+  String get authLoginFeatureSecure;
+
+  /// No description provided for @authOtpHeading.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificación en dos pasos'**
+  String get authOtpHeading;
+
+  /// No description provided for @authOtpHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviamos un código de 6 dígitos a'**
+  String get authOtpHint;
+
+  /// No description provided for @authOtpYourEmail.
+  ///
+  /// In es, this message translates to:
+  /// **'tu correo'**
+  String get authOtpYourEmail;
+
+  /// No description provided for @authOtpBoxLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Dígito {n} de {total}'**
+  String authOtpBoxLabel(int n, int total);
+
+  /// No description provided for @authOtpVerify.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificar'**
+  String get authOtpVerify;
+
+  /// No description provided for @authOtpVerifying.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificando…'**
+  String get authOtpVerifying;
+
+  /// No description provided for @authOtpRemaining.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo restante'**
+  String get authOtpRemaining;
+
+  /// No description provided for @authOtpExpiring.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Código por expirar!'**
+  String get authOtpExpiring;
+
+  /// No description provided for @authOtpExpired.
+  ///
+  /// In es, this message translates to:
+  /// **'El código expiró. Solicita uno nuevo.'**
+  String get authOtpExpired;
+
+  /// No description provided for @authOtpResend.
+  ///
+  /// In es, this message translates to:
+  /// **'Reenviar código'**
+  String get authOtpResend;
+
+  /// No description provided for @authOtpResendIn.
+  ///
+  /// In es, this message translates to:
+  /// **'Reenviar en {time}'**
+  String authOtpResendIn(String time);
+
+  /// No description provided for @authOtpResending.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviando…'**
+  String get authOtpResending;
+
+  /// No description provided for @authOtpResent.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviamos un nuevo código.'**
+  String get authOtpResent;
+
+  /// No description provided for @authOtpPaste.
+  ///
+  /// In es, this message translates to:
+  /// **'Puedes pegar el código completo.'**
+  String get authOtpPaste;
+
+  /// No description provided for @authResetCaption.
+  ///
+  /// In es, this message translates to:
+  /// **'Recupera el acceso a tu cuenta de forma segura.'**
+  String get authResetCaption;
+
+  /// No description provided for @authResetRequestHeading.
+  ///
+  /// In es, this message translates to:
+  /// **'Restablecer contraseña'**
+  String get authResetRequestHeading;
+
+  /// No description provided for @authResetRequestIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu correo y te enviaremos un enlace para crear una nueva contraseña.'**
+  String get authResetRequestIntro;
+
+  /// No description provided for @authResetSend.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar enlace'**
+  String get authResetSend;
+
+  /// No description provided for @authResetSending.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviando…'**
+  String get authResetSending;
+
+  /// No description provided for @authResetSentHeading.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa tu bandeja'**
+  String get authResetSentHeading;
+
+  /// No description provided for @authResetSentBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa también la carpeta de spam.'**
+  String get authResetSentBody;
+
+  /// No description provided for @authResetNewHeading.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea tu nueva contraseña'**
+  String get authResetNewHeading;
+
+  /// No description provided for @authResetNewIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una contraseña segura que no uses en otros sitios.'**
+  String get authResetNewIntro;
+
+  /// No description provided for @authResetNewPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva contraseña'**
+  String get authResetNewPassword;
+
+  /// No description provided for @authResetConfirmPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar contraseña'**
+  String get authResetConfirmPassword;
+
+  /// No description provided for @authResetChange.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar contraseña'**
+  String get authResetChange;
+
+  /// No description provided for @authResetChanging.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardando…'**
+  String get authResetChanging;
+
+  /// No description provided for @authResetRuleMin.
+  ///
+  /// In es, this message translates to:
+  /// **'Al menos 8 caracteres'**
+  String get authResetRuleMin;
+
+  /// No description provided for @authResetRuleMix.
+  ///
+  /// In es, this message translates to:
+  /// **'Letras y números'**
+  String get authResetRuleMix;
+
+  /// No description provided for @authResetRuleMatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Las contraseñas coinciden'**
+  String get authResetRuleMatch;
+
+  /// No description provided for @authResetStrength.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguridad'**
+  String get authResetStrength;
+
+  /// No description provided for @authResetStrength0.
+  ///
+  /// In es, this message translates to:
+  /// **'Muy débil'**
+  String get authResetStrength0;
+
+  /// No description provided for @authResetStrength1.
+  ///
+  /// In es, this message translates to:
+  /// **'Débil'**
+  String get authResetStrength1;
+
+  /// No description provided for @authResetStrength2.
+  ///
+  /// In es, this message translates to:
+  /// **'Aceptable'**
+  String get authResetStrength2;
+
+  /// No description provided for @authResetStrength3.
+  ///
+  /// In es, this message translates to:
+  /// **'Buena'**
+  String get authResetStrength3;
+
+  /// No description provided for @authResetStrength4.
+  ///
+  /// In es, this message translates to:
+  /// **'Excelente'**
+  String get authResetStrength4;
+
+  /// No description provided for @authResetSuccessHeading.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Listo!'**
+  String get authResetSuccessHeading;
+
+  /// No description provided for @authResetSuccessBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu contraseña fue actualizada correctamente. Te llevamos al inicio de sesión en unos segundos.'**
+  String get authResetSuccessBody;
+
+  /// No description provided for @authResetGoLogin.
+  ///
+  /// In es, this message translates to:
+  /// **'Ir al inicio de sesión'**
+  String get authResetGoLogin;
+
+  /// No description provided for @authErrorsGeneric.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocurrió un error inesperado. Inténtalo de nuevo.'**
+  String get authErrorsGeneric;
+
+  /// No description provided for @authErrorsNetwork.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.'**
+  String get authErrorsNetwork;
+
+  /// No description provided for @authErrorsInvalidCredentials.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo o contraseña incorrectos.'**
+  String get authErrorsInvalidCredentials;
+
+  /// No description provided for @authErrorsAttemptsLeft.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo o contraseña incorrectos. Te quedan {count} intentos antes de bloquear tu cuenta.'**
+  String authErrorsAttemptsLeft(int count);
+
+  /// No description provided for @authErrorsAttemptsLeftOne.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo o contraseña incorrectos. Te queda 1 intento antes de bloquear tu cuenta.'**
+  String get authErrorsAttemptsLeftOne;
+
+  /// No description provided for @authErrorsLocked.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está bloqueada por {minutes} minutos por demasiados intentos fallidos.'**
+  String authErrorsLocked(int minutes);
+
+  /// No description provided for @authErrorsLockedUntil.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está bloqueada temporalmente. Podrás volver a intentarlo en {time}.'**
+  String authErrorsLockedUntil(String time);
+
+  /// No description provided for @authErrorsLockedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta bloqueada temporalmente'**
+  String get authErrorsLockedTitle;
+
+  /// No description provided for @authErrorsInactive.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está inactiva. Contacta al administrador de tu institución.'**
+  String get authErrorsInactive;
+
+  /// No description provided for @authErrorsInvalidOtp.
+  ///
+  /// In es, this message translates to:
+  /// **'El código es incorrecto o ya expiró.'**
+  String get authErrorsInvalidOtp;
+
+  /// No description provided for @authErrorsEmailRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu correo electrónico.'**
+  String get authErrorsEmailRequired;
+
+  /// No description provided for @authErrorsEmailInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un correo válido, por ejemplo nombre@colegio.edu.co.'**
+  String get authErrorsEmailInvalid;
+
+  /// No description provided for @authErrorsPasswordRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu contraseña.'**
+  String get authErrorsPasswordRequired;
+
+  /// No description provided for @authErrorsPasswordMin.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña debe tener al menos 8 caracteres.'**
+  String get authErrorsPasswordMin;
+
+  /// No description provided for @authErrorsPasswordsMismatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Las contraseñas no coinciden.'**
+  String get authErrorsPasswordsMismatch;
+
+  /// No description provided for @authErrorsResetSend.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos enviar el correo. Inténtalo de nuevo más tarde.'**
+  String get authErrorsResetSend;
+
+  /// No description provided for @authErrorsResetInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'El enlace es inválido o ya expiró. Solicita uno nuevo.'**
+  String get authErrorsResetInvalid;
+
+  /// No description provided for @authErrorsResendFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos reenviar el código. Inténtalo de nuevo.'**
+  String get authErrorsResendFailed;
 }
 
 class _AppLocalizationsDelegate

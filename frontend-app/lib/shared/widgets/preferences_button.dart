@@ -66,9 +66,9 @@ class PreferencesSheet extends StatelessWidget {
     final state = context.watch<PreferencesCubit>().state;
     final cubit = context.read<PreferencesCubit>();
     final themeOptions = {
-      ThemeMode.light: (Icons.light_mode, l10n.prefsThemeLight),
-      ThemeMode.dark: (Icons.dark_mode, l10n.prefsThemeDark),
-      ThemeMode.system: (Icons.brightness_auto, l10n.prefsThemeSystem),
+      ThemeMode.light: (Icons.light_mode, l10n.prefsLight),
+      ThemeMode.dark: (Icons.dark_mode, l10n.prefsDark),
+      ThemeMode.system: (Icons.brightness_auto, l10n.prefsSystem),
     };
 
     return SafeArea(

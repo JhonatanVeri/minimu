@@ -8,8 +8,124 @@
   "prefsOpen": "Langue et thème",
   "prefsLanguage": "Langue",
   "prefsTheme": "Thème",
-  "prefsThemeLight": "Clair",
-  "prefsThemeDark": "Sombre",
-  "prefsThemeSystem": "Système",
-  "prefsSaveError": "Votre préférence n'a pas pu être enregistrée. Elle n'a été appliquée que sur cet appareil."
+  "prefsLight": "Clair",
+  "prefsDark": "Sombre",
+  "prefsSystem": "Système",
+  "prefsSaveError": "Votre préférence n'a pas pu être enregistrée. Elle n'a été appliquée que sur cet appareil.",
+  "authLogoAlt": "MINIMU",
+  "authImageAlt": "Illustration MINIMU",
+  "authTagline": "Plateforme académique institutionnelle",
+  "authBackToLogin": "Retour à la connexion",
+  "authFieldsEmail": "Adresse e-mail",
+  "authFieldsEmailPlaceholder": "vous@ecole.edu",
+  "authFieldsPassword": "Mot de passe",
+  "authFieldsPasswordPlaceholder": "Votre mot de passe",
+  "authFieldsShowPassword": "Afficher le mot de passe",
+  "authFieldsHidePassword": "Masquer le mot de passe",
+  "authLoginCaption": "Toute la gestion académique de votre école, au même endroit.",
+  "authLoginHeading": "Content de vous revoir",
+  "authLoginSubheading": "Connectez-vous avec votre compte institutionnel",
+  "authLoginSubmit": "Se connecter",
+  "authLoginSubmitting": "Connexion…",
+  "authLoginForgot": "Mot de passe oublié ?",
+  "authLoginNewSchool": "Votre école n'utilise pas encore MINIMU ?",
+  "authLoginRegister": "Demander l'accès",
+  "authLoginFeatureMulti": "Multi-établissements",
+  "authLoginFeatureAcademic": "Gestion académique",
+  "authLoginFeatureSecure": "Accès sécurisé",
+  "authOtpHeading": "Vérification en deux étapes",
+  "authOtpHint": "Nous avons envoyé un code à 6 chiffres à",
+  "authOtpYourEmail": "votre e-mail",
+  "authOtpBoxLabel": "Chiffre {n} sur {total}",
+  "@authOtpBoxLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpVerify": "Vérifier",
+  "authOtpVerifying": "Vérification…",
+  "authOtpRemaining": "Temps restant",
+  "authOtpExpiring": "Le code va expirer !",
+  "authOtpExpired": "Le code a expiré. Demandez-en un nouveau.",
+  "authOtpResend": "Renvoyer le code",
+  "authOtpResendIn": "Renvoyer dans {time}",
+  "@authOtpResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpResending": "Envoi…",
+  "authOtpResent": "Nous vous avons envoyé un nouveau code.",
+  "authOtpPaste": "Vous pouvez coller le code complet.",
+  "authResetCaption": "Retrouvez l'accès à votre compte en toute sécurité.",
+  "authResetRequestHeading": "Réinitialiser le mot de passe",
+  "authResetRequestIntro": "Saisissez votre e-mail et nous vous enverrons un lien pour créer un nouveau mot de passe.",
+  "authResetSend": "Envoyer le lien",
+  "authResetSending": "Envoi…",
+  "authResetSentHeading": "Consultez votre boîte de réception",
+  "authResetSentBody": "Si l'e-mail est enregistré, vous recevrez un lien pour réinitialiser votre mot de passe. Vérifiez aussi vos courriers indésirables.",
+  "authResetNewHeading": "Créez votre nouveau mot de passe",
+  "authResetNewIntro": "Choisissez un mot de passe robuste que vous n'utilisez nulle part ailleurs.",
+  "authResetNewPassword": "Nouveau mot de passe",
+  "authResetConfirmPassword": "Confirmer le mot de passe",
+  "authResetChange": "Changer le mot de passe",
+  "authResetChanging": "Enregistrement…",
+  "authResetRuleMin": "Au moins 8 caractères",
+  "authResetRuleMix": "Lettres et chiffres",
+  "authResetRuleMatch": "Les mots de passe correspondent",
+  "authResetStrength": "Robustesse",
+  "authResetStrength0": "Très faible",
+  "authResetStrength1": "Faible",
+  "authResetStrength2": "Correcte",
+  "authResetStrength3": "Bonne",
+  "authResetStrength4": "Excellente",
+  "authResetSuccessHeading": "C'est fait !",
+  "authResetSuccessBody": "Votre mot de passe a bien été mis à jour. Nous vous redirigeons vers la connexion dans quelques secondes.",
+  "authResetGoLogin": "Aller à la connexion",
+  "authErrorsGeneric": "Une erreur inattendue s'est produite. Veuillez réessayer.",
+  "authErrorsNetwork": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+  "authErrorsInvalidCredentials": "E-mail ou mot de passe incorrect.",
+  "authErrorsAttemptsLeft": "E-mail ou mot de passe incorrect. Il vous reste {count} tentatives avant le blocage de votre compte.",
+  "@authErrorsAttemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorsAttemptsLeftOne": "E-mail ou mot de passe incorrect. Il vous reste 1 tentative avant le blocage de votre compte.",
+  "authErrorsLocked": "Votre compte est bloqué pendant {minutes} minutes en raison de trop nombreuses tentatives échouées.",
+  "@authErrorsLocked": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorsLockedUntil": "Votre compte est temporairement bloqué. Vous pourrez réessayer dans {time}.",
+  "@authErrorsLockedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authErrorsLockedTitle": "Compte temporairement bloqué",
+  "authErrorsInactive": "Votre compte est inactif. Contactez l'administrateur de votre établissement.",
+  "authErrorsInvalidOtp": "Le code est incorrect ou a expiré.",
+  "authErrorsEmailRequired": "Saisissez votre adresse e-mail.",
+  "authErrorsEmailInvalid": "Saisissez un e-mail valide, par exemple nom@ecole.edu.",
+  "authErrorsPasswordRequired": "Saisissez votre mot de passe.",
+  "authErrorsPasswordMin": "Le mot de passe doit contenir au moins 8 caractères.",
+  "authErrorsPasswordsMismatch": "Les mots de passe ne correspondent pas.",
+  "authErrorsResetSend": "Nous n'avons pas pu envoyer l'e-mail. Réessayez plus tard.",
+  "authErrorsResetInvalid": "Le lien est invalide ou a expiré. Demandez-en un nouveau.",
+  "authErrorsResendFailed": "Nous n'avons pas pu renvoyer le code. Veuillez réessayer."
 }
