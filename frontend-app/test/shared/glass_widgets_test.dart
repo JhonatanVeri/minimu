@@ -151,6 +151,24 @@ void main() {
       }
     });
 
+    testWidgets('dentro de un Scaffold mide lo que su contenido, no la pantalla',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: const SizedBox.expand(),
+          bottomNavigationBar:
+              GlassBottomNav(items: items, currentIndex: 0, onTap: (_) {}),
+        ),
+      ));
+      final rect = tester.getRect(find.byType(GlassBottomNav));
+      expect(rect.height, lessThan(120));
+      expect(rect.bottom, 844);
+    });
+
     testWidgets('semántica: selected', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(host(GlassBottomNav(

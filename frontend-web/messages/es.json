@@ -222,7 +222,9 @@
     "parentNoGrade": "Sin grado",
     "parentPick": "Elegir hijo",
     "parentBlockedTitle": "Acceso no disponible",
-    "parentBlockedBody": "El módulo de padres de familia no está habilitado para esta institución. Contacta al rector si crees que esto es un error."
+    "parentBlockedBody": "El módulo de padres de familia no está habilitado para esta institución. Contacta al rector si crees que esto es un error.",
+    "logoutConfirm": "¿Estás seguro de que deseas cerrar sesión?",
+    "moreSections": "Más secciones"
   },
   "roles": {
     "SUPERADMIN": "Super administrador",
@@ -250,6 +252,11 @@
     "institutions": "Instituciones",
     "requests": "Solicitudes",
     "users": "Usuarios",
-    "staff": "Personal"
+    "staff": "Personal",
+    "home": "Inicio",
+    "profile": "Perfil",
+    "forum": "Foro",
+    "support": "Soporte",
+    "more": "Más"
   }
 }

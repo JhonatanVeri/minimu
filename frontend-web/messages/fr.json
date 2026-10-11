@@ -222,7 +222,9 @@
     "parentNoGrade": "Sans niveau",
     "parentPick": "Choisir un enfant",
     "parentBlockedTitle": "Accès non disponible",
-    "parentBlockedBody": "Le module parents n'est pas activé pour cet établissement. Contactez le directeur si vous pensez qu'il s'agit d'une erreur."
+    "parentBlockedBody": "Le module parents n'est pas activé pour cet établissement. Contactez le directeur si vous pensez qu'il s'agit d'une erreur.",
+    "logoutConfirm": "Voulez-vous vraiment vous déconnecter ?",
+    "moreSections": "Autres sections"
   },
   "roles": {
     "SUPERADMIN": "Super administrateur",
@@ -250,6 +252,11 @@
     "institutions": "Établissements",
     "requests": "Demandes",
     "users": "Utilisateurs",
-    "staff": "Personnel"
+    "staff": "Personnel",
+    "home": "Accueil",
+    "profile": "Profil",
+    "forum": "Forum",
+    "support": "Assistance",
+    "more": "Plus"
   }
 }
