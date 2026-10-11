@@ -48,6 +48,7 @@ class TestTOTPVerifyView:
         _insert_otp(str(user.id), '999999')
         resp = self.client.post(URL, {'user_id': str(user.id), 'code': '000000'}, format='json')
         assert resp.status_code == 401
+        assert resp.json()['code'] == 'INVALID_OTP'
         assert 'inválido' in resp.json()['error'].lower() or 'invalido' in resp.json()['error'].lower()
 
     def test_codigo_expirado(self):

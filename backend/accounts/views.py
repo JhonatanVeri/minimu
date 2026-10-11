@@ -74,13 +74,27 @@ class LoginView(APIView):
         try:
             user = User.objects.get(email=email)
         except User.DoesNotExist:
-            return Response({'error': 'Credenciales inválidas'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                {'error': 'Credenciales inválidas', 'code': 'INVALID_CREDENTIALS'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         if not user.is_active:
-            return Response({'error': 'Usuario inactivo'}, status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {'error': 'Usuario inactivo', 'code': 'ACCOUNT_INACTIVE'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         if user.locked_until and user.locked_until > timezone.now():
-            return Response({'error': 'Cuenta bloqueada temporalmente'}, status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {
+                    'error': 'Cuenta bloqueada temporalmente',
+                    'code': 'ACCOUNT_LOCKED',
+                    'locked_until': user.locked_until.isoformat(),
+                    'retry_after': max(1, math.ceil((user.locked_until - timezone.now()).total_seconds())),
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         if not bcrypt_lib.checkpw(password.encode('utf-8'), user.password.encode('utf-8')):
             new_attempts = user.failed_attempts + 1
@@ -90,7 +104,15 @@ class LoginView(APIView):
             User.objects.filter(pk=user.pk).update(
                 failed_attempts=new_attempts, locked_until=locked_until
             )
-            return Response({'error': 'Credenciales inválidas'}, status=status.HTTP_401_UNAUTHORIZED)
+            payload = {
+                'error': 'Credenciales inválidas',
+                'code': 'INVALID_CREDENTIALS',
+                'attempts_left': max(0, MAX_FAILED_ATTEMPTS - new_attempts),
+            }
+            if locked_until:
+                payload['lockout_minutes'] = LOCKOUT_MINUTES
+                payload['locked_until'] = locked_until.isoformat()
+            return Response(payload, status=status.HTTP_401_UNAUTHORIZED)
 
         User.objects.filter(pk=user.pk).update(
             failed_attempts=0, locked_until=None, last_login=timezone.now()
@@ -205,7 +227,10 @@ class TOTPVerifyView(APIView):
             row = cursor.fetchone()
 
         if not row:
-            return Response({'error': 'Código inválido o expirado'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                {'error': 'Código inválido o expirado', 'code': 'INVALID_OTP'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         with connection.cursor() as cursor:
             cursor.execute("UPDATE email_otp SET used = TRUE WHERE id = %s", [str(row[0])])

@@ -37,7 +37,12 @@ apiClient.interceptors.response.use(
   async (error) => {
     const original = error.config
 
-    if (error.response?.status === 401 && !original._retry) {
+    // Un 401 en un endpoint de autenticación (login, OTP, recuperación) significa
+    // "credenciales/código incorrectos", no "sesión expirada": no hay nada que
+    // renovar ni que redirigir, y la pantalla debe poder mostrar el error.
+    const isAuthEndpoint = /\/auth\/(login|2fa|password|refresh)\//.test(original?.url ?? '')
+
+    if (error.response?.status === 401 && !original._retry && !isAuthEndpoint) {
       original._retry = true
 
       const refreshToken = useAuthStore.getState().refreshToken
