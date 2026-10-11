@@ -43,7 +43,7 @@ function SheetContent({
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         className={cn(
-          "glass-strong fixed z-50 flex flex-col gap-4 overflow-y-auto p-6 text-sm text-popover-foreground outline-none duration-200 data-open:animate-in data-closed:animate-out",
+          "tw-scope glass-strong fixed z-50 flex flex-col gap-4 overflow-y-auto p-6 text-sm text-popover-foreground outline-none duration-200 data-open:animate-in data-closed:animate-out",
           sideClasses[side],
           className
         )}

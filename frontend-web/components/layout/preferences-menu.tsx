@@ -2,19 +2,18 @@
 
 /**
  * Archivo:      components/layout/preferences-menu.tsx
- * Descripción:  Selector de idioma (es/en/fr/pt) y tema (claro/oscuro/sistema).
- *               Guarda en cookie/localStorage y, si hay sesión, en la cuenta.
+ * Descripción:  Selector flotante de idioma (es/en/fr/pt) y tema para las
+ *               pantallas públicas (landing, login, registro, recuperación).
+ *               Dentro de la app autenticada esas opciones viven en la cabecera
+ *               del shell (components/shell), por eso aquí no se muestra.
  */
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
-import { useTheme } from 'next-themes'
+import { useTranslations } from 'next-intl'
+import { usePathname } from 'next/navigation'
 import { Languages, Monitor, Moon, Sun } from 'lucide-react'
-import { toast } from 'sonner'
-import { useAuthStore } from '@/stores/auth.store'
-import { LOCALES, LOCALE_NAMES, type Locale } from '@/i18n/config'
-import { preferencesService, type ThemePreference } from '@/lib/api/preferences.service'
-import { setLocaleCookie } from './preferences-sync'
+import { LOCALES, LOCALE_NAMES } from '@/i18n/config'
+import { usePreferences } from '@/lib/hooks/use-preferences'
+import type { ThemePreference } from '@/lib/api/preferences.service'
 
 const THEMES: { value: ThemePreference; icon: typeof Sun }[] = [
   { value: 'light', icon: Sun },
@@ -22,38 +21,18 @@ const THEMES: { value: ThemePreference; icon: typeof Sun }[] = [
   { value: 'system', icon: Monitor },
 ]
 
+const PUBLIC_PATHS = ['/', '/login', '/registro', '/reset-password']
+
 export function PreferencesMenu() {
   const t = useTranslations('preferences')
-  const locale = useLocale() as Locale
-  const router = useRouter()
-  const { theme, setTheme } = useTheme()
-  const user = useAuthStore((s) => s.user)
+  const pathname = usePathname()
+  const { locale, theme, changeLocale, changeTheme } = usePreferences()
   const [open, setOpen] = useState(false)
 
-  const persist = async (prefs: Parameters<typeof preferencesService.save>[0]) => {
-    if (!user) return
-    useAuthStore.setState({ user: { ...user, ...prefs } })
-    try {
-      await preferencesService.save(prefs)
-    } catch {
-      toast.error(t('saveError'))
-    }
-  }
-
-  const changeLocale = (next: Locale) => {
-    if (next === locale) return
-    setLocaleCookie(next)
-    router.refresh()
-    void persist({ language: next })
-  }
-
-  const changeTheme = (next: ThemePreference) => {
-    setTheme(next)
-    void persist({ theme: next })
-  }
+  if (!PUBLIC_PATHS.includes(pathname)) return null
 
   return (
-    <div className="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-2">
+    <div className="tw-scope fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-2">
       {open && (
         <div
           role="dialog"
