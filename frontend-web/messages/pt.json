@@ -222,7 +222,9 @@
     "parentNoGrade": "Sem série",
     "parentPick": "Escolher filho",
     "parentBlockedTitle": "Acesso indisponível",
-    "parentBlockedBody": "O módulo de pais não está habilitado para esta instituição. Fale com o diretor se achar que isso é um engano."
+    "parentBlockedBody": "O módulo de pais não está habilitado para esta instituição. Fale com o diretor se achar que isso é um engano.",
+    "logoutConfirm": "Tem certeza de que deseja sair?",
+    "moreSections": "Mais seções"
   },
   "roles": {
     "SUPERADMIN": "Superadministrador",
@@ -250,6 +252,11 @@
     "institutions": "Instituições",
     "requests": "Solicitações",
     "users": "Usuários",
-    "staff": "Equipe"
+    "staff": "Equipe",
+    "home": "Início",
+    "profile": "Perfil",
+    "forum": "Fórum",
+    "support": "Suporte",
+    "more": "Mais"
   }
 }

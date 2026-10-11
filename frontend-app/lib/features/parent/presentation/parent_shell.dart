@@ -11,6 +11,15 @@
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/minimu_shell.dart';
 
+/// Ítems de navegación de este rol (ids de traducción en navLabel).
+const List<NavItem> parentNavItems = [
+      NavItem('home',      Icons.home_outlined,            '/p/dashboard'),
+      NavItem('grades',       Icons.grade_outlined,           '/p/notas'),
+      NavItem('calendar',  Icons.calendar_month_outlined,  '/p/calendario'),
+      NavItem('chat',        Icons.chat_bubble_outline,      '/p/chat'),
+      NavItem('profile',      Icons.person_outline,           '/p/configuracion'),
+    ];
+
 // -----------------------------------------------------------------------------
 // Clase        : ParentShell
 // Tipo         : StatelessWidget (shell de rol)
@@ -25,13 +34,7 @@ class ParentShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MiniumShell(
     title: 'MINIMU — Acudiente',
-    items: const [
-      NavItem('Inicio',      Icons.home_outlined,            '/p/dashboard'),
-      NavItem('Notas',       Icons.grade_outlined,           '/p/notas'),
-      NavItem('Calendario',  Icons.calendar_month_outlined,  '/p/calendario'),
-      NavItem('Chat',        Icons.chat_bubble_outline,      '/p/chat'),
-      NavItem('Perfil',      Icons.person_outline,           '/p/configuracion'),
-    ],
+    items: parentNavItems,
     child: child,
   );
 }

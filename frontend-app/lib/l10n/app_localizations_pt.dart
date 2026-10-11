@@ -302,4 +302,173 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get authErrorsResendFailed =>
       'Não conseguimos reenviar o código. Tente novamente.';
+
+  @override
+  String get navDashboard => 'Painel';
+
+  @override
+  String get navStudents => 'Estudantes';
+
+  @override
+  String get navTeachers => 'Professores';
+
+  @override
+  String get navAcademic => 'Acadêmico';
+
+  @override
+  String get navGrades => 'Notas';
+
+  @override
+  String get navChat => 'Chat';
+
+  @override
+  String get navCalendar => 'Calendário';
+
+  @override
+  String get navSettings => 'Configurações';
+
+  @override
+  String get navAnalytics => 'Análises';
+
+  @override
+  String get navCourses => 'Meus cursos';
+
+  @override
+  String get navActivities => 'Atividades';
+
+  @override
+  String get navGradebook => 'Avaliações';
+
+  @override
+  String get navMyGrades => 'Minhas notas';
+
+  @override
+  String get navInstitutions => 'Instituições';
+
+  @override
+  String get navRequests => 'Solicitações';
+
+  @override
+  String get navUsers => 'Usuários';
+
+  @override
+  String get navStaff => 'Equipe';
+
+  @override
+  String get navHome => 'Início';
+
+  @override
+  String get navProfile => 'Perfil';
+
+  @override
+  String get navForum => 'Fórum';
+
+  @override
+  String get navSupport => 'Suporte';
+
+  @override
+  String get navMore => 'Mais';
+
+  @override
+  String get rolesSUPERADMIN => 'Superadministrador';
+
+  @override
+  String get rolesRECTOR => 'Diretor';
+
+  @override
+  String get rolesADMIN => 'Administrador';
+
+  @override
+  String get rolesDIRECTOR => 'Diretor acadêmico';
+
+  @override
+  String get rolesTEACHER => 'Professor';
+
+  @override
+  String get rolesSTUDENT => 'Estudante';
+
+  @override
+  String get rolesPARENT => 'Responsável';
+
+  @override
+  String get shellSkipToContent => 'Ir para o conteúdo';
+
+  @override
+  String get shellMenuLabel => 'Menu principal';
+
+  @override
+  String get shellOpenMenu => 'Abrir menu';
+
+  @override
+  String get shellCloseMenu => 'Fechar menu';
+
+  @override
+  String get shellCollapse => 'Recolher menu lateral';
+
+  @override
+  String get shellExpand => 'Expandir menu lateral';
+
+  @override
+  String get shellBreadcrumbs => 'Trilha de navegação';
+
+  @override
+  String get shellNotifications => 'Notificações';
+
+  @override
+  String get shellNotificationsEmpty => 'Você não tem notificações';
+
+  @override
+  String get shellNotificationsError =>
+      'Não foi possível carregar as notificações.';
+
+  @override
+  String shellNotificationsNew(int count) {
+    return '$count novas';
+  }
+
+  @override
+  String get shellNotificationUSER_CREATED => 'Sua conta foi criada';
+
+  @override
+  String get shellNotificationCREDENTIALS_SENT => 'Enviamos suas credenciais';
+
+  @override
+  String get shellNotificationGRADE_PUBLISHED => 'Uma nota foi publicada';
+
+  @override
+  String get shellNotificationOther => 'Nova notificação';
+
+  @override
+  String get shellUserMenu => 'Menu do usuário';
+
+  @override
+  String get shellLogout => 'Sair';
+
+  @override
+  String get shellDefaultInstitution => 'Minha instituição';
+
+  @override
+  String get shellParentNoChildren => 'Sem filhos vinculados';
+
+  @override
+  String get shellParentContact => 'Fale com o diretor';
+
+  @override
+  String get shellParentNoGrade => 'Sem série';
+
+  @override
+  String get shellParentPick => 'Escolher filho';
+
+  @override
+  String get shellParentBlockedTitle => 'Acesso indisponível';
+
+  @override
+  String get shellParentBlockedBody =>
+      'O módulo de pais não está habilitado para esta instituição. Fale com o diretor se achar que isso é um engano.';
+
+  @override
+  String get shellLogoutConfirm => 'Tem certeza de que deseja sair?';
+
+  @override
+  String get shellMoreSections => 'Mais seções';
 }

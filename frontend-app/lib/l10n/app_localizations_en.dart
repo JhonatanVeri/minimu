@@ -302,4 +302,173 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authErrorsResendFailed =>
       'We couldn\'t resend the code. Please try again.';
+
+  @override
+  String get navDashboard => 'Dashboard';
+
+  @override
+  String get navStudents => 'Students';
+
+  @override
+  String get navTeachers => 'Teachers';
+
+  @override
+  String get navAcademic => 'Academic';
+
+  @override
+  String get navGrades => 'Grades';
+
+  @override
+  String get navChat => 'Chat';
+
+  @override
+  String get navCalendar => 'Calendar';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get navAnalytics => 'Analytics';
+
+  @override
+  String get navCourses => 'My courses';
+
+  @override
+  String get navActivities => 'Activities';
+
+  @override
+  String get navGradebook => 'Grading';
+
+  @override
+  String get navMyGrades => 'My grades';
+
+  @override
+  String get navInstitutions => 'Institutions';
+
+  @override
+  String get navRequests => 'Requests';
+
+  @override
+  String get navUsers => 'Users';
+
+  @override
+  String get navStaff => 'Staff';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get navForum => 'Forum';
+
+  @override
+  String get navSupport => 'Support';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get rolesSUPERADMIN => 'Super administrator';
+
+  @override
+  String get rolesRECTOR => 'Principal';
+
+  @override
+  String get rolesADMIN => 'Administrator';
+
+  @override
+  String get rolesDIRECTOR => 'Academic director';
+
+  @override
+  String get rolesTEACHER => 'Teacher';
+
+  @override
+  String get rolesSTUDENT => 'Student';
+
+  @override
+  String get rolesPARENT => 'Parent / Guardian';
+
+  @override
+  String get shellSkipToContent => 'Skip to content';
+
+  @override
+  String get shellMenuLabel => 'Main menu';
+
+  @override
+  String get shellOpenMenu => 'Open menu';
+
+  @override
+  String get shellCloseMenu => 'Close menu';
+
+  @override
+  String get shellCollapse => 'Collapse sidebar';
+
+  @override
+  String get shellExpand => 'Expand sidebar';
+
+  @override
+  String get shellBreadcrumbs => 'Breadcrumb';
+
+  @override
+  String get shellNotifications => 'Notifications';
+
+  @override
+  String get shellNotificationsEmpty => 'You have no notifications';
+
+  @override
+  String get shellNotificationsError => 'Notifications could not be loaded.';
+
+  @override
+  String shellNotificationsNew(int count) {
+    return '$count new';
+  }
+
+  @override
+  String get shellNotificationUSER_CREATED => 'Your account was created';
+
+  @override
+  String get shellNotificationCREDENTIALS_SENT =>
+      'We sent you your credentials';
+
+  @override
+  String get shellNotificationGRADE_PUBLISHED => 'A grade was published';
+
+  @override
+  String get shellNotificationOther => 'New notification';
+
+  @override
+  String get shellUserMenu => 'User menu';
+
+  @override
+  String get shellLogout => 'Sign out';
+
+  @override
+  String get shellDefaultInstitution => 'My institution';
+
+  @override
+  String get shellParentNoChildren => 'No linked children';
+
+  @override
+  String get shellParentContact => 'Contact the principal';
+
+  @override
+  String get shellParentNoGrade => 'No grade';
+
+  @override
+  String get shellParentPick => 'Choose child';
+
+  @override
+  String get shellParentBlockedTitle => 'Access not available';
+
+  @override
+  String get shellParentBlockedBody =>
+      'The parents module is not enabled for this institution. Contact the principal if you think this is a mistake.';
+
+  @override
+  String get shellLogoutConfirm => 'Are you sure you want to sign out?';
+
+  @override
+  String get shellMoreSections => 'More sections';
 }

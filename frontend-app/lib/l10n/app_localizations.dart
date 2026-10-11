@@ -641,6 +641,336 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No pudimos reenviar el código. Inténtalo de nuevo.'**
   String get authErrorsResendFailed;
+
+  /// No description provided for @navDashboard.
+  ///
+  /// In es, this message translates to:
+  /// **'Dashboard'**
+  String get navDashboard;
+
+  /// No description provided for @navStudents.
+  ///
+  /// In es, this message translates to:
+  /// **'Estudiantes'**
+  String get navStudents;
+
+  /// No description provided for @navTeachers.
+  ///
+  /// In es, this message translates to:
+  /// **'Docentes'**
+  String get navTeachers;
+
+  /// No description provided for @navAcademic.
+  ///
+  /// In es, this message translates to:
+  /// **'Académico'**
+  String get navAcademic;
+
+  /// No description provided for @navGrades.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas'**
+  String get navGrades;
+
+  /// No description provided for @navChat.
+  ///
+  /// In es, this message translates to:
+  /// **'Chat'**
+  String get navChat;
+
+  /// No description provided for @navCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario'**
+  String get navCalendar;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In es, this message translates to:
+  /// **'Configuración'**
+  String get navSettings;
+
+  /// No description provided for @navAnalytics.
+  ///
+  /// In es, this message translates to:
+  /// **'Analítica'**
+  String get navAnalytics;
+
+  /// No description provided for @navCourses.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis cursos'**
+  String get navCourses;
+
+  /// No description provided for @navActivities.
+  ///
+  /// In es, this message translates to:
+  /// **'Actividades'**
+  String get navActivities;
+
+  /// No description provided for @navGradebook.
+  ///
+  /// In es, this message translates to:
+  /// **'Calificaciones'**
+  String get navGradebook;
+
+  /// No description provided for @navMyGrades.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis notas'**
+  String get navMyGrades;
+
+  /// No description provided for @navInstitutions.
+  ///
+  /// In es, this message translates to:
+  /// **'Instituciones'**
+  String get navInstitutions;
+
+  /// No description provided for @navRequests.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitudes'**
+  String get navRequests;
+
+  /// No description provided for @navUsers.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios'**
+  String get navUsers;
+
+  /// No description provided for @navStaff.
+  ///
+  /// In es, this message translates to:
+  /// **'Personal'**
+  String get navStaff;
+
+  /// No description provided for @navHome.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio'**
+  String get navHome;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil'**
+  String get navProfile;
+
+  /// No description provided for @navForum.
+  ///
+  /// In es, this message translates to:
+  /// **'Foro'**
+  String get navForum;
+
+  /// No description provided for @navSupport.
+  ///
+  /// In es, this message translates to:
+  /// **'Soporte'**
+  String get navSupport;
+
+  /// No description provided for @navMore.
+  ///
+  /// In es, this message translates to:
+  /// **'Más'**
+  String get navMore;
+
+  /// No description provided for @rolesSUPERADMIN.
+  ///
+  /// In es, this message translates to:
+  /// **'Super administrador'**
+  String get rolesSUPERADMIN;
+
+  /// No description provided for @rolesRECTOR.
+  ///
+  /// In es, this message translates to:
+  /// **'Rector'**
+  String get rolesRECTOR;
+
+  /// No description provided for @rolesADMIN.
+  ///
+  /// In es, this message translates to:
+  /// **'Administrador'**
+  String get rolesADMIN;
+
+  /// No description provided for @rolesDIRECTOR.
+  ///
+  /// In es, this message translates to:
+  /// **'Director académico'**
+  String get rolesDIRECTOR;
+
+  /// No description provided for @rolesTEACHER.
+  ///
+  /// In es, this message translates to:
+  /// **'Docente'**
+  String get rolesTEACHER;
+
+  /// No description provided for @rolesSTUDENT.
+  ///
+  /// In es, this message translates to:
+  /// **'Estudiante'**
+  String get rolesSTUDENT;
+
+  /// No description provided for @rolesPARENT.
+  ///
+  /// In es, this message translates to:
+  /// **'Padre / Acudiente'**
+  String get rolesPARENT;
+
+  /// No description provided for @shellSkipToContent.
+  ///
+  /// In es, this message translates to:
+  /// **'Saltar al contenido'**
+  String get shellSkipToContent;
+
+  /// No description provided for @shellMenuLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Menú principal'**
+  String get shellMenuLabel;
+
+  /// No description provided for @shellOpenMenu.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir menú'**
+  String get shellOpenMenu;
+
+  /// No description provided for @shellCloseMenu.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar menú'**
+  String get shellCloseMenu;
+
+  /// No description provided for @shellCollapse.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraer menú lateral'**
+  String get shellCollapse;
+
+  /// No description provided for @shellExpand.
+  ///
+  /// In es, this message translates to:
+  /// **'Expandir menú lateral'**
+  String get shellExpand;
+
+  /// No description provided for @shellBreadcrumbs.
+  ///
+  /// In es, this message translates to:
+  /// **'Ruta de navegación'**
+  String get shellBreadcrumbs;
+
+  /// No description provided for @shellNotifications.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones'**
+  String get shellNotifications;
+
+  /// No description provided for @shellNotificationsEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes notificaciones'**
+  String get shellNotificationsEmpty;
+
+  /// No description provided for @shellNotificationsError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las notificaciones.'**
+  String get shellNotificationsError;
+
+  /// No description provided for @shellNotificationsNew.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} nuevas'**
+  String shellNotificationsNew(int count);
+
+  /// No description provided for @shellNotificationUSER_CREATED.
+  ///
+  /// In es, this message translates to:
+  /// **'Se creó tu cuenta'**
+  String get shellNotificationUSER_CREATED;
+
+  /// No description provided for @shellNotificationCREDENTIALS_SENT.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviamos tus credenciales'**
+  String get shellNotificationCREDENTIALS_SENT;
+
+  /// No description provided for @shellNotificationGRADE_PUBLISHED.
+  ///
+  /// In es, this message translates to:
+  /// **'Se publicó una nota'**
+  String get shellNotificationGRADE_PUBLISHED;
+
+  /// No description provided for @shellNotificationOther.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva notificación'**
+  String get shellNotificationOther;
+
+  /// No description provided for @shellUserMenu.
+  ///
+  /// In es, this message translates to:
+  /// **'Menú de usuario'**
+  String get shellUserMenu;
+
+  /// No description provided for @shellLogout.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar sesión'**
+  String get shellLogout;
+
+  /// No description provided for @shellDefaultInstitution.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi institución'**
+  String get shellDefaultInstitution;
+
+  /// No description provided for @shellParentNoChildren.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin hijos vinculados'**
+  String get shellParentNoChildren;
+
+  /// No description provided for @shellParentContact.
+  ///
+  /// In es, this message translates to:
+  /// **'Contacta al rector'**
+  String get shellParentContact;
+
+  /// No description provided for @shellParentNoGrade.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin grado'**
+  String get shellParentNoGrade;
+
+  /// No description provided for @shellParentPick.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir hijo'**
+  String get shellParentPick;
+
+  /// No description provided for @shellParentBlockedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Acceso no disponible'**
+  String get shellParentBlockedTitle;
+
+  /// No description provided for @shellParentBlockedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'El módulo de padres de familia no está habilitado para esta institución. Contacta al rector si crees que esto es un error.'**
+  String get shellParentBlockedBody;
+
+  /// No description provided for @shellLogoutConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Estás seguro de que deseas cerrar sesión?'**
+  String get shellLogoutConfirm;
+
+  /// No description provided for @shellMoreSections.
+  ///
+  /// In es, this message translates to:
+  /// **'Más secciones'**
+  String get shellMoreSections;
 }
 
 class _AppLocalizationsDelegate

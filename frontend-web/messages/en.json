@@ -222,7 +222,9 @@
     "parentNoGrade": "No grade",
     "parentPick": "Choose child",
     "parentBlockedTitle": "Access not available",
-    "parentBlockedBody": "The parents module is not enabled for this institution. Contact the principal if you think this is a mistake."
+    "parentBlockedBody": "The parents module is not enabled for this institution. Contact the principal if you think this is a mistake.",
+    "logoutConfirm": "Are you sure you want to sign out?",
+    "moreSections": "More sections"
   },
   "roles": {
     "SUPERADMIN": "Super administrator",
@@ -250,6 +252,11 @@
     "institutions": "Institutions",
     "requests": "Requests",
     "users": "Users",
-    "staff": "Staff"
+    "staff": "Staff",
+    "home": "Home",
+    "profile": "Profile",
+    "forum": "Forum",
+    "support": "Support",
+    "more": "More"
   }
 }

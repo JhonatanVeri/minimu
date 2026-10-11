@@ -1,33 +1,38 @@
 // =============================================================================
 // Archivo      : lib/shared/widgets/minimu_shell.dart
-// Descripción  : Shell de navegación adaptativo compartido por todos los roles.
-//                En pantallas ≥ 720 px muestra NavigationRail + Drawer lateral;
-//                en móvil usa BottomNavigationBar.
-// Autor        : Jhonatan Felipe Vera Rico
-// Creado       : 2026-05-25
-// Dependencias : flutter, go_router, app_theme, auth_cubit
+// Descripción  : Shell de navegación único (Glass Design Pro) para todos los
+//                roles. Escritorio/tablet: barra lateral glass colapsable +
+//                cabecera con migas, ajustes, notificaciones y menú de usuario.
+//                Móvil: GlassAppBar + GlassBottomNav (4 ítems + "Más" con el
+//                resto, para que ninguna sección quede inalcanzable).
+// Uso          : MiniumShell(items: const [NavItem('dashboard', Icons.x, '/r/dashboard')], child: child)
 // =============================================================================
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../core/network/dio_client.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_tokens.dart';
+import '../../core/theme/glass_theme.dart';
 import '../../features/auth/domain/auth_cubit.dart';
+import '../../features/auth/domain/user_model.dart';
+import '../../l10n/app_localizations.dart';
+import 'glass/glass.dart';
 import 'preferences_button.dart';
 
-// ── Estado del contador de notificaciones ─────────────────────────────────────
+// ── Contador de notificaciones ───────────────────────────────────────────────
 
 sealed class _NotifCountState {}
+
 class _NotifCountLoading extends _NotifCountState {}
+
 class _NotifCountLoaded extends _NotifCountState {
   final int total;
   final int unseen;
   _NotifCountLoaded(this.total, this.unseen);
 }
-
-// ── Cubit del contador de notificaciones ──────────────────────────────────────
 
 class _NotifCountCubit extends Cubit<_NotifCountState> {
   _NotifCountCubit() : super(_NotifCountLoading()) {
@@ -43,8 +48,7 @@ class _NotifCountCubit extends Cubit<_NotifCountState> {
       final total = list.length;
       final prefs = await SharedPreferences.getInstance();
       final seen = prefs.getInt('notif_last_seen') ?? 0;
-      final unseen = total > seen ? total - seen : 0;
-      emit(_NotifCountLoaded(total, unseen));
+      emit(_NotifCountLoaded(total, total > seen ? total - seen : 0));
     } catch (_) {
       emit(_NotifCountLoaded(0, 0));
     }
@@ -58,341 +62,617 @@ class _NotifCountCubit extends Cubit<_NotifCountState> {
     }
     _load();
   }
-
-  Future<void> reload() async {
-    emit(_NotifCountLoading());
-    await _load();
-  }
 }
 
+// ── Navegación ───────────────────────────────────────────────────────────────
+
+/// Un destino del menú. [id] es la clave de traducción (ver [navLabel]).
 class NavItem {
-  final String label;
+  final String id;
   final IconData icon;
   final String route;
-  const NavItem(this.label, this.icon, this.route);
+  const NavItem(this.id, this.icon, this.route);
 }
 
-class MiniumShell extends StatelessWidget {
+/// Etiqueta localizada de un [NavItem.id].
+String navLabel(AppLocalizations l, String id) => switch (id) {
+      'dashboard' => l.navDashboard,
+      'home' => l.navHome,
+      'students' => l.navStudents,
+      'teachers' => l.navTeachers,
+      'academic' => l.navAcademic,
+      'grades' => l.navGrades,
+      'chat' => l.navChat,
+      'calendar' => l.navCalendar,
+      'settings' => l.navSettings,
+      'analytics' => l.navAnalytics,
+      'courses' => l.navCourses,
+      'activities' => l.navActivities,
+      'gradebook' => l.navGradebook,
+      'myGrades' => l.navMyGrades,
+      'institutions' => l.navInstitutions,
+      'requests' => l.navRequests,
+      'users' => l.navUsers,
+      'staff' => l.navStaff,
+      'profile' => l.navProfile,
+      'forum' => l.navForum,
+      'support' => l.navSupport,
+      'more' => l.navMore,
+      _ => id,
+    };
+
+String roleLabel(AppLocalizations l, UserRole role) => switch (role) {
+      UserRole.superadmin => l.rolesSUPERADMIN,
+      UserRole.rector => l.rolesRECTOR,
+      UserRole.admin => l.rolesADMIN,
+      UserRole.director => l.rolesDIRECTOR,
+      UserRole.teacher => l.rolesTEACHER,
+      UserRole.student => l.rolesSTUDENT,
+      UserRole.parent => l.rolesPARENT,
+    };
+
+/// Ruta de la pantalla de notificaciones de cada rol.
+String notificationsRoute(UserRole? role) => switch (role) {
+      UserRole.superadmin => '/sa/notifications',
+      UserRole.rector || UserRole.admin || UserRole.director => '/r/notifications',
+      UserRole.teacher => '/t/notifications',
+      UserRole.student => '/e/notifications',
+      UserRole.parent => '/p/notifications',
+      null => '/sa/notifications',
+    };
+
+/// Índice del ítem activo según la ruta (el de ruta más larga que coincida).
+int activeNavIndex(List<NavItem> items, String location) {
+  var best = -1;
+  for (var i = 0; i < items.length; i++) {
+    final r = items[i].route;
+    final match = location == r || location.startsWith('$r/');
+    if (match && (best < 0 || r.length > items[best].route.length)) best = i;
+  }
+  return best;
+}
+
+const double kWideBreakpoint = 900;
+const int kMaxBottomItems = 5;
+const _kCollapsedKey = 'sidebar_collapsed';
+
+class MiniumShell extends StatefulWidget {
   final Widget child;
   final List<NavItem> items;
+
+  /// Se conserva por compatibilidad con los shells por rol (ya no se muestra).
   final String title;
 
   const MiniumShell({
     super.key,
     required this.child,
     required this.items,
-    required this.title,
+    this.title = 'MINIMU',
   });
 
   @override
-  Widget build(BuildContext context) {
-    final isWide = MediaQuery.of(context).size.width >= 720;
-    final authState = context.watch<AuthCubit>().state;
-    final session = authState is AuthAuthenticated ? authState : null;
-
-    return BlocProvider(
-      create: (_) => _NotifCountCubit(),
-      child: Scaffold(
-        backgroundColor: AppColors.bgPage,
-        appBar: isWide
-            ? null
-            : AppBar(
-                backgroundColor: AppColors.darkGreen,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                title: Row(
-                  children: [
-                    Image.asset('assets/logo.png', height: 26),
-                    const SizedBox(width: 10),
-                    Text(
-                      title,
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-                actions: [
-                  const PreferencesButton(),
-                  const _NotifBell(),
-                  IconButton(
-                    icon: const Icon(Icons.logout, size: 20),
-                    tooltip: 'Cerrar sesión',
-                    onPressed: () => _confirmLogout(context),
-                  ),
-                ],
-              ),
-        body: isWide
-            ? Row(children: [
-                _Sidebar(items: items, session: session),
-                Expanded(child: child),
-              ])
-            : child,
-        bottomNavigationBar: isWide ? null : _BottomNav(items: items),
-      ),
-    );
-  }
+  State<MiniumShell> createState() => _MiniumShellState();
 }
 
-// ── Sidebar ───────────────────────────────────────────────────────────────────
+class _MiniumShellState extends State<MiniumShell> {
+  bool _collapsed = false;
 
-class _Sidebar extends StatelessWidget {
-  final List<NavItem> items;
-  final AuthAuthenticated? session;
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _collapsed = p.getBool(_kCollapsedKey) ?? false);
+    });
+  }
 
-  const _Sidebar({required this.items, required this.session});
+  Future<void> _toggle() async {
+    setState(() => _collapsed = !_collapsed);
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_kCollapsedKey, _collapsed);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= kWideBreakpoint;
+    final auth = context.watch<AuthCubit>().state;
+    final session = auth is AuthAuthenticated ? auth : null;
     final location = GoRouterState.of(context).matchedLocation;
-    final inst = session?.institution;
-    final user = session?.user;
-    final instInit = (inst?.name.isNotEmpty == true)
-        ? inst!.name[0].toUpperCase()
-        : 'M';
+    final activeIndex = activeNavIndex(widget.items, location);
+    final sectionLabel =
+        activeIndex >= 0 ? navLabel(l10n, widget.items[activeIndex].id) : '';
+    final instName = session?.institution?.name ?? 'MINIMU';
 
-    return Container(
-      width: 240,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF1A3A0F), Color(0xFF142D0C)],
-        ),
-      ),
-      child: Column(
-        children: [
-          // ── Logo / institución ────────────────────────────────────────────
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 28, 18, 18),
-            decoration: const BoxDecoration(
-              border: Border(
-                  bottom: BorderSide(color: Colors.white12, width: 0.5)),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 52, height: 52,
-                  decoration: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                        color: AppColors.gold.withValues(alpha: 0.4)),
-                  ),
-                  child: inst?.logoUrl != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(inst!.logoUrl!,
-                              fit: BoxFit.cover))
-                      : Center(
-                          child: Text(instInit,
-                              style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  color: AppColors.gold))),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  inst?.name ?? 'MINIMU',
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _roleLabel(user?.role.name),
-                  style: TextStyle(
-                      color: AppColors.gold.withValues(alpha: 0.8),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Nav items ─────────────────────────────────────────────────────
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-                  child: Text('MENÚ',
-                      style: TextStyle(
-                          fontSize: 9,
-                          color: Colors.white.withValues(alpha: 0.25),
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2)),
-                ),
-                ...items.map((item) {
-                  final active = location.startsWith(item.route);
-                  return _SidebarItem(
-                      item: item, active: active);
-                }),
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-                  child: Text('ACCESOS',
-                      style: TextStyle(
-                          fontSize: 9,
-                          color: Colors.white.withValues(alpha: 0.25),
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2)),
-                ),
-                _SidebarItem(
-                  item: NavItem('Notificaciones',
-                      Icons.notifications_outlined,
-                      _notifRoute(user?.role.name)),
-                  active: location.contains('/notifications'),
-                ),
-              ],
-            ),
-          ),
-
-          // ── User footer ───────────────────────────────────────────────────
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
-            decoration: const BoxDecoration(
-              border: Border(
-                  top: BorderSide(color: Colors.white12, width: 0.5)),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 17,
-                  backgroundColor: AppColors.gold.withValues(alpha: 0.2),
-                  child: Text(
-                    user?.name.isNotEmpty == true
-                        ? user!.name[0].toUpperCase()
-                        : 'U',
-                    style: const TextStyle(
-                        color: AppColors.gold,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return BlocProvider(
+      create: (_) => _NotifCountCubit(),
+      child: wide
+          ? Scaffold(
+              backgroundColor: g.bgBase,
+              body: GlassBackground(
+                child: SafeArea(
+                  child: Row(
                     children: [
-                      Text(
-                        user?.name ?? '',
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600),
-                        overflow: TextOverflow.ellipsis,
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: _Sidebar(
+                          items: widget.items,
+                          activeIndex: activeIndex,
+                          session: session,
+                          collapsed: _collapsed,
+                          onToggle: _toggle,
+                        ),
                       ),
-                      Text(
-                        user?.email ?? '',
-                        style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.35),
-                            fontSize: 10),
-                        overflow: TextOverflow.ellipsis,
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                  0, AppSpacing.md, AppSpacing.md, 0),
+                              child: _TopBar(
+                                instName: instName,
+                                section: sectionLabel,
+                                session: session,
+                              ),
+                            ),
+                            Expanded(child: widget.child),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                PreferencesButton(color: Colors.white.withValues(alpha: 0.6)),
-                IconButton(
-                  icon: Icon(Icons.logout,
-                      size: 18,
-                      color: Colors.white.withValues(alpha: 0.4)),
-                  tooltip: 'Cerrar sesión',
-                  onPressed: () => _confirmLogout(context),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
+              ),
+            )
+          : Scaffold(
+              backgroundColor: g.bgBase,
+              extendBodyBehindAppBar: true,
+              appBar: GlassAppBar(
+                title: Text(sectionLabel.isEmpty ? instName : sectionLabel),
+                actions: [
+                  const PreferencesButton(),
+                  const _NotifBell(),
+                  _UserMenu(session: session),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+              ),
+              body: GlassBackground(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                      top: MediaQuery.paddingOf(context).top + kToolbarHeight),
+                  child: widget.child,
                 ),
+              ),
+              bottomNavigationBar: _MobileNav(
+                items: widget.items,
+                activeIndex: activeIndex,
+              ),
+            ),
+    );
+  }
+}
+
+// ── Barra lateral (escritorio) ───────────────────────────────────────────────
+
+class _Sidebar extends StatelessWidget {
+  final List<NavItem> items;
+  final int activeIndex;
+  final AuthAuthenticated? session;
+  final bool collapsed;
+  final VoidCallback onToggle;
+
+  const _Sidebar({
+    required this.items,
+    required this.activeIndex,
+    required this.session,
+    required this.collapsed,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
+    final inst = session?.institution;
+    final name = inst?.name ?? 'MINIMU';
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'M';
+    final role = session?.user.role;
+
+    // Sin animar el ancho: con contenido en modo expandido y un ancho intermedio
+    // la fila se desbordaría durante la transición.
+    return SizedBox(
+      width: collapsed ? 76 : 256,
+      child: GlassSurface(
+        variant: GlassVariant.strong,
+        radius: AppRadius.xl,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment:
+                  collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: g.primary,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  alignment: Alignment.center,
+                  child: inst?.logoUrl != null
+                      ? Container(
+                          color: Colors.white,
+                          child: Image.network(inst!.logoUrl!,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => Text(initial,
+                                  style: TextStyle(
+                                      color: g.onPrimary,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 18))),
+                        )
+                      : Text(initial,
+                          style: TextStyle(
+                              color: g.onPrimary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 18)),
+                ),
+                if (!collapsed) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: g.foreground)),
+                        if (role != null)
+                          Container(
+                            margin: const EdgeInsets.only(top: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: g.accent.withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(roleLabel(l10n, role),
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: g.foreground)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.lg),
+            Expanded(
+              child: ListView.separated(
+                padding: EdgeInsets.zero,
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 4),
+                itemBuilder: (_, i) => _SidebarItem(
+                  item: items[i],
+                  label: navLabel(l10n, items[i].id),
+                  active: i == activeIndex,
+                  collapsed: collapsed,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Tooltip(
+              message: collapsed ? l10n.shellExpand : l10n.shellCollapse,
+              child: Semantics(
+                button: true,
+                label: collapsed ? l10n.shellExpand : l10n.shellCollapse,
+                excludeSemantics: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  onTap: onToggle,
+                  child: ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(minHeight: kMinTouchTarget),
+                    child: Row(
+                      mainAxisAlignment: collapsed
+                          ? MainAxisAlignment.center
+                          : MainAxisAlignment.start,
+                      children: [
+                        if (!collapsed) const SizedBox(width: AppSpacing.md),
+                        Icon(
+                            collapsed
+                                ? Icons.keyboard_double_arrow_right
+                                : Icons.keyboard_double_arrow_left,
+                            size: 20,
+                            color: g.mutedForeground),
+                        if (!collapsed) ...[
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Text(l10n.shellCollapse,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: g.mutedForeground)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-
-  String _notifRoute(String? role) => switch (role) {
-    'superadmin' => '/sa/notifications',
-    'rector' || 'admin' || 'director' => '/r/notifications',
-    'teacher' => '/t/notifications',
-    'student' => '/e/notifications',
-    'parent'  => '/p/notifications',
-    _ => '/sa/notifications',
-  };
-
-  String _roleLabel(String? role) => switch (role) {
-        'superadmin' => 'SUPERADMIN',
-        'rector'     => 'RECTOR',
-        'admin'      => 'ADMINISTRADOR',
-        'director'   => 'DIRECTOR',
-        'teacher'    => 'DOCENTE',
-        'student'    => 'ESTUDIANTE',
-        'parent'     => 'ACUDIENTE',
-        _            => role?.toUpperCase() ?? '',
-      };
 }
 
 class _SidebarItem extends StatelessWidget {
   final NavItem item;
+  final String label;
   final bool active;
+  final bool collapsed;
 
-  const _SidebarItem({required this.item, required this.active});
+  const _SidebarItem({
+    required this.item,
+    required this.label,
+    required this.active,
+    required this.collapsed,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => context.go(item.route),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: active
-                ? Colors.white.withValues(alpha: 0.10)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            children: [
-              // Left accent bar
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                width: 3,
-                height: active ? 20 : 0,
-                decoration: BoxDecoration(
-                  color: AppColors.gold,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              SizedBox(width: active ? 10 : 0),
-              Icon(
-                item.icon,
-                size: 18,
-                color: active
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: 0.45),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  item.label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight:
-                        active ? FontWeight.w700 : FontWeight.w400,
+    final g = GlassTheme.of(context);
+    final tile = Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: () => context.go(item.route),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  height: kMinTouchTarget,
+                  decoration: BoxDecoration(
                     color: active
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.55),
+                        ? g.accent.withValues(alpha: 0.20)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: collapsed ? 0 : AppSpacing.md),
+                  child: Row(
+                    mainAxisAlignment: collapsed
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.start,
+                    children: [
+                      Icon(item.icon,
+                          size: 20,
+                          color: active ? g.ring : g.mutedForeground),
+                      if (!collapsed) ...[
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight:
+                                    active ? FontWeight.w800 : FontWeight.w600,
+                                color: active
+                                    ? g.foreground
+                                    : g.mutedForeground,
+                              )),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
+                if (active)
+                  Positioned(
+                    left: 0,
+                    child: Container(
+                      width: 4,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: g.accent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return collapsed ? Tooltip(message: label, child: tile) : tile;
+  }
+}
+
+// ── Cabecera (escritorio) ────────────────────────────────────────────────────
+
+class _TopBar extends StatelessWidget {
+  final String instName;
+  final String section;
+  final AuthAuthenticated? session;
+
+  const _TopBar({
+    required this.instName,
+    required this.section,
+    required this.session,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final g = GlassTheme.of(context);
+    return GlassSurface(
+      variant: GlassVariant.normal,
+      radius: AppRadius.lg,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: SizedBox(
+        height: 56,
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(instName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: g.mutedForeground)),
+                    ),
+                    if (section.isNotEmpty) ...[
+                      Icon(Icons.chevron_right,
+                          size: 18, color: g.mutedForeground),
+                      Flexible(
+                        child: Text(section,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: g.foreground)),
+                      ),
+                    ],
+                  ],
+                ),
               ),
+            ),
+            const PreferencesButton(),
+            const _NotifBell(),
+            _UserMenu(session: session, showName: true),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Menú de usuario ──────────────────────────────────────────────────────────
+
+class _UserMenu extends StatelessWidget {
+  final AuthAuthenticated? session;
+  final bool showName;
+  const _UserMenu({required this.session, this.showName = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
+    final user = session?.user;
+    if (user == null) return const SizedBox.shrink();
+    final initial = user.name.isNotEmpty ? user.name[0].toUpperCase() : '?';
+    final role = roleLabel(l10n, user.role);
+
+    return PopupMenuButton<String>(
+      tooltip: l10n.shellUserMenu,
+      offset: const Offset(0, 48),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md)),
+      color: g.fallback,
+      onSelected: (v) {
+        if (v == 'logout') _confirmLogout(context);
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem<String>(
+          enabled: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(user.name,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800, color: g.foreground)),
+              Text(user.email,
+                  style: TextStyle(fontSize: 12, color: g.mutedForeground)),
+              const SizedBox(height: 4),
+              Text(role,
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: g.mutedForeground)),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: 'logout',
+          height: kMinTouchTarget,
+          child: Row(
+            children: [
+              Icon(Icons.logout, size: 18, color: g.danger),
+              const SizedBox(width: AppSpacing.md),
+              Text(l10n.shellLogout,
+                  style: TextStyle(
+                      color: g.danger, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: g.primary,
+                child: Text(initial,
+                    style: TextStyle(
+                        color: g.onPrimary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14)),
+              ),
+              if (showName) ...[
+                const SizedBox(width: AppSpacing.sm),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(user.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: g.foreground)),
+                      Text(role,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 11, color: g.mutedForeground)),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -401,111 +681,159 @@ class _SidebarItem extends StatelessWidget {
   }
 }
 
-// ── Logout confirmation ───────────────────────────────────────────────────────
-
 Future<void> _confirmLogout(BuildContext context) async {
-  final ok = await showDialog<bool>(
+  final l10n = AppLocalizations.of(context);
+  final cubit = context.read<AuthCubit>();
+  final ok = await showGlassDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text('Cerrar sesión',
-          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.darkGreen)),
-      content: const Text(
-          '¿Estás seguro de que deseas cerrar sesión?',
-          style: TextStyle(fontSize: 14, color: AppColors.textMuted)),
-      actions: [
-        TextButton(
+    title: l10n.shellLogout,
+    content: Text(l10n.shellLogoutConfirm),
+    actions: [
+      Builder(
+        builder: (ctx) => TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancelar'),
+          child: Text(l10n.commonCancel),
         ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.darkGreen),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Cerrar sesión'),
+      ),
+      Builder(
+        builder: (ctx) => SizedBox(
+          width: 150,
+          child: GlassButton(
+            label: l10n.shellLogout,
+            onPressed: () => Navigator.pop(ctx, true),
+          ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
-  if (ok == true && context.mounted) {
-    context.read<AuthCubit>().logout();
-  }
+  if (ok == true) cubit.logout();
 }
 
-// ── Notification bell with unseen badge ──────────────────────────────────────
+// ── Campana de notificaciones ────────────────────────────────────────────────
 
 class _NotifBell extends StatelessWidget {
   const _NotifBell();
 
-  String _route(String? role) => switch (role) {
-        'superadmin' => '/sa/notifications',
-        'rector' || 'admin' || 'director' => '/r/notifications',
-        'teacher' => '/t/notifications',
-        'student' => '/e/notifications',
-        'parent' => '/p/notifications',
-        _ => '/sa/notifications',
-      };
-
   Future<void> _onTap(BuildContext context) async {
     final cubit = context.read<_NotifCountCubit>();
+    final auth = context.read<AuthCubit>().state;
     await cubit.markSeen();
     if (context.mounted) {
-      final role = (context.read<AuthCubit>().state as AuthAuthenticated?)
-          ?.user.role.name;
-      context.go(_route(role));
+      context.go(notificationsRoute(auth is AuthAuthenticated ? auth.user.role : null));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
     final state = context.watch<_NotifCountCubit>().state;
     final unseen = state is _NotifCountLoaded ? state.unseen : 0;
     return IconButton(
-      tooltip: 'Notificaciones',
+      tooltip: unseen > 0
+          ? '${l10n.shellNotifications} (${l10n.shellNotificationsNew(unseen)})'
+          : l10n.shellNotifications,
+      constraints: const BoxConstraints(
+          minWidth: kMinTouchTarget, minHeight: kMinTouchTarget),
       onPressed: () => _onTap(context),
       icon: Badge(
         isLabelVisible: unseen > 0,
         label: Text(unseen > 9 ? '9+' : '$unseen',
-            style: const TextStyle(fontSize: 10)),
-        backgroundColor: const Color(0xFFDC2626),
-        child: const Icon(Icons.notifications_outlined, size: 22),
+            style: const TextStyle(fontSize: 10, color: Colors.white)),
+        backgroundColor: g.danger,
+        child: Icon(Icons.notifications_outlined, size: 22, color: g.foreground),
       ),
     );
   }
 }
 
-// ── Bottom navigation (mobile) ────────────────────────────────────────────────
+// ── Navegación inferior (móvil) ──────────────────────────────────────────────
 
-class _BottomNav extends StatelessWidget {
+class _MobileNav extends StatelessWidget {
   final List<NavItem> items;
-  const _BottomNav({required this.items});
+  final int activeIndex;
+  const _MobileNav({required this.items, required this.activeIndex});
 
   @override
   Widget build(BuildContext context) {
-    final location = GoRouterState.of(context).matchedLocation;
-    final currentIndex =
-        items.indexWhere((i) => location.startsWith(i.route));
+    final l10n = AppLocalizations.of(context);
+    final hasMore = items.length > kMaxBottomItems;
+    final visible = hasMore ? items.sublist(0, kMaxBottomItems - 1) : items;
+    final overflow = hasMore ? items.sublist(kMaxBottomItems - 1) : <NavItem>[];
 
-    // Limit to 5 items max for bottom nav
-    final visible = items.length > 5 ? items.sublist(0, 5) : items;
+    final navItems = [
+      for (final i in visible)
+        GlassNavItem(icon: i.icon, label: navLabel(l10n, i.id)),
+      if (hasMore)
+        GlassNavItem(icon: Icons.apps_outlined, label: l10n.navMore),
+    ];
 
-    return NavigationBar(
-      selectedIndex:
-          currentIndex < 0 || currentIndex >= visible.length
-              ? 0
-              : currentIndex,
-      onDestinationSelected: (i) => context.go(visible[i].route),
-      backgroundColor: Colors.white,
-      elevation: 4,
-      indicatorColor: AppColors.darkGreen.withValues(alpha: 0.12),
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      destinations: visible
-          .map((item) => NavigationDestination(
-                icon: Icon(item.icon, size: 22),
-                selectedIcon: Icon(item.icon,
-                    size: 22, color: AppColors.darkGreen),
-                label: item.label,
-              ))
-          .toList(),
+    var current = activeIndex < 0 ? 0 : activeIndex;
+    if (hasMore && current >= visible.length) current = visible.length; // "Más"
+
+    return GlassBottomNav(
+      items: navItems,
+      currentIndex: current,
+      onTap: (i) {
+        if (hasMore && i == visible.length) {
+          _showMore(context, overflow, activeIndex);
+        } else {
+          context.go(visible[i].route);
+        }
+      },
+    );
+  }
+
+  void _showMore(BuildContext context, List<NavItem> overflow, int activeIndex) {
+    final l10n = AppLocalizations.of(context);
+    showGlassBottomSheet<void>(
+      context: context,
+      builder: (ctx) {
+        final g = GlassTheme.of(ctx);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.shellMoreSections,
+                style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: g.foreground)),
+            const SizedBox(height: AppSpacing.md),
+            for (final item in overflow)
+              InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.go(item.route);
+                },
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(minHeight: kMinTouchTarget + 4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md),
+                    child: Row(
+                      children: [
+                        Icon(item.icon, size: 22, color: g.mutedForeground),
+                        const SizedBox(width: AppSpacing.lg),
+                        Expanded(
+                          child: Text(navLabel(l10n, item.id),
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: g.foreground)),
+                        ),
+                        Icon(Icons.chevron_right,
+                            size: 20, color: g.mutedForeground),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
