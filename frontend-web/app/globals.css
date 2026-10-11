@@ -250,3 +250,58 @@
   background: var(--color-border);
   border-radius: 3px;
 }
+
+/* ---------------------------------------------------------------------------
+   .tw-scope: "preflight" local para las páginas ya migradas a Tailwind. Las
+   páginas antiguas (CSS propio) no lo usan y siguen sin cambios.
+   --------------------------------------------------------------------------- */
+@layer base {
+  .tw-scope,
+  .tw-scope *,
+  .tw-scope *::before,
+  .tw-scope *::after {
+    box-sizing: border-box;
+    border: 0 solid var(--color-border);
+  }
+  .tw-scope :where(h1, h2, h3, h4, p, figure, blockquote, dl, dd, ul, ol) {
+    margin: 0;
+    padding: 0;
+  }
+  .tw-scope :where(ul, ol) {
+    list-style: none;
+  }
+  .tw-scope :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+    background: transparent;
+    letter-spacing: inherit;
+  }
+  .tw-scope :where(fieldset) {
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .tw-scope :where(legend) {
+    padding: 0;
+  }
+  .tw-scope :where(button, [role="button"], label[for]) {
+    cursor: pointer;
+  }
+  .tw-scope :where(button:disabled) {
+    cursor: not-allowed;
+  }
+  .tw-scope :where(img, svg, video) {
+    display: block;
+    max-width: 100%;
+  }
+  .tw-scope :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+  .tw-scope {
+    font-family: var(--font-sans);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+}

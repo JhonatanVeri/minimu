@@ -65,7 +65,11 @@ class TestLoginView:
         user = UserFactory(password=_make_password('Test1234!'), locked_until=locked)
         resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
         assert resp.status_code == 403
-        assert 'bloqueada' in resp.json()['error'].lower()
+        data = resp.json()
+        assert 'bloqueada' in data['error'].lower()
+        assert data['code'] == 'ACCOUNT_LOCKED'
+        assert 0 < data['retry_after'] <= 600
+        assert 'locked_until' in data
 
     def test_login_payload_vacio(self):
         resp = self.client.post(URL, {}, format='json')
@@ -91,8 +95,25 @@ class TestLoginView:
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=4)
         resp = self.client.post(URL, {'email': user.email, 'password': 'Mal!'}, format='json')
         assert resp.status_code == 401
+        data = resp.json()
+        assert data['attempts_left'] == 0
+        assert data['lockout_minutes'] == 15
         user.refresh_from_db()
         assert user.locked_until is not None
+
+    def test_login_incorrecto_informa_intentos_restantes(self):
+        user = UserFactory(password=_make_password('Test1234!'), failed_attempts=1)
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Mal!'}, format='json')
+        data = resp.json()
+        assert data['code'] == 'INVALID_CREDENTIALS'
+        assert data['attempts_left'] == 3
+        assert 'lockout_minutes' not in data
+
+    def test_login_usuario_inexistente_devuelve_codigo(self):
+        resp = self.client.post(URL, {'email': 'nadie@test.com', 'password': 'x'}, format='json')
+        assert resp.status_code == 401
+        assert resp.json()['code'] == 'INVALID_CREDENTIALS'
+        assert 'attempts_left' not in resp.json()
 
 
 # ── Tests con 2FA ─────────────────────────────────────────────────────────────
