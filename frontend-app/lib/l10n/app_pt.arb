@@ -8,8 +8,124 @@
   "prefsOpen": "Idioma e tema",
   "prefsLanguage": "Idioma",
   "prefsTheme": "Tema",
-  "prefsThemeLight": "Claro",
-  "prefsThemeDark": "Escuro",
-  "prefsThemeSystem": "Sistema",
-  "prefsSaveError": "Não foi possível salvar sua preferência. Ela foi aplicada somente neste dispositivo."
+  "prefsLight": "Claro",
+  "prefsDark": "Escuro",
+  "prefsSystem": "Sistema",
+  "prefsSaveError": "Não foi possível salvar sua preferência. Ela foi aplicada somente neste dispositivo.",
+  "authLogoAlt": "MINIMU",
+  "authImageAlt": "Ilustração do MINIMU",
+  "authTagline": "Plataforma acadêmica institucional",
+  "authBackToLogin": "Voltar ao login",
+  "authFieldsEmail": "E-mail",
+  "authFieldsEmailPlaceholder": "voce@escola.edu",
+  "authFieldsPassword": "Senha",
+  "authFieldsPasswordPlaceholder": "Sua senha",
+  "authFieldsShowPassword": "Mostrar senha",
+  "authFieldsHidePassword": "Ocultar senha",
+  "authLoginCaption": "Toda a gestão acadêmica da sua escola, em um só lugar.",
+  "authLoginHeading": "Bem-vindo de volta",
+  "authLoginSubheading": "Entre com sua conta institucional",
+  "authLoginSubmit": "Entrar",
+  "authLoginSubmitting": "Entrando…",
+  "authLoginForgot": "Esqueceu sua senha?",
+  "authLoginNewSchool": "Sua escola ainda não usa o MINIMU?",
+  "authLoginRegister": "Solicite acesso",
+  "authLoginFeatureMulti": "Multi-instituição",
+  "authLoginFeatureAcademic": "Gestão acadêmica",
+  "authLoginFeatureSecure": "Acesso seguro",
+  "authOtpHeading": "Verificação em duas etapas",
+  "authOtpHint": "Enviamos um código de 6 dígitos para",
+  "authOtpYourEmail": "seu e-mail",
+  "authOtpBoxLabel": "Dígito {n} de {total}",
+  "@authOtpBoxLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpVerify": "Verificar",
+  "authOtpVerifying": "Verificando…",
+  "authOtpRemaining": "Tempo restante",
+  "authOtpExpiring": "O código está prestes a expirar!",
+  "authOtpExpired": "O código expirou. Solicite um novo.",
+  "authOtpResend": "Reenviar código",
+  "authOtpResendIn": "Reenviar em {time}",
+  "@authOtpResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpResending": "Enviando…",
+  "authOtpResent": "Enviamos um novo código para você.",
+  "authOtpPaste": "Você pode colar o código completo.",
+  "authResetCaption": "Recupere o acesso à sua conta com segurança.",
+  "authResetRequestHeading": "Redefinir senha",
+  "authResetRequestIntro": "Digite seu e-mail e enviaremos um link para criar uma nova senha.",
+  "authResetSend": "Enviar link",
+  "authResetSending": "Enviando…",
+  "authResetSentHeading": "Confira sua caixa de entrada",
+  "authResetSentBody": "Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha. Verifique também a pasta de spam.",
+  "authResetNewHeading": "Crie sua nova senha",
+  "authResetNewIntro": "Escolha uma senha segura que você não use em outros lugares.",
+  "authResetNewPassword": "Nova senha",
+  "authResetConfirmPassword": "Confirmar senha",
+  "authResetChange": "Alterar senha",
+  "authResetChanging": "Salvando…",
+  "authResetRuleMin": "Pelo menos 8 caracteres",
+  "authResetRuleMix": "Letras e números",
+  "authResetRuleMatch": "As senhas coincidem",
+  "authResetStrength": "Segurança",
+  "authResetStrength0": "Muito fraca",
+  "authResetStrength1": "Fraca",
+  "authResetStrength2": "Razoável",
+  "authResetStrength3": "Boa",
+  "authResetStrength4": "Excelente",
+  "authResetSuccessHeading": "Tudo pronto!",
+  "authResetSuccessBody": "Sua senha foi atualizada com sucesso. Levaremos você ao login em alguns segundos.",
+  "authResetGoLogin": "Ir para o login",
+  "authErrorsGeneric": "Ocorreu um erro inesperado. Tente novamente.",
+  "authErrorsNetwork": "Não conseguimos conectar ao servidor. Verifique sua conexão e tente novamente.",
+  "authErrorsInvalidCredentials": "E-mail ou senha incorretos.",
+  "authErrorsAttemptsLeft": "E-mail ou senha incorretos. Restam {count} tentativas antes de sua conta ser bloqueada.",
+  "@authErrorsAttemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorsAttemptsLeftOne": "E-mail ou senha incorretos. Resta 1 tentativa antes de sua conta ser bloqueada.",
+  "authErrorsLocked": "Sua conta está bloqueada por {minutes} minutos devido a muitas tentativas malsucedidas.",
+  "@authErrorsLocked": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorsLockedUntil": "Sua conta está temporariamente bloqueada. Você poderá tentar novamente em {time}.",
+  "@authErrorsLockedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authErrorsLockedTitle": "Conta temporariamente bloqueada",
+  "authErrorsInactive": "Sua conta está inativa. Entre em contato com o administrador da sua instituição.",
+  "authErrorsInvalidOtp": "O código está incorreto ou expirou.",
+  "authErrorsEmailRequired": "Digite seu e-mail.",
+  "authErrorsEmailInvalid": "Digite um e-mail válido, por exemplo nome@escola.edu.",
+  "authErrorsPasswordRequired": "Digite sua senha.",
+  "authErrorsPasswordMin": "A senha deve ter pelo menos 8 caracteres.",
+  "authErrorsPasswordsMismatch": "As senhas não coincidem.",
+  "authErrorsResetSend": "Não conseguimos enviar o e-mail. Tente novamente mais tarde.",
+  "authErrorsResetInvalid": "O link é inválido ou expirou. Solicite um novo.",
+  "authErrorsResendFailed": "Não conseguimos reenviar o código. Tente novamente."
 }

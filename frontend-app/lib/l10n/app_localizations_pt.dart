@@ -33,15 +33,273 @@ class AppLocalizationsPt extends AppLocalizations {
   String get prefsTheme => 'Tema';
 
   @override
-  String get prefsThemeLight => 'Claro';
+  String get prefsLight => 'Claro';
 
   @override
-  String get prefsThemeDark => 'Escuro';
+  String get prefsDark => 'Escuro';
 
   @override
-  String get prefsThemeSystem => 'Sistema';
+  String get prefsSystem => 'Sistema';
 
   @override
   String get prefsSaveError =>
       'Não foi possível salvar sua preferência. Ela foi aplicada somente neste dispositivo.';
+
+  @override
+  String get authLogoAlt => 'MINIMU';
+
+  @override
+  String get authImageAlt => 'Ilustração do MINIMU';
+
+  @override
+  String get authTagline => 'Plataforma acadêmica institucional';
+
+  @override
+  String get authBackToLogin => 'Voltar ao login';
+
+  @override
+  String get authFieldsEmail => 'E-mail';
+
+  @override
+  String get authFieldsEmailPlaceholder => 'voce@escola.edu';
+
+  @override
+  String get authFieldsPassword => 'Senha';
+
+  @override
+  String get authFieldsPasswordPlaceholder => 'Sua senha';
+
+  @override
+  String get authFieldsShowPassword => 'Mostrar senha';
+
+  @override
+  String get authFieldsHidePassword => 'Ocultar senha';
+
+  @override
+  String get authLoginCaption =>
+      'Toda a gestão acadêmica da sua escola, em um só lugar.';
+
+  @override
+  String get authLoginHeading => 'Bem-vindo de volta';
+
+  @override
+  String get authLoginSubheading => 'Entre com sua conta institucional';
+
+  @override
+  String get authLoginSubmit => 'Entrar';
+
+  @override
+  String get authLoginSubmitting => 'Entrando…';
+
+  @override
+  String get authLoginForgot => 'Esqueceu sua senha?';
+
+  @override
+  String get authLoginNewSchool => 'Sua escola ainda não usa o MINIMU?';
+
+  @override
+  String get authLoginRegister => 'Solicite acesso';
+
+  @override
+  String get authLoginFeatureMulti => 'Multi-instituição';
+
+  @override
+  String get authLoginFeatureAcademic => 'Gestão acadêmica';
+
+  @override
+  String get authLoginFeatureSecure => 'Acesso seguro';
+
+  @override
+  String get authOtpHeading => 'Verificação em duas etapas';
+
+  @override
+  String get authOtpHint => 'Enviamos um código de 6 dígitos para';
+
+  @override
+  String get authOtpYourEmail => 'seu e-mail';
+
+  @override
+  String authOtpBoxLabel(int n, int total) {
+    return 'Dígito $n de $total';
+  }
+
+  @override
+  String get authOtpVerify => 'Verificar';
+
+  @override
+  String get authOtpVerifying => 'Verificando…';
+
+  @override
+  String get authOtpRemaining => 'Tempo restante';
+
+  @override
+  String get authOtpExpiring => 'O código está prestes a expirar!';
+
+  @override
+  String get authOtpExpired => 'O código expirou. Solicite um novo.';
+
+  @override
+  String get authOtpResend => 'Reenviar código';
+
+  @override
+  String authOtpResendIn(String time) {
+    return 'Reenviar em $time';
+  }
+
+  @override
+  String get authOtpResending => 'Enviando…';
+
+  @override
+  String get authOtpResent => 'Enviamos um novo código para você.';
+
+  @override
+  String get authOtpPaste => 'Você pode colar o código completo.';
+
+  @override
+  String get authResetCaption => 'Recupere o acesso à sua conta com segurança.';
+
+  @override
+  String get authResetRequestHeading => 'Redefinir senha';
+
+  @override
+  String get authResetRequestIntro =>
+      'Digite seu e-mail e enviaremos um link para criar uma nova senha.';
+
+  @override
+  String get authResetSend => 'Enviar link';
+
+  @override
+  String get authResetSending => 'Enviando…';
+
+  @override
+  String get authResetSentHeading => 'Confira sua caixa de entrada';
+
+  @override
+  String get authResetSentBody =>
+      'Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha. Verifique também a pasta de spam.';
+
+  @override
+  String get authResetNewHeading => 'Crie sua nova senha';
+
+  @override
+  String get authResetNewIntro =>
+      'Escolha uma senha segura que você não use em outros lugares.';
+
+  @override
+  String get authResetNewPassword => 'Nova senha';
+
+  @override
+  String get authResetConfirmPassword => 'Confirmar senha';
+
+  @override
+  String get authResetChange => 'Alterar senha';
+
+  @override
+  String get authResetChanging => 'Salvando…';
+
+  @override
+  String get authResetRuleMin => 'Pelo menos 8 caracteres';
+
+  @override
+  String get authResetRuleMix => 'Letras e números';
+
+  @override
+  String get authResetRuleMatch => 'As senhas coincidem';
+
+  @override
+  String get authResetStrength => 'Segurança';
+
+  @override
+  String get authResetStrength0 => 'Muito fraca';
+
+  @override
+  String get authResetStrength1 => 'Fraca';
+
+  @override
+  String get authResetStrength2 => 'Razoável';
+
+  @override
+  String get authResetStrength3 => 'Boa';
+
+  @override
+  String get authResetStrength4 => 'Excelente';
+
+  @override
+  String get authResetSuccessHeading => 'Tudo pronto!';
+
+  @override
+  String get authResetSuccessBody =>
+      'Sua senha foi atualizada com sucesso. Levaremos você ao login em alguns segundos.';
+
+  @override
+  String get authResetGoLogin => 'Ir para o login';
+
+  @override
+  String get authErrorsGeneric =>
+      'Ocorreu um erro inesperado. Tente novamente.';
+
+  @override
+  String get authErrorsNetwork =>
+      'Não conseguimos conectar ao servidor. Verifique sua conexão e tente novamente.';
+
+  @override
+  String get authErrorsInvalidCredentials => 'E-mail ou senha incorretos.';
+
+  @override
+  String authErrorsAttemptsLeft(int count) {
+    return 'E-mail ou senha incorretos. Restam $count tentativas antes de sua conta ser bloqueada.';
+  }
+
+  @override
+  String get authErrorsAttemptsLeftOne =>
+      'E-mail ou senha incorretos. Resta 1 tentativa antes de sua conta ser bloqueada.';
+
+  @override
+  String authErrorsLocked(int minutes) {
+    return 'Sua conta está bloqueada por $minutes minutos devido a muitas tentativas malsucedidas.';
+  }
+
+  @override
+  String authErrorsLockedUntil(String time) {
+    return 'Sua conta está temporariamente bloqueada. Você poderá tentar novamente em $time.';
+  }
+
+  @override
+  String get authErrorsLockedTitle => 'Conta temporariamente bloqueada';
+
+  @override
+  String get authErrorsInactive =>
+      'Sua conta está inativa. Entre em contato com o administrador da sua instituição.';
+
+  @override
+  String get authErrorsInvalidOtp => 'O código está incorreto ou expirou.';
+
+  @override
+  String get authErrorsEmailRequired => 'Digite seu e-mail.';
+
+  @override
+  String get authErrorsEmailInvalid =>
+      'Digite um e-mail válido, por exemplo nome@escola.edu.';
+
+  @override
+  String get authErrorsPasswordRequired => 'Digite sua senha.';
+
+  @override
+  String get authErrorsPasswordMin =>
+      'A senha deve ter pelo menos 8 caracteres.';
+
+  @override
+  String get authErrorsPasswordsMismatch => 'As senhas não coincidem.';
+
+  @override
+  String get authErrorsResetSend =>
+      'Não conseguimos enviar o e-mail. Tente novamente mais tarde.';
+
+  @override
+  String get authErrorsResetInvalid =>
+      'O link é inválido ou expirou. Solicite um novo.';
+
+  @override
+  String get authErrorsResendFailed =>
+      'Não conseguimos reenviar o código. Tente novamente.';
 }

@@ -10,7 +10,7 @@ MINIMU is a multi-tenant SaaS for Colombian schools (each institution = one tena
 |---|---|
 | `backend/` | Django 5 + DRF, PostgreSQL 16, SimpleJWT. Has its own `backend/CLAUDE.md` (auth flow, multi-tenancy, error handling, URL map) — read it before backend work. |
 | `frontend-web/` | Next.js 16 (App Router) + React 19 + TypeScript, Tailwind, shadcn/base-ui, Zustand (`stores/auth.store.ts`), TanStack Query, axios (`lib/api`) |
-| `frontend-app/` | Flutter 3.41 / Dart 3.11, flutter_bloc (Cubit, `features/auth/domain/auth_cubit.dart`), GoRouter, Dio — no Riverpod in this copy |
+| `frontend-app/` | Flutter 3.41.7 / Dart 3.11, flutter_bloc (Cubit, `features/auth/domain/auth_cubit.dart`), GoRouter, Dio — no Riverpod in this copy |
 | `prototypes/` | Static HTML/CSS design prototypes (reference only) |
 
 Role hierarchy (used by all three): `SUPERADMIN > RECTOR > ADMIN > DIRECTOR > TEACHER > STUDENT / PARENT`. The web app has one route group per role under `frontend-web/app/` (`(rector)`, `(docente)`, `(estudiante)`, `(padre)`, `(superadmin)`) plus a shared `(dashboard)` layout and `(auth)`; the Flutter router uses a `ShellRoute` per role.
@@ -70,6 +70,6 @@ flutter test                 # or: flutter test test/path/file_test.dart
 
 - **No Django migrations.** All models are `managed = False`; the DB schema and business rules (triggers/constraints) live in `backend/schema.sql`. Change the schema there, never via `makemigrations`/`migrate`. Django maps PG errors to HTTP codes in `config/exception_handler.py`.
 - `frontend-web/app/globals.css` loads Tailwind **without preflight**: most pages still carry their own inline `<style>` CSS and are being migrated to the shared tokens/components. `@/components/ui/*` (shadcn) is not yet used by pages.
-- `frontend-app/` in this repo has no `web/`, `android/` or `ios/` platform folders, so `flutter build web|apk` (and the corresponding CI jobs) cannot work until they are generated (`flutter create . --platforms web,android,ios`).
+- Auth screens (web `components/auth/*`, app `features/auth/presentation/widgets/auth_kit.dart`) share one design and the same error-code mapping (`lib/auth/errors.ts` ↔ `domain/auth_error.dart`): the login API returns a stable `code` (`INVALID_CREDENTIALS`, `ACCOUNT_LOCKED`, `ACCOUNT_INACTIVE`, `INVALID_OTP`) plus `attempts_left`/`lockout_minutes`/`retry_after`; never show the server's raw text. The axios interceptor must not treat a 401 from `/auth/*` as an expired session.
 - Tenant isolation is enforced in the view layer (`BelongsToInstitution` / `StaffMembership`), not the DB.
 - CI (`.github/workflows/`) runs per-project workflows gated by `paths` filters; `monorepo.yml` aggregates a unified summary. Backend CI lints with flake8 (config in `backend/.flake8`) first, then pytest against a Postgres 16 service.
