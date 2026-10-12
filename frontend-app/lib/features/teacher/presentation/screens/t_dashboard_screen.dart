@@ -1,20 +1,18 @@
 // =============================================================================
 // Archivo      : lib/features/teacher/presentation/screens/t_dashboard_screen.dart
-// Descripción  : Dashboard principal para el rol docente. Muestra estadísticas
-//                de cursos y estudiantes únicos, además de accesos rápidos a
-//                actividades, calificaciones, foro y calendario.
-// Autor        : Jhonatan Vera
-// Creado       : 2026-05-25
-// Modificado   : 2026-05-25
-// Dependencias : flutter_bloc, go_router, app_theme, dashboard_widgets,
-//                auth_cubit, teacher_repository
+// Descripción  : Dashboard del docente: saludo, métricas (cursos y estudiantes)
+//                y accesos rápidos. Esqueleto de carga, error con reintento
+//                (antes se ocultaba en silencio) y textos localizados.
 // =============================================================================
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/theme/glass_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/minimu_shell.dart' show roleLabel;
 import '../../../auth/domain/auth_provider.dart';
 import '../../data/teacher_repository.dart';
 
@@ -25,7 +23,10 @@ class _TDashLoaded extends _TDashState {
   final Map<String, int> data;
   _TDashLoaded(this.data);
 }
-class _TDashError extends _TDashState {}
+class _TDashError extends _TDashState {
+  final String msg;
+  _TDashError(this.msg);
+}
 
 // ── Cubit ─────────────────────────────────────────────────────────────────────
 class _TDashCubit extends Cubit<_TDashState> {
@@ -37,8 +38,8 @@ class _TDashCubit extends Cubit<_TDashState> {
     try {
       final data = await teacherRepository.getDashboardStats(instId, userId);
       emit(_TDashLoaded(data));
-    } catch (_) {
-      emit(_TDashError());
+    } catch (e) {
+      emit(_TDashError(friendlyError(e)));
     }
   }
 
@@ -69,103 +70,87 @@ class _TDashView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
     final authState = context.watch<AuthCubit>().state;
     final user = authState is AuthAuthenticated ? authState.user : null;
     final inst = authState is AuthAuthenticated ? authState.institution : null;
     final dashState = context.watch<_TDashCubit>().state;
 
-    return Scaffold(
-      backgroundColor: AppColors.bgPage,
-      body: RefreshIndicator(
-        onRefresh: () => context.read<_TDashCubit>().reload(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          children: [
-            WelcomeBanner(
-              userName:        user?.name ?? '',
-              institutionName: inst?.name,
-              roleLabel:       'DOCENTE',
-              gradientColors:  const [Color(0xFF075985), Color(0xFF0284C7)],
-            ),
-            const SizedBox(height: 24),
-
-            const SectionHeader('Resumen'),
-            const SizedBox(height: 12),
-
-            if (dashState is _TDashLoading)
-              const Center(
-                  child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator()))
-            else if (dashState is _TDashError)
-              const SizedBox.shrink()
-            else if (dashState is _TDashLoaded)
-              Row(
-                children: [
-                  Expanded(
-                    child: StatCard(
-                      label: 'Mis cursos',
-                      value: '${dashState.data['courses'] ?? 0}',
-                      icon:  Icons.book_outlined,
-                      color: const Color(0xFF0284C7),
-                      onTap: () => context.go('/t/cursos'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatCard(
-                      label: 'Estudiantes',
-                      value: '${dashState.data['students'] ?? 0}',
-                      icon:  Icons.people_outline,
-                      color: AppColors.gold,
-                      onTap: () => context.go('/t/calificaciones'),
-                    ),
-                  ),
-                ],
-              ),
-
-            const SizedBox(height: 24),
-            const SectionHeader('Accesos rápidos'),
-            const SizedBox(height: 12),
-
-            QuickTile(
-              icon:        Icons.book_outlined,
-              label:       'Mis cursos',
-              subtitle:    'Ver y gestionar tus grupos',
-              accentColor: const Color(0xFF0284C7),
-              onTap:       () => context.go('/t/cursos'),
-            ),
-            QuickTile(
-              icon:        Icons.assignment_outlined,
-              label:       'Actividades',
-              subtitle:    'Tareas, foros y evaluaciones',
-              accentColor: AppColors.mediumGreen,
-              onTap:       () => context.go('/t/actividades'),
-            ),
-            QuickTile(
-              icon:        Icons.grade_outlined,
-              label:       'Calificaciones',
-              subtitle:    'Registrar y revisar notas',
-              accentColor: AppColors.gold,
-              onTap:       () => context.go('/t/calificaciones'),
-            ),
-            QuickTile(
-              icon:        Icons.forum_outlined,
-              label:       'Foro',
-              subtitle:    'Discusión con estudiantes',
-              accentColor: const Color(0xFF7C3AED),
-              onTap:       () => context.go('/t/foro'),
-            ),
-            QuickTile(
-              icon:        Icons.calendar_month_outlined,
-              label:       'Calendario',
-              subtitle:    'Eventos y fechas académicas',
-              accentColor: AppColors.textMuted,
-              onTap:       () => context.go('/t/calendario'),
-            ),
-          ],
+    return DashboardPage(
+      onRefresh: () => context.read<_TDashCubit>().reload(),
+      children: [
+        WelcomeBanner(
+          userName: user?.name ?? '',
+          institutionName: inst?.name,
+          roleLabel: user == null ? '' : roleLabel(l10n, user.role),
         ),
-      ),
+        const SizedBox(height: AppSpacing.xl),
+        SectionHeader(l10n.dashboardAppSummary),
+        const SizedBox(height: AppSpacing.md),
+        if (dashState is _TDashLoading)
+          const StatGridSkeleton(count: 2)
+        else if (dashState is _TDashError)
+          DashboardErrorCard(
+            message: dashState.msg,
+            onRetry: () => context.read<_TDashCubit>().reload(),
+          )
+        else if (dashState is _TDashLoaded)
+          StatGrid(children: [
+            StatCard(
+              label: l10n.dashboardAppMyCourses,
+              value: '${dashState.data['courses'] ?? 0}',
+              icon: Icons.book_outlined,
+              color: g.info,
+              onTap: () => context.go('/t/cursos'),
+            ),
+            StatCard(
+              label: l10n.dashboardAppStudentsStat,
+              value: '${dashState.data['students'] ?? 0}',
+              icon: Icons.people_outline,
+              color: g.ring,
+              onTap: () => context.go('/t/calificaciones'),
+            ),
+          ]),
+        const SizedBox(height: AppSpacing.xl),
+        SectionHeader(l10n.dashboardQuickActions),
+        const SizedBox(height: AppSpacing.md),
+        QuickTile(
+          icon: Icons.book_outlined,
+          label: l10n.dashboardAppTCourses,
+          subtitle: l10n.dashboardAppTCoursesSub,
+          accentColor: g.info,
+          onTap: () => context.go('/t/cursos'),
+        ),
+        QuickTile(
+          icon: Icons.assignment_outlined,
+          label: l10n.dashboardAppTActivities,
+          subtitle: l10n.dashboardAppTActivitiesSub,
+          accentColor: g.primary,
+          onTap: () => context.go('/t/actividades'),
+        ),
+        QuickTile(
+          icon: Icons.grade_outlined,
+          label: l10n.dashboardAppTGrades,
+          subtitle: l10n.dashboardAppTGradesSub,
+          accentColor: g.ring,
+          onTap: () => context.go('/t/calificaciones'),
+        ),
+        QuickTile(
+          icon: Icons.forum_outlined,
+          label: l10n.dashboardAppTForum,
+          subtitle: l10n.dashboardAppTForumSub,
+          accentColor: g.primary,
+          onTap: () => context.go('/t/foro'),
+        ),
+        QuickTile(
+          icon: Icons.calendar_month_outlined,
+          label: l10n.dashboardAppTCalendar,
+          subtitle: l10n.dashboardAppTCalendarSub,
+          accentColor: g.mutedForeground,
+          onTap: () => context.go('/t/calendario'),
+        ),
+      ],
     );
   }
 }

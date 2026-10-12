@@ -971,6 +971,822 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Más secciones'**
   String get shellMoreSections;
+
+  /// No description provided for @dashboardLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cargar los datos.'**
+  String get dashboardLoadError;
+
+  /// No description provided for @dashboardGoodMorning.
+  ///
+  /// In es, this message translates to:
+  /// **'Buenos días,'**
+  String get dashboardGoodMorning;
+
+  /// No description provided for @dashboardGoodAfternoon.
+  ///
+  /// In es, this message translates to:
+  /// **'Buenas tardes,'**
+  String get dashboardGoodAfternoon;
+
+  /// No description provided for @dashboardGoodEvening.
+  ///
+  /// In es, this message translates to:
+  /// **'Buenas noches,'**
+  String get dashboardGoodEvening;
+
+  /// No description provided for @dashboardViewAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver todas'**
+  String get dashboardViewAll;
+
+  /// No description provided for @dashboardView.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver'**
+  String get dashboardView;
+
+  /// No description provided for @dashboardQuickActions.
+  ///
+  /// In es, this message translates to:
+  /// **'Acciones rápidas'**
+  String get dashboardQuickActions;
+
+  /// No description provided for @dashboardNotices.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisos'**
+  String get dashboardNotices;
+
+  /// No description provided for @dashboardNoticesEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin avisos pendientes'**
+  String get dashboardNoticesEmpty;
+
+  /// No description provided for @dashboardRectorSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen de tu institución'**
+  String get dashboardRectorSubtitle;
+
+  /// No description provided for @dashboardRectorStudents.
+  ///
+  /// In es, this message translates to:
+  /// **'Estudiantes'**
+  String get dashboardRectorStudents;
+
+  /// No description provided for @dashboardRectorStudentsHint.
+  ///
+  /// In es, this message translates to:
+  /// **'matriculados'**
+  String get dashboardRectorStudentsHint;
+
+  /// No description provided for @dashboardRectorTeachers.
+  ///
+  /// In es, this message translates to:
+  /// **'Docentes'**
+  String get dashboardRectorTeachers;
+
+  /// No description provided for @dashboardRectorTeachersHint.
+  ///
+  /// In es, this message translates to:
+  /// **'activos'**
+  String get dashboardRectorTeachersHint;
+
+  /// No description provided for @dashboardRectorSubjects.
+  ///
+  /// In es, this message translates to:
+  /// **'Materias'**
+  String get dashboardRectorSubjects;
+
+  /// No description provided for @dashboardRectorSubjectsHint.
+  ///
+  /// In es, this message translates to:
+  /// **'registradas'**
+  String get dashboardRectorSubjectsHint;
+
+  /// No description provided for @dashboardRectorGroups.
+  ///
+  /// In es, this message translates to:
+  /// **'Grupos'**
+  String get dashboardRectorGroups;
+
+  /// No description provided for @dashboardRectorGroupsHint.
+  ///
+  /// In es, this message translates to:
+  /// **'activos'**
+  String get dashboardRectorGroupsHint;
+
+  /// No description provided for @dashboardRectorActivePeriod.
+  ///
+  /// In es, this message translates to:
+  /// **'Período académico activo'**
+  String get dashboardRectorActivePeriod;
+
+  /// No description provided for @dashboardRectorInProgress.
+  ///
+  /// In es, this message translates to:
+  /// **'En curso'**
+  String get dashboardRectorInProgress;
+
+  /// No description provided for @dashboardRectorNoPeriod.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin período definido'**
+  String get dashboardRectorNoPeriod;
+
+  /// No description provided for @dashboardRectorQaEnroll.
+  ///
+  /// In es, this message translates to:
+  /// **'Matricular estudiante'**
+  String get dashboardRectorQaEnroll;
+
+  /// No description provided for @dashboardRectorQaTeacher.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar docente'**
+  String get dashboardRectorQaTeacher;
+
+  /// No description provided for @dashboardRectorQaSubjects.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestionar materias'**
+  String get dashboardRectorQaSubjects;
+
+  /// No description provided for @dashboardRectorQaGrades.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver calificaciones'**
+  String get dashboardRectorQaGrades;
+
+  /// No description provided for @dashboardRectorSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen institucional'**
+  String get dashboardRectorSummary;
+
+  /// No description provided for @dashboardRectorTotalPeriods.
+  ///
+  /// In es, this message translates to:
+  /// **'Total de períodos'**
+  String get dashboardRectorTotalPeriods;
+
+  /// No description provided for @dashboardTeacherSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus cursos y actividades'**
+  String get dashboardTeacherSubtitle;
+
+  /// No description provided for @dashboardTeacherActiveCourses.
+  ///
+  /// In es, this message translates to:
+  /// **'Cursos activos'**
+  String get dashboardTeacherActiveCourses;
+
+  /// No description provided for @dashboardTeacherThisPeriod.
+  ///
+  /// In es, this message translates to:
+  /// **'este período'**
+  String get dashboardTeacherThisPeriod;
+
+  /// No description provided for @dashboardTeacherTotalCourses.
+  ///
+  /// In es, this message translates to:
+  /// **'Total de cursos'**
+  String get dashboardTeacherTotalCourses;
+
+  /// No description provided for @dashboardTeacherAssigned.
+  ///
+  /// In es, this message translates to:
+  /// **'asignados'**
+  String get dashboardTeacherAssigned;
+
+  /// No description provided for @dashboardTeacherGroups.
+  ///
+  /// In es, this message translates to:
+  /// **'Grupos'**
+  String get dashboardTeacherGroups;
+
+  /// No description provided for @dashboardTeacherGroupsHint.
+  ///
+  /// In es, this message translates to:
+  /// **'a tu cargo'**
+  String get dashboardTeacherGroupsHint;
+
+  /// No description provided for @dashboardTeacherMyActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis cursos activos'**
+  String get dashboardTeacherMyActive;
+
+  /// No description provided for @dashboardTeacherCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, one {# curso} other {# cursos}}'**
+  String dashboardTeacherCount(num count);
+
+  /// No description provided for @dashboardTeacherNoActive.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes cursos activos este período'**
+  String get dashboardTeacherNoActive;
+
+  /// No description provided for @dashboardTeacherGroup.
+  ///
+  /// In es, this message translates to:
+  /// **'Grupo {name}'**
+  String dashboardTeacherGroup(String name);
+
+  /// No description provided for @dashboardTeacherQaCourses.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver mis cursos'**
+  String get dashboardTeacherQaCourses;
+
+  /// No description provided for @dashboardTeacherQaActivity.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear actividad'**
+  String get dashboardTeacherQaActivity;
+
+  /// No description provided for @dashboardTeacherQaGrade.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar nota'**
+  String get dashboardTeacherQaGrade;
+
+  /// No description provided for @dashboardTeacherSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen'**
+  String get dashboardTeacherSummary;
+
+  /// No description provided for @dashboardStudentSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu progreso académico'**
+  String get dashboardStudentSubtitle;
+
+  /// No description provided for @dashboardStudentAverage.
+  ///
+  /// In es, this message translates to:
+  /// **'Promedio general'**
+  String get dashboardStudentAverage;
+
+  /// No description provided for @dashboardStudentRecorded.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas registradas'**
+  String get dashboardStudentRecorded;
+
+  /// No description provided for @dashboardStudentGrade.
+  ///
+  /// In es, this message translates to:
+  /// **'Grado'**
+  String get dashboardStudentGrade;
+
+  /// No description provided for @dashboardStudentGroup.
+  ///
+  /// In es, this message translates to:
+  /// **'Grupo'**
+  String get dashboardStudentGroup;
+
+  /// No description provided for @dashboardStudentLatest.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimas calificaciones'**
+  String get dashboardStudentLatest;
+
+  /// No description provided for @dashboardStudentNoGrades.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin calificaciones aún'**
+  String get dashboardStudentNoGrades;
+
+  /// No description provided for @dashboardStudentSubjectFallback.
+  ///
+  /// In es, this message translates to:
+  /// **'Materia'**
+  String get dashboardStudentSubjectFallback;
+
+  /// No description provided for @dashboardStudentInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi información'**
+  String get dashboardStudentInfo;
+
+  /// No description provided for @dashboardStudentDocument.
+  ///
+  /// In es, this message translates to:
+  /// **'Documento'**
+  String get dashboardStudentDocument;
+
+  /// No description provided for @dashboardStudentEnrolled.
+  ///
+  /// In es, this message translates to:
+  /// **'Matriculado'**
+  String get dashboardStudentEnrolled;
+
+  /// No description provided for @dashboardStudentInstitution.
+  ///
+  /// In es, this message translates to:
+  /// **'Institución'**
+  String get dashboardStudentInstitution;
+
+  /// No description provided for @dashboardStudentCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario académico'**
+  String get dashboardStudentCalendar;
+
+  /// No description provided for @dashboardStudentCalendarHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta eventos y fechas importantes'**
+  String get dashboardStudentCalendarHint;
+
+  /// No description provided for @dashboardParentViewing.
+  ///
+  /// In es, this message translates to:
+  /// **'Viendo a {name}'**
+  String dashboardParentViewing(String name);
+
+  /// No description provided for @dashboardAdminSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Panel de administración global'**
+  String get dashboardAdminSubtitle;
+
+  /// No description provided for @dashboardAdminInstitutions.
+  ///
+  /// In es, this message translates to:
+  /// **'Instituciones activas'**
+  String get dashboardAdminInstitutions;
+
+  /// No description provided for @dashboardAdminInstitutionsHint.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} registradas · {suspended} suspendidas'**
+  String dashboardAdminInstitutionsHint(int count, String suspended);
+
+  /// No description provided for @dashboardAdminPending.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitudes pendientes'**
+  String get dashboardAdminPending;
+
+  /// No description provided for @dashboardAdminPendingHint.
+  ///
+  /// In es, this message translates to:
+  /// **'en espera de revisión'**
+  String get dashboardAdminPendingHint;
+
+  /// No description provided for @dashboardAdminApproved.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitudes aprobadas'**
+  String get dashboardAdminApproved;
+
+  /// No description provided for @dashboardAdminApprovedHint.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} rechazadas'**
+  String dashboardAdminApprovedHint(int count);
+
+  /// No description provided for @dashboardAdminUsers.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios totales'**
+  String get dashboardAdminUsers;
+
+  /// No description provided for @dashboardAdminUsersHint.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} activos'**
+  String dashboardAdminUsersHint(int count);
+
+  /// No description provided for @dashboardAdminRequestsPanel.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitudes de acceso'**
+  String get dashboardAdminRequestsPanel;
+
+  /// No description provided for @dashboardAdminRejected.
+  ///
+  /// In es, this message translates to:
+  /// **'Rechazadas'**
+  String get dashboardAdminRejected;
+
+  /// No description provided for @dashboardAdminUsersByRole.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios por rol'**
+  String get dashboardAdminUsersByRole;
+
+  /// No description provided for @dashboardAdminOthers.
+  ///
+  /// In es, this message translates to:
+  /// **'Otros'**
+  String get dashboardAdminOthers;
+
+  /// No description provided for @dashboardAdminRecentInstitutions.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimas instituciones'**
+  String get dashboardAdminRecentInstitutions;
+
+  /// No description provided for @dashboardAdminNoInstitutions.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay instituciones'**
+  String get dashboardAdminNoInstitutions;
+
+  /// No description provided for @dashboardAdminStatusActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa'**
+  String get dashboardAdminStatusActive;
+
+  /// No description provided for @dashboardAdminStatusSuspended.
+  ///
+  /// In es, this message translates to:
+  /// **'Suspendida'**
+  String get dashboardAdminStatusSuspended;
+
+  /// No description provided for @dashboardAdminRecentActivity.
+  ///
+  /// In es, this message translates to:
+  /// **'Actividad reciente'**
+  String get dashboardAdminRecentActivity;
+
+  /// No description provided for @dashboardAdminNoActivity.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin actividad reciente'**
+  String get dashboardAdminNoActivity;
+
+  /// No description provided for @dashboardAdminDelivered.
+  ///
+  /// In es, this message translates to:
+  /// **'Entregado'**
+  String get dashboardAdminDelivered;
+
+  /// No description provided for @dashboardAdminFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'Falló el envío'**
+  String get dashboardAdminFailed;
+
+  /// No description provided for @dashboardAppSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen'**
+  String get dashboardAppSummary;
+
+  /// No description provided for @dashboardAppMyPerformance.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi rendimiento'**
+  String get dashboardAppMyPerformance;
+
+  /// No description provided for @dashboardAppMyChildren.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis hijos'**
+  String get dashboardAppMyChildren;
+
+  /// No description provided for @dashboardAppSystemSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen del sistema'**
+  String get dashboardAppSystemSummary;
+
+  /// No description provided for @dashboardAppPeriods.
+  ///
+  /// In es, this message translates to:
+  /// **'Períodos académicos'**
+  String get dashboardAppPeriods;
+
+  /// No description provided for @dashboardAppAnalyticsStat.
+  ///
+  /// In es, this message translates to:
+  /// **'Analítica'**
+  String get dashboardAppAnalyticsStat;
+
+  /// No description provided for @dashboardAppAnalyticsView.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver'**
+  String get dashboardAppAnalyticsView;
+
+  /// No description provided for @dashboardAppMyCourses.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis cursos'**
+  String get dashboardAppMyCourses;
+
+  /// No description provided for @dashboardAppStudentsStat.
+  ///
+  /// In es, this message translates to:
+  /// **'Estudiantes'**
+  String get dashboardAppStudentsStat;
+
+  /// No description provided for @dashboardAppPendingActivities.
+  ///
+  /// In es, this message translates to:
+  /// **'Actividades pendientes de entrega'**
+  String get dashboardAppPendingActivities;
+
+  /// No description provided for @dashboardAppInstitutionsStat.
+  ///
+  /// In es, this message translates to:
+  /// **'Instituciones'**
+  String get dashboardAppInstitutionsStat;
+
+  /// No description provided for @dashboardAppPendingRequests.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitudes pendientes'**
+  String get dashboardAppPendingRequests;
+
+  /// No description provided for @dashboardAppRegisteredUsers.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios registrados'**
+  String get dashboardAppRegisteredUsers;
+
+  /// No description provided for @dashboardAppContactAdmin.
+  ///
+  /// In es, this message translates to:
+  /// **'Contacta al administrador para vincular la cuenta de tu hijo'**
+  String get dashboardAppContactAdmin;
+
+  /// No description provided for @dashboardAppRStaff.
+  ///
+  /// In es, this message translates to:
+  /// **'Personal docente'**
+  String get dashboardAppRStaff;
+
+  /// No description provided for @dashboardAppRStaffSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestionar docentes y administrativos'**
+  String get dashboardAppRStaffSub;
+
+  /// No description provided for @dashboardAppRAcademic.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión académica'**
+  String get dashboardAppRAcademic;
+
+  /// No description provided for @dashboardAppRAcademicSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Períodos, grados y cursos'**
+  String get dashboardAppRAcademicSub;
+
+  /// No description provided for @dashboardAppRGrades.
+  ///
+  /// In es, this message translates to:
+  /// **'Calificaciones'**
+  String get dashboardAppRGrades;
+
+  /// No description provided for @dashboardAppRGradesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisar notas y rendimiento'**
+  String get dashboardAppRGradesSub;
+
+  /// No description provided for @dashboardAppRAnalytics.
+  ///
+  /// In es, this message translates to:
+  /// **'Analítica institucional'**
+  String get dashboardAppRAnalytics;
+
+  /// No description provided for @dashboardAppRAnalyticsSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Estadísticas y reportes de desempeño'**
+  String get dashboardAppRAnalyticsSub;
+
+  /// No description provided for @dashboardAppRCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario institucional'**
+  String get dashboardAppRCalendar;
+
+  /// No description provided for @dashboardAppRCalendarSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Eventos y fechas importantes'**
+  String get dashboardAppRCalendarSub;
+
+  /// No description provided for @dashboardAppTCourses.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis cursos'**
+  String get dashboardAppTCourses;
+
+  /// No description provided for @dashboardAppTCoursesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver y gestionar tus grupos'**
+  String get dashboardAppTCoursesSub;
+
+  /// No description provided for @dashboardAppTActivities.
+  ///
+  /// In es, this message translates to:
+  /// **'Actividades'**
+  String get dashboardAppTActivities;
+
+  /// No description provided for @dashboardAppTActivitiesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Tareas, foros y evaluaciones'**
+  String get dashboardAppTActivitiesSub;
+
+  /// No description provided for @dashboardAppTGrades.
+  ///
+  /// In es, this message translates to:
+  /// **'Calificaciones'**
+  String get dashboardAppTGrades;
+
+  /// No description provided for @dashboardAppTGradesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar y revisar notas'**
+  String get dashboardAppTGradesSub;
+
+  /// No description provided for @dashboardAppTForum.
+  ///
+  /// In es, this message translates to:
+  /// **'Foro'**
+  String get dashboardAppTForum;
+
+  /// No description provided for @dashboardAppTForumSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Discusión con estudiantes'**
+  String get dashboardAppTForumSub;
+
+  /// No description provided for @dashboardAppTCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario'**
+  String get dashboardAppTCalendar;
+
+  /// No description provided for @dashboardAppTCalendarSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Eventos y fechas académicas'**
+  String get dashboardAppTCalendarSub;
+
+  /// No description provided for @dashboardAppEGrades.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis notas'**
+  String get dashboardAppEGrades;
+
+  /// No description provided for @dashboardAppEGradesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver calificaciones por materia'**
+  String get dashboardAppEGradesSub;
+
+  /// No description provided for @dashboardAppEActivities.
+  ///
+  /// In es, this message translates to:
+  /// **'Actividades'**
+  String get dashboardAppEActivities;
+
+  /// No description provided for @dashboardAppEActivitiesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Tareas y entregas pendientes'**
+  String get dashboardAppEActivitiesSub;
+
+  /// No description provided for @dashboardAppEForum.
+  ///
+  /// In es, this message translates to:
+  /// **'Foro'**
+  String get dashboardAppEForum;
+
+  /// No description provided for @dashboardAppEForumSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Discusión de cursos'**
+  String get dashboardAppEForumSub;
+
+  /// No description provided for @dashboardAppECalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario'**
+  String get dashboardAppECalendar;
+
+  /// No description provided for @dashboardAppECalendarSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Eventos y fechas académicas'**
+  String get dashboardAppECalendarSub;
+
+  /// No description provided for @dashboardAppPGrades.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver calificaciones'**
+  String get dashboardAppPGrades;
+
+  /// No description provided for @dashboardAppPGradesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas y rendimiento de tus hijos'**
+  String get dashboardAppPGradesSub;
+
+  /// No description provided for @dashboardAppPActivities.
+  ///
+  /// In es, this message translates to:
+  /// **'Actividades'**
+  String get dashboardAppPActivities;
+
+  /// No description provided for @dashboardAppPActivitiesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Tareas y evaluaciones de tus hijos'**
+  String get dashboardAppPActivitiesSub;
+
+  /// No description provided for @dashboardAppPCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario escolar'**
+  String get dashboardAppPCalendar;
+
+  /// No description provided for @dashboardAppPCalendarSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Eventos, evaluaciones y fechas'**
+  String get dashboardAppPCalendarSub;
+
+  /// No description provided for @dashboardAppPChat.
+  ///
+  /// In es, this message translates to:
+  /// **'Chat'**
+  String get dashboardAppPChat;
+
+  /// No description provided for @dashboardAppPChatSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Comunicación con docentes'**
+  String get dashboardAppPChatSub;
+
+  /// No description provided for @dashboardAppSInstitutions.
+  ///
+  /// In es, this message translates to:
+  /// **'Instituciones'**
+  String get dashboardAppSInstitutions;
+
+  /// No description provided for @dashboardAppSInstitutionsSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestionar todas las instituciones registradas'**
+  String get dashboardAppSInstitutionsSub;
+
+  /// No description provided for @dashboardAppSRequests.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitudes'**
+  String get dashboardAppSRequests;
+
+  /// No description provided for @dashboardAppSRequestsSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobar o rechazar solicitudes de nuevas instituciones'**
+  String get dashboardAppSRequestsSub;
+
+  /// No description provided for @dashboardAppSUsers.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios'**
+  String get dashboardAppSUsers;
+
+  /// No description provided for @dashboardAppSUsersSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver y crear cuentas de usuario en el sistema'**
+  String get dashboardAppSUsersSub;
+
+  /// No description provided for @dashboardAppSSettings.
+  ///
+  /// In es, this message translates to:
+  /// **'Configuración'**
+  String get dashboardAppSSettings;
+
+  /// No description provided for @dashboardAppSSettingsSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes del sistema y perfil'**
+  String get dashboardAppSSettingsSub;
 }
 
 class _AppLocalizationsDelegate

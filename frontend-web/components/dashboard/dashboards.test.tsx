@@ -322,9 +322,9 @@ describe('Dashboard del superadmin', () => {
     }
   }
   const reqRoutes = () => {
-    routes['/solicitudes/list/?status=PENDING'] = [1, 2]
-    routes['/solicitudes/list/?status=APPROVED'] = [1, 2, 3, 4, 5, 6]
-    routes['/solicitudes/list/?status=REJECTED'] = [1]
+    routes['/solicitudes/?status=PENDING'] = [1, 2]
+    routes['/solicitudes/?status=APPROVED'] = [1, 2, 3, 4, 5, 6]
+    routes['/solicitudes/?status=REJECTED'] = [1]
   }
 
   it('muestra instituciones, usuarios por rol y solicitudes', async () => {

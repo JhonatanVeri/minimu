@@ -476,4 +476,437 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get shellMoreSections => 'Autres sections';
+
+  @override
+  String get dashboardLoadError => 'Impossible de charger les données.';
+
+  @override
+  String get dashboardGoodMorning => 'Bonjour,';
+
+  @override
+  String get dashboardGoodAfternoon => 'Bon après-midi,';
+
+  @override
+  String get dashboardGoodEvening => 'Bonsoir,';
+
+  @override
+  String get dashboardViewAll => 'Tout voir';
+
+  @override
+  String get dashboardView => 'Voir';
+
+  @override
+  String get dashboardQuickActions => 'Actions rapides';
+
+  @override
+  String get dashboardNotices => 'Avis';
+
+  @override
+  String get dashboardNoticesEmpty => 'Aucun avis en attente';
+
+  @override
+  String get dashboardRectorSubtitle => 'Résumé de votre établissement';
+
+  @override
+  String get dashboardRectorStudents => 'Élèves';
+
+  @override
+  String get dashboardRectorStudentsHint => 'inscrits';
+
+  @override
+  String get dashboardRectorTeachers => 'Enseignants';
+
+  @override
+  String get dashboardRectorTeachersHint => 'actifs';
+
+  @override
+  String get dashboardRectorSubjects => 'Matières';
+
+  @override
+  String get dashboardRectorSubjectsHint => 'enregistrées';
+
+  @override
+  String get dashboardRectorGroups => 'Groupes';
+
+  @override
+  String get dashboardRectorGroupsHint => 'actifs';
+
+  @override
+  String get dashboardRectorActivePeriod => 'Période académique active';
+
+  @override
+  String get dashboardRectorInProgress => 'En cours';
+
+  @override
+  String get dashboardRectorNoPeriod => 'Aucune période définie';
+
+  @override
+  String get dashboardRectorQaEnroll => 'Inscrire un élève';
+
+  @override
+  String get dashboardRectorQaTeacher => 'Ajouter un enseignant';
+
+  @override
+  String get dashboardRectorQaSubjects => 'Gérer les matières';
+
+  @override
+  String get dashboardRectorQaGrades => 'Voir les notes';
+
+  @override
+  String get dashboardRectorSummary => 'Résumé de l\'établissement';
+
+  @override
+  String get dashboardRectorTotalPeriods => 'Total des périodes';
+
+  @override
+  String get dashboardTeacherSubtitle => 'Vos cours et activités';
+
+  @override
+  String get dashboardTeacherActiveCourses => 'Cours actifs';
+
+  @override
+  String get dashboardTeacherThisPeriod => 'cette période';
+
+  @override
+  String get dashboardTeacherTotalCourses => 'Total des cours';
+
+  @override
+  String get dashboardTeacherAssigned => 'attribués';
+
+  @override
+  String get dashboardTeacherGroups => 'Groupes';
+
+  @override
+  String get dashboardTeacherGroupsHint => 'sous votre responsabilité';
+
+  @override
+  String get dashboardTeacherMyActive => 'Mes cours actifs';
+
+  @override
+  String dashboardTeacherCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '# cours',
+      one: '# cours',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardTeacherNoActive =>
+      'Vous n\'avez aucun cours actif cette période';
+
+  @override
+  String dashboardTeacherGroup(String name) {
+    return 'Groupe $name';
+  }
+
+  @override
+  String get dashboardTeacherQaCourses => 'Voir mes cours';
+
+  @override
+  String get dashboardTeacherQaActivity => 'Créer une activité';
+
+  @override
+  String get dashboardTeacherQaGrade => 'Saisir une note';
+
+  @override
+  String get dashboardTeacherSummary => 'Résumé';
+
+  @override
+  String get dashboardStudentSubtitle => 'Votre progression scolaire';
+
+  @override
+  String get dashboardStudentAverage => 'Moyenne générale';
+
+  @override
+  String get dashboardStudentRecorded => 'Notes enregistrées';
+
+  @override
+  String get dashboardStudentGrade => 'Niveau';
+
+  @override
+  String get dashboardStudentGroup => 'Groupe';
+
+  @override
+  String get dashboardStudentLatest => 'Dernières notes';
+
+  @override
+  String get dashboardStudentNoGrades => 'Pas encore de notes';
+
+  @override
+  String get dashboardStudentSubjectFallback => 'Matière';
+
+  @override
+  String get dashboardStudentInfo => 'Mes informations';
+
+  @override
+  String get dashboardStudentDocument => 'Pièce d’identité';
+
+  @override
+  String get dashboardStudentEnrolled => 'Inscrit le';
+
+  @override
+  String get dashboardStudentInstitution => 'Établissement';
+
+  @override
+  String get dashboardStudentCalendar => 'Calendrier académique';
+
+  @override
+  String get dashboardStudentCalendarHint =>
+      'Consultez les événements et dates importantes';
+
+  @override
+  String dashboardParentViewing(String name) {
+    return 'Vous consultez $name';
+  }
+
+  @override
+  String get dashboardAdminSubtitle => 'Panneau d\'administration global';
+
+  @override
+  String get dashboardAdminInstitutions => 'Établissements actifs';
+
+  @override
+  String dashboardAdminInstitutionsHint(int count, String suspended) {
+    return '$count enregistrés · $suspended suspendus';
+  }
+
+  @override
+  String get dashboardAdminPending => 'Demandes en attente';
+
+  @override
+  String get dashboardAdminPendingHint => 'en attente de révision';
+
+  @override
+  String get dashboardAdminApproved => 'Demandes approuvées';
+
+  @override
+  String dashboardAdminApprovedHint(int count) {
+    return '$count rejetées';
+  }
+
+  @override
+  String get dashboardAdminUsers => 'Utilisateurs au total';
+
+  @override
+  String dashboardAdminUsersHint(int count) {
+    return '$count actifs';
+  }
+
+  @override
+  String get dashboardAdminRequestsPanel => 'Demandes d\'accès';
+
+  @override
+  String get dashboardAdminRejected => 'Rejetées';
+
+  @override
+  String get dashboardAdminUsersByRole => 'Utilisateurs par rôle';
+
+  @override
+  String get dashboardAdminOthers => 'Autres';
+
+  @override
+  String get dashboardAdminRecentInstitutions => 'Derniers établissements';
+
+  @override
+  String get dashboardAdminNoInstitutions => 'Pas encore d\'établissements';
+
+  @override
+  String get dashboardAdminStatusActive => 'Active';
+
+  @override
+  String get dashboardAdminStatusSuspended => 'Suspendue';
+
+  @override
+  String get dashboardAdminRecentActivity => 'Activité récente';
+
+  @override
+  String get dashboardAdminNoActivity => 'Aucune activité récente';
+
+  @override
+  String get dashboardAdminDelivered => 'Livré';
+
+  @override
+  String get dashboardAdminFailed => 'Échec de l\'envoi';
+
+  @override
+  String get dashboardAppSummary => 'Résumé';
+
+  @override
+  String get dashboardAppMyPerformance => 'Mes résultats';
+
+  @override
+  String get dashboardAppMyChildren => 'Mes enfants';
+
+  @override
+  String get dashboardAppSystemSummary => 'Résumé du système';
+
+  @override
+  String get dashboardAppPeriods => 'Périodes académiques';
+
+  @override
+  String get dashboardAppAnalyticsStat => 'Analytique';
+
+  @override
+  String get dashboardAppAnalyticsView => 'Voir';
+
+  @override
+  String get dashboardAppMyCourses => 'Mes cours';
+
+  @override
+  String get dashboardAppStudentsStat => 'Élèves';
+
+  @override
+  String get dashboardAppPendingActivities => 'Activités à rendre';
+
+  @override
+  String get dashboardAppInstitutionsStat => 'Établissements';
+
+  @override
+  String get dashboardAppPendingRequests => 'Demandes en attente';
+
+  @override
+  String get dashboardAppRegisteredUsers => 'Utilisateurs enregistrés';
+
+  @override
+  String get dashboardAppContactAdmin =>
+      'Contactez l\'administrateur pour associer le compte de votre enfant';
+
+  @override
+  String get dashboardAppRStaff => 'Personnel enseignant';
+
+  @override
+  String get dashboardAppRStaffSub => 'Gérer enseignants et administratifs';
+
+  @override
+  String get dashboardAppRAcademic => 'Gestion académique';
+
+  @override
+  String get dashboardAppRAcademicSub => 'Périodes, niveaux et cours';
+
+  @override
+  String get dashboardAppRGrades => 'Notes';
+
+  @override
+  String get dashboardAppRGradesSub => 'Consulter notes et résultats';
+
+  @override
+  String get dashboardAppRAnalytics => 'Analytique institutionnelle';
+
+  @override
+  String get dashboardAppRAnalyticsSub =>
+      'Statistiques et rapports de performance';
+
+  @override
+  String get dashboardAppRCalendar => 'Calendrier institutionnel';
+
+  @override
+  String get dashboardAppRCalendarSub => 'Événements et dates importantes';
+
+  @override
+  String get dashboardAppTCourses => 'Mes cours';
+
+  @override
+  String get dashboardAppTCoursesSub => 'Voir et gérer vos groupes';
+
+  @override
+  String get dashboardAppTActivities => 'Activités';
+
+  @override
+  String get dashboardAppTActivitiesSub => 'Devoirs, forums et évaluations';
+
+  @override
+  String get dashboardAppTGrades => 'Évaluations';
+
+  @override
+  String get dashboardAppTGradesSub => 'Saisir et consulter les notes';
+
+  @override
+  String get dashboardAppTForum => 'Forum';
+
+  @override
+  String get dashboardAppTForumSub => 'Discussion avec les élèves';
+
+  @override
+  String get dashboardAppTCalendar => 'Calendrier';
+
+  @override
+  String get dashboardAppTCalendarSub => 'Événements et dates académiques';
+
+  @override
+  String get dashboardAppEGrades => 'Mes notes';
+
+  @override
+  String get dashboardAppEGradesSub => 'Voir les notes par matière';
+
+  @override
+  String get dashboardAppEActivities => 'Activités';
+
+  @override
+  String get dashboardAppEActivitiesSub => 'Devoirs et rendus en attente';
+
+  @override
+  String get dashboardAppEForum => 'Forum';
+
+  @override
+  String get dashboardAppEForumSub => 'Discussions des cours';
+
+  @override
+  String get dashboardAppECalendar => 'Calendrier';
+
+  @override
+  String get dashboardAppECalendarSub => 'Événements et dates académiques';
+
+  @override
+  String get dashboardAppPGrades => 'Voir les notes';
+
+  @override
+  String get dashboardAppPGradesSub => 'Notes et résultats de vos enfants';
+
+  @override
+  String get dashboardAppPActivities => 'Activités';
+
+  @override
+  String get dashboardAppPActivitiesSub =>
+      'Devoirs et évaluations de vos enfants';
+
+  @override
+  String get dashboardAppPCalendar => 'Calendrier scolaire';
+
+  @override
+  String get dashboardAppPCalendarSub => 'Événements, évaluations et dates';
+
+  @override
+  String get dashboardAppPChat => 'Chat';
+
+  @override
+  String get dashboardAppPChatSub => 'Communication avec les enseignants';
+
+  @override
+  String get dashboardAppSInstitutions => 'Établissements';
+
+  @override
+  String get dashboardAppSInstitutionsSub =>
+      'Gérer tous les établissements enregistrés';
+
+  @override
+  String get dashboardAppSRequests => 'Demandes';
+
+  @override
+  String get dashboardAppSRequestsSub =>
+      'Approuver ou rejeter les demandes de nouveaux établissements';
+
+  @override
+  String get dashboardAppSUsers => 'Utilisateurs';
+
+  @override
+  String get dashboardAppSUsersSub => 'Voir et créer des comptes utilisateur';
+
+  @override
+  String get dashboardAppSSettings => 'Paramètres';
+
+  @override
+  String get dashboardAppSSettingsSub => 'Paramètres du système et du profil';
 }
