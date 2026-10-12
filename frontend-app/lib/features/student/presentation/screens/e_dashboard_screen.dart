@@ -1,20 +1,18 @@
 // =============================================================================
 // Archivo      : lib/features/student/presentation/screens/e_dashboard_screen.dart
-// Descripción  : Dashboard principal del estudiante. Muestra estadísticas de
-//                calificaciones, promedio general y actividades pendientes,
-//                además de accesos rápidos a las secciones del módulo.
-// Autor        : Jhonatan Vera
-// Creado       : 2026-05-25
-// Modificado   : 2026-05-25
-// Dependencias : flutter_bloc, go_router, app_theme, dashboard_widgets,
-//                auth_cubit, student_repository
+// Descripción  : Dashboard del estudiante: saludo, rendimiento (notas, promedio
+//                y actividades pendientes) y accesos rápidos. Esqueleto de
+//                carga, error con reintento y textos localizados.
 // =============================================================================
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/theme/glass_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/minimu_shell.dart' show roleLabel;
 import '../../../auth/domain/auth_provider.dart';
 import '../../data/student_repository.dart';
 
@@ -25,7 +23,10 @@ class _EDashLoaded extends _EDashState {
   final Map<String, dynamic> data;
   _EDashLoaded(this.data);
 }
-class _EDashError extends _EDashState {}
+class _EDashError extends _EDashState {
+  final String msg;
+  _EDashError(this.msg);
+}
 
 // ── Cubit ─────────────────────────────────────────────────────────────────────
 class _EDashCubit extends Cubit<_EDashState> {
@@ -35,8 +36,8 @@ class _EDashCubit extends Cubit<_EDashState> {
     try {
       final data = await studentRepository.getDashboardData();
       emit(_EDashLoaded(data));
-    } catch (_) {
-      emit(_EDashError());
+    } catch (e) {
+      emit(_EDashError(friendlyError(e)));
     }
   }
 
@@ -64,111 +65,89 @@ class _EDashView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
     final authState = context.watch<AuthCubit>().state;
     final user = authState is AuthAuthenticated ? authState.user : null;
     final inst = authState is AuthAuthenticated ? authState.institution : null;
     final dashState = context.watch<_EDashCubit>().state;
 
-    return Scaffold(
-      backgroundColor: AppColors.bgPage,
-      body: RefreshIndicator(
-        onRefresh: () => context.read<_EDashCubit>().reload(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          children: [
-            WelcomeBanner(
-              userName:        user?.name ?? '',
-              institutionName: inst?.name,
-              roleLabel:       'ESTUDIANTE',
-              gradientColors:  const [Color(0xFF78350F), Color(0xFFC9A84C)],
-            ),
-            const SizedBox(height: 24),
-
-            const SectionHeader('Mi rendimiento'),
-            const SizedBox(height: 12),
-
-            if (dashState is _EDashLoading)
-              const Center(
-                  child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator()))
-            else if (dashState is _EDashError)
-              const SizedBox.shrink()
-            else if (dashState is _EDashLoaded)
-              Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatCard(
-                          label: 'Calificaciones\nregistradas',
-                          value: '${dashState.data['grades_count'] ?? 0}',
-                          icon:  Icons.grade_outlined,
-                          color: AppColors.gold,
-                          onTap: () => context.go('/e/notas'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: StatCard(
-                          label: 'Promedio\ngeneral',
-                          value: (dashState.data['average'] as double? ?? 0.0)
-                              .toStringAsFixed(1),
-                          icon:  Icons.bar_chart_outlined,
-                          color: AppColors.mediumGreen,
-                          onTap: () => context.go('/e/notas'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  StatCard(
-                    label: 'Actividades pendientes de entrega',
-                    value: '${dashState.data['pending'] ?? 0}',
-                    icon:  Icons.assignment_late_outlined,
-                    color: (dashState.data['pending'] as int? ?? 0) > 0
-                        ? const Color(0xFFDC2626)
-                        : AppColors.textMuted,
-                    onTap: () => context.go('/e/actividades'),
-                  ),
-                ],
-              ),
-
-            const SizedBox(height: 24),
-            const SectionHeader('Accesos rápidos'),
-            const SizedBox(height: 12),
-
-            QuickTile(
-              icon:        Icons.grade_outlined,
-              label:       'Mis notas',
-              subtitle:    'Ver calificaciones por materia',
-              accentColor: AppColors.gold,
-              onTap:       () => context.go('/e/notas'),
-            ),
-            QuickTile(
-              icon:        Icons.assignment_outlined,
-              label:       'Actividades',
-              subtitle:    'Tareas y entregas pendientes',
-              accentColor: AppColors.mediumGreen,
-              onTap:       () => context.go('/e/actividades'),
-            ),
-            QuickTile(
-              icon:        Icons.forum_outlined,
-              label:       'Foro',
-              subtitle:    'Discusión de cursos',
-              accentColor: const Color(0xFF7C3AED),
-              onTap:       () => context.go('/e/foro'),
-            ),
-            QuickTile(
-              icon:        Icons.calendar_month_outlined,
-              label:       'Calendario',
-              subtitle:    'Eventos y fechas académicas',
-              accentColor: AppColors.textMuted,
-              onTap:       () => context.go('/e/calendario'),
-            ),
-          ],
+    return DashboardPage(
+      onRefresh: () => context.read<_EDashCubit>().reload(),
+      children: [
+        WelcomeBanner(
+          userName: user?.name ?? '',
+          institutionName: inst?.name,
+          roleLabel: user == null ? '' : roleLabel(l10n, user.role),
         ),
-      ),
+        const SizedBox(height: AppSpacing.xl),
+        SectionHeader(l10n.dashboardAppMyPerformance),
+        const SizedBox(height: AppSpacing.md),
+        if (dashState is _EDashLoading)
+          const StatGridSkeleton(count: 3)
+        else if (dashState is _EDashError)
+          DashboardErrorCard(
+            message: dashState.msg,
+            onRetry: () => context.read<_EDashCubit>().reload(),
+          )
+        else if (dashState is _EDashLoaded)
+          StatGrid(children: [
+            StatCard(
+              label: l10n.dashboardStudentRecorded,
+              value: '${dashState.data['grades_count'] ?? 0}',
+              icon: Icons.grade_outlined,
+              color: g.ring,
+              onTap: () => context.go('/e/notas'),
+            ),
+            StatCard(
+              label: l10n.dashboardStudentAverage,
+              value: (dashState.data['average'] as double? ?? 0.0).toStringAsFixed(1),
+              icon: Icons.bar_chart_outlined,
+              color: g.primary,
+              onTap: () => context.go('/e/notas'),
+            ),
+            StatCard(
+              label: l10n.dashboardAppPendingActivities,
+              value: '${dashState.data['pending'] ?? 0}',
+              icon: Icons.assignment_late_outlined,
+              color: (dashState.data['pending'] as int? ?? 0) > 0
+                  ? g.danger
+                  : g.mutedForeground,
+              onTap: () => context.go('/e/actividades'),
+            ),
+          ]),
+        const SizedBox(height: AppSpacing.xl),
+        SectionHeader(l10n.dashboardQuickActions),
+        const SizedBox(height: AppSpacing.md),
+        QuickTile(
+          icon: Icons.grade_outlined,
+          label: l10n.dashboardAppEGrades,
+          subtitle: l10n.dashboardAppEGradesSub,
+          accentColor: g.ring,
+          onTap: () => context.go('/e/notas'),
+        ),
+        QuickTile(
+          icon: Icons.assignment_outlined,
+          label: l10n.dashboardAppEActivities,
+          subtitle: l10n.dashboardAppEActivitiesSub,
+          accentColor: g.primary,
+          onTap: () => context.go('/e/actividades'),
+        ),
+        QuickTile(
+          icon: Icons.forum_outlined,
+          label: l10n.dashboardAppEForum,
+          subtitle: l10n.dashboardAppEForumSub,
+          accentColor: g.info,
+          onTap: () => context.go('/e/foro'),
+        ),
+        QuickTile(
+          icon: Icons.calendar_month_outlined,
+          label: l10n.dashboardAppECalendar,
+          subtitle: l10n.dashboardAppECalendarSub,
+          accentColor: g.mutedForeground,
+          onTap: () => context.go('/e/calendario'),
+        ),
+      ],
     );
   }
 }

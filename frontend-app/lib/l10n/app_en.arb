@@ -189,5 +189,179 @@
   "shellParentBlockedTitle": "Access not available",
   "shellParentBlockedBody": "The parents module is not enabled for this institution. Contact the principal if you think this is a mistake.",
   "shellLogoutConfirm": "Are you sure you want to sign out?",
-  "shellMoreSections": "More sections"
+  "shellMoreSections": "More sections",
+  "dashboardLoadError": "We couldn't load the data.",
+  "dashboardGoodMorning": "Good morning,",
+  "dashboardGoodAfternoon": "Good afternoon,",
+  "dashboardGoodEvening": "Good evening,",
+  "dashboardViewAll": "View all",
+  "dashboardView": "View",
+  "dashboardQuickActions": "Quick actions",
+  "dashboardNotices": "Notices",
+  "dashboardNoticesEmpty": "No pending notices",
+  "dashboardRectorSubtitle": "Your institution at a glance",
+  "dashboardRectorStudents": "Students",
+  "dashboardRectorStudentsHint": "enrolled",
+  "dashboardRectorTeachers": "Teachers",
+  "dashboardRectorTeachersHint": "active",
+  "dashboardRectorSubjects": "Subjects",
+  "dashboardRectorSubjectsHint": "registered",
+  "dashboardRectorGroups": "Groups",
+  "dashboardRectorGroupsHint": "active",
+  "dashboardRectorActivePeriod": "Active academic period",
+  "dashboardRectorInProgress": "In progress",
+  "dashboardRectorNoPeriod": "No period defined",
+  "dashboardRectorQaEnroll": "Enroll a student",
+  "dashboardRectorQaTeacher": "Add a teacher",
+  "dashboardRectorQaSubjects": "Manage subjects",
+  "dashboardRectorQaGrades": "View grades",
+  "dashboardRectorSummary": "Institution summary",
+  "dashboardRectorTotalPeriods": "Total periods",
+  "dashboardTeacherSubtitle": "Your courses and activities",
+  "dashboardTeacherActiveCourses": "Active courses",
+  "dashboardTeacherThisPeriod": "this period",
+  "dashboardTeacherTotalCourses": "Total courses",
+  "dashboardTeacherAssigned": "assigned",
+  "dashboardTeacherGroups": "Groups",
+  "dashboardTeacherGroupsHint": "in your care",
+  "dashboardTeacherMyActive": "My active courses",
+  "dashboardTeacherCount": "{count, plural, one {# course} other {# courses}}",
+  "dashboardTeacherNoActive": "You have no active courses this period",
+  "dashboardTeacherGroup": "Group {name}",
+  "@dashboardTeacherGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardTeacherQaCourses": "View my courses",
+  "dashboardTeacherQaActivity": "Create activity",
+  "dashboardTeacherQaGrade": "Record a grade",
+  "dashboardTeacherSummary": "Summary",
+  "dashboardStudentSubtitle": "Your academic progress",
+  "dashboardStudentAverage": "Overall average",
+  "dashboardStudentRecorded": "Grades recorded",
+  "dashboardStudentGrade": "Grade level",
+  "dashboardStudentGroup": "Group",
+  "dashboardStudentLatest": "Latest grades",
+  "dashboardStudentNoGrades": "No grades yet",
+  "dashboardStudentSubjectFallback": "Subject",
+  "dashboardStudentInfo": "My information",
+  "dashboardStudentDocument": "ID number",
+  "dashboardStudentEnrolled": "Enrolled",
+  "dashboardStudentInstitution": "Institution",
+  "dashboardStudentCalendar": "Academic calendar",
+  "dashboardStudentCalendarHint": "Check events and important dates",
+  "dashboardParentViewing": "Viewing {name}",
+  "@dashboardParentViewing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardAdminSubtitle": "Global administration panel",
+  "dashboardAdminInstitutions": "Active institutions",
+  "dashboardAdminInstitutionsHint": "{count} registered · {suspended} suspended",
+  "@dashboardAdminInstitutionsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "suspended": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardAdminPending": "Pending requests",
+  "dashboardAdminPendingHint": "awaiting review",
+  "dashboardAdminApproved": "Approved requests",
+  "dashboardAdminApprovedHint": "{count} rejected",
+  "@dashboardAdminApprovedHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardAdminUsers": "Total users",
+  "dashboardAdminUsersHint": "{count} active",
+  "@dashboardAdminUsersHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardAdminRequestsPanel": "Access requests",
+  "dashboardAdminRejected": "Rejected",
+  "dashboardAdminUsersByRole": "Users by role",
+  "dashboardAdminOthers": "Others",
+  "dashboardAdminRecentInstitutions": "Latest institutions",
+  "dashboardAdminNoInstitutions": "No institutions yet",
+  "dashboardAdminStatusActive": "Active",
+  "dashboardAdminStatusSuspended": "Suspended",
+  "dashboardAdminRecentActivity": "Recent activity",
+  "dashboardAdminNoActivity": "No recent activity",
+  "dashboardAdminDelivered": "Delivered",
+  "dashboardAdminFailed": "Delivery failed",
+  "dashboardAppSummary": "Summary",
+  "dashboardAppMyPerformance": "My performance",
+  "dashboardAppMyChildren": "My children",
+  "dashboardAppSystemSummary": "System summary",
+  "dashboardAppPeriods": "Academic periods",
+  "dashboardAppAnalyticsStat": "Analytics",
+  "dashboardAppAnalyticsView": "View",
+  "dashboardAppMyCourses": "My courses",
+  "dashboardAppStudentsStat": "Students",
+  "dashboardAppPendingActivities": "Activities pending submission",
+  "dashboardAppInstitutionsStat": "Institutions",
+  "dashboardAppPendingRequests": "Pending requests",
+  "dashboardAppRegisteredUsers": "Registered users",
+  "dashboardAppContactAdmin": "Contact the administrator to link your child's account",
+  "dashboardAppRStaff": "Teaching staff",
+  "dashboardAppRStaffSub": "Manage teachers and administrative staff",
+  "dashboardAppRAcademic": "Academic management",
+  "dashboardAppRAcademicSub": "Periods, grades and courses",
+  "dashboardAppRGrades": "Grades",
+  "dashboardAppRGradesSub": "Review grades and performance",
+  "dashboardAppRAnalytics": "Institutional analytics",
+  "dashboardAppRAnalyticsSub": "Statistics and performance reports",
+  "dashboardAppRCalendar": "Institutional calendar",
+  "dashboardAppRCalendarSub": "Events and important dates",
+  "dashboardAppTCourses": "My courses",
+  "dashboardAppTCoursesSub": "View and manage your groups",
+  "dashboardAppTActivities": "Activities",
+  "dashboardAppTActivitiesSub": "Assignments, forums and assessments",
+  "dashboardAppTGrades": "Grading",
+  "dashboardAppTGradesSub": "Record and review grades",
+  "dashboardAppTForum": "Forum",
+  "dashboardAppTForumSub": "Discussion with students",
+  "dashboardAppTCalendar": "Calendar",
+  "dashboardAppTCalendarSub": "Academic events and dates",
+  "dashboardAppEGrades": "My grades",
+  "dashboardAppEGradesSub": "See grades by subject",
+  "dashboardAppEActivities": "Activities",
+  "dashboardAppEActivitiesSub": "Assignments and pending submissions",
+  "dashboardAppEForum": "Forum",
+  "dashboardAppEForumSub": "Course discussions",
+  "dashboardAppECalendar": "Calendar",
+  "dashboardAppECalendarSub": "Academic events and dates",
+  "dashboardAppPGrades": "View grades",
+  "dashboardAppPGradesSub": "Your children's grades and performance",
+  "dashboardAppPActivities": "Activities",
+  "dashboardAppPActivitiesSub": "Your children's assignments and assessments",
+  "dashboardAppPCalendar": "School calendar",
+  "dashboardAppPCalendarSub": "Events, assessments and dates",
+  "dashboardAppPChat": "Chat",
+  "dashboardAppPChatSub": "Communication with teachers",
+  "dashboardAppSInstitutions": "Institutions",
+  "dashboardAppSInstitutionsSub": "Manage all registered institutions",
+  "dashboardAppSRequests": "Requests",
+  "dashboardAppSRequestsSub": "Approve or reject new institution requests",
+  "dashboardAppSUsers": "Users",
+  "dashboardAppSUsersSub": "View and create user accounts",
+  "dashboardAppSSettings": "Settings",
+  "dashboardAppSSettingsSub": "System and profile settings"
 }

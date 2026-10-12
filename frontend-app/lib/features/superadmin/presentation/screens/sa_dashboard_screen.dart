@@ -1,20 +1,18 @@
 // =============================================================================
 // Archivo      : lib/features/superadmin/presentation/screens/sa_dashboard_screen.dart
-// Descripción  : Dashboard principal del superadmin. Muestra estadísticas
-//                globales (instituciones, solicitudes pendientes, usuarios) y
-//                accesos rápidos a los módulos de gestión global.
-// Autor        : Jhonatan Vera
-// Creado       : 2026-05-25
-// Modificado   : 2026-05-25
-// Dependencias : flutter_bloc, go_router, app_theme, dashboard_widgets,
-//                auth_cubit, sa_repository
+// Descripción  : Dashboard del superadmin: métricas globales (instituciones,
+//                solicitudes pendientes, usuarios) y accesos de gestión.
+//                Esqueleto de carga, error con reintento y textos localizados.
 // =============================================================================
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/theme/glass_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/minimu_shell.dart' show roleLabel;
 import '../../../auth/domain/auth_cubit.dart';
 import '../../data/sa_repository.dart';
 
@@ -51,123 +49,98 @@ class SaDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authState = context.watch<AuthCubit>().state;
-    final user = authState is AuthAuthenticated ? authState.user : null;
-
     return BlocProvider(
       create: (_) => _StatsCubit(),
-      child: _SaDashboardView(userName: user?.name ?? 'Administrador'),
+      child: const _SaDashboardView(),
     );
   }
 }
 
 class _SaDashboardView extends StatelessWidget {
-  final String userName;
-  const _SaDashboardView({required this.userName});
+  const _SaDashboardView();
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
+    final authState = context.watch<AuthCubit>().state;
+    final user = authState is AuthAuthenticated ? authState.user : null;
     final stats = context.watch<_StatsCubit>().state;
 
-    return Scaffold(
-      backgroundColor: AppColors.bgPage,
-      body: RefreshIndicator(
-        onRefresh: () async => context.read<_StatsCubit>().reload(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          children: [
-            WelcomeBanner(
-              userName:        userName,
-              institutionName: 'Panel global del sistema',
-              roleLabel:       'SUPERADMIN',
-              gradientColors:  const [Color(0xFF312E81), Color(0xFF4338CA)],
-            ),
-            const SizedBox(height: 24),
-
-            const SectionHeader('Resumen del sistema'),
-            const SizedBox(height: 12),
-
-            Builder(builder: (context) {
-              if (stats is _StatsLoading) {
-                return const Center(
-                    child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator()));
-              }
-              if (stats is _StatsError) {
-                return DashboardErrorCard(message: stats.msg);
-              }
-              final data = (stats as _StatsLoaded).data;
-              return Row(
-                children: [
-                  Expanded(
-                    child: StatCard(
-                      label: 'Instituciones',
-                      value: '${data['institutions'] ?? 0}',
-                      icon:  Icons.business_outlined,
-                      color: AppColors.mediumGreen,
-                      onTap: () => context.go('/sa/instituciones'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatCard(
-                      label: 'Solicitudes\npendientes',
-                      value: '${data['pending_requests'] ?? 0}',
-                      icon:  Icons.inbox_outlined,
-                      color: AppColors.gold,
-                      onTap: () => context.go('/sa/solicitudes'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatCard(
-                      label: 'Usuarios\nregistrados',
-                      value: '${data['users'] ?? 0}',
-                      icon:  Icons.people_outline,
-                      color: const Color(0xFF4338CA),
-                      onTap: () => context.go('/sa/usuarios'),
-                    ),
-                  ),
-                ],
-              );
-            }),
-
-            const SizedBox(height: 24),
-            const SectionHeader('Acciones rápidas'),
-            const SizedBox(height: 12),
-
-            QuickTile(
-              icon:        Icons.business_outlined,
-              label:       'Instituciones',
-              subtitle:    'Gestionar todas las instituciones registradas',
-              accentColor: AppColors.mediumGreen,
-              onTap:       () => context.go('/sa/instituciones'),
-            ),
-            QuickTile(
-              icon:        Icons.inbox_outlined,
-              label:       'Solicitudes',
-              subtitle:    'Aprobar o rechazar solicitudes de nuevas instituciones',
-              accentColor: AppColors.gold,
-              onTap:       () => context.go('/sa/solicitudes'),
-            ),
-            QuickTile(
-              icon:        Icons.people_outline,
-              label:       'Usuarios',
-              subtitle:    'Ver y crear cuentas de usuario en el sistema',
-              accentColor: const Color(0xFF4338CA),
-              onTap:       () => context.go('/sa/usuarios'),
-            ),
-            QuickTile(
-              icon:        Icons.settings_outlined,
-              label:       'Configuración',
-              subtitle:    'Ajustes del sistema y perfil',
-              accentColor: AppColors.textMuted,
-              onTap:       () => context.go('/sa/config'),
-            ),
-          ],
+    return DashboardPage(
+      onRefresh: () => context.read<_StatsCubit>().reload(),
+      children: [
+        WelcomeBanner(
+          userName: user?.name ?? '',
+          institutionName: l10n.dashboardAdminSubtitle,
+          roleLabel: user == null ? '' : roleLabel(l10n, user.role),
         ),
-      ),
+        const SizedBox(height: AppSpacing.xl),
+        SectionHeader(l10n.dashboardAppSystemSummary),
+        const SizedBox(height: AppSpacing.md),
+        if (stats is _StatsLoading)
+          const StatGridSkeleton(count: 3)
+        else if (stats is _StatsError)
+          DashboardErrorCard(
+            message: stats.msg,
+            onRetry: () => context.read<_StatsCubit>().reload(),
+          )
+        else if (stats is _StatsLoaded)
+          StatGrid(children: [
+            StatCard(
+              label: l10n.dashboardAppInstitutionsStat,
+              value: '${stats.data['institutions'] ?? 0}',
+              icon: Icons.business_outlined,
+              color: g.primary,
+              onTap: () => context.go('/sa/instituciones'),
+            ),
+            StatCard(
+              label: l10n.dashboardAppPendingRequests,
+              value: '${stats.data['pending_requests'] ?? 0}',
+              icon: Icons.inbox_outlined,
+              color: g.ring,
+              onTap: () => context.go('/sa/solicitudes'),
+            ),
+            StatCard(
+              label: l10n.dashboardAppRegisteredUsers,
+              value: '${stats.data['users'] ?? 0}',
+              icon: Icons.people_outline,
+              color: g.info,
+              onTap: () => context.go('/sa/usuarios'),
+            ),
+          ]),
+        const SizedBox(height: AppSpacing.xl),
+        SectionHeader(l10n.dashboardQuickActions),
+        const SizedBox(height: AppSpacing.md),
+        QuickTile(
+          icon: Icons.business_outlined,
+          label: l10n.dashboardAppSInstitutions,
+          subtitle: l10n.dashboardAppSInstitutionsSub,
+          accentColor: g.primary,
+          onTap: () => context.go('/sa/instituciones'),
+        ),
+        QuickTile(
+          icon: Icons.inbox_outlined,
+          label: l10n.dashboardAppSRequests,
+          subtitle: l10n.dashboardAppSRequestsSub,
+          accentColor: g.ring,
+          onTap: () => context.go('/sa/solicitudes'),
+        ),
+        QuickTile(
+          icon: Icons.people_outline,
+          label: l10n.dashboardAppSUsers,
+          subtitle: l10n.dashboardAppSUsersSub,
+          accentColor: g.info,
+          onTap: () => context.go('/sa/usuarios'),
+        ),
+        QuickTile(
+          icon: Icons.settings_outlined,
+          label: l10n.dashboardAppSSettings,
+          subtitle: l10n.dashboardAppSSettingsSub,
+          accentColor: g.mutedForeground,
+          onTap: () => context.go('/sa/config'),
+        ),
+      ],
     );
   }
 }

@@ -189,5 +189,179 @@
   "shellParentBlockedTitle": "Accès non disponible",
   "shellParentBlockedBody": "Le module parents n'est pas activé pour cet établissement. Contactez le directeur si vous pensez qu'il s'agit d'une erreur.",
   "shellLogoutConfirm": "Voulez-vous vraiment vous déconnecter ?",
-  "shellMoreSections": "Autres sections"
+  "shellMoreSections": "Autres sections",
+  "dashboardLoadError": "Impossible de charger les données.",
+  "dashboardGoodMorning": "Bonjour,",
+  "dashboardGoodAfternoon": "Bon après-midi,",
+  "dashboardGoodEvening": "Bonsoir,",
+  "dashboardViewAll": "Tout voir",
+  "dashboardView": "Voir",
+  "dashboardQuickActions": "Actions rapides",
+  "dashboardNotices": "Avis",
+  "dashboardNoticesEmpty": "Aucun avis en attente",
+  "dashboardRectorSubtitle": "Résumé de votre établissement",
+  "dashboardRectorStudents": "Élèves",
+  "dashboardRectorStudentsHint": "inscrits",
+  "dashboardRectorTeachers": "Enseignants",
+  "dashboardRectorTeachersHint": "actifs",
+  "dashboardRectorSubjects": "Matières",
+  "dashboardRectorSubjectsHint": "enregistrées",
+  "dashboardRectorGroups": "Groupes",
+  "dashboardRectorGroupsHint": "actifs",
+  "dashboardRectorActivePeriod": "Période académique active",
+  "dashboardRectorInProgress": "En cours",
+  "dashboardRectorNoPeriod": "Aucune période définie",
+  "dashboardRectorQaEnroll": "Inscrire un élève",
+  "dashboardRectorQaTeacher": "Ajouter un enseignant",
+  "dashboardRectorQaSubjects": "Gérer les matières",
+  "dashboardRectorQaGrades": "Voir les notes",
+  "dashboardRectorSummary": "Résumé de l'établissement",
+  "dashboardRectorTotalPeriods": "Total des périodes",
+  "dashboardTeacherSubtitle": "Vos cours et activités",
+  "dashboardTeacherActiveCourses": "Cours actifs",
+  "dashboardTeacherThisPeriod": "cette période",
+  "dashboardTeacherTotalCourses": "Total des cours",
+  "dashboardTeacherAssigned": "attribués",
+  "dashboardTeacherGroups": "Groupes",
+  "dashboardTeacherGroupsHint": "sous votre responsabilité",
+  "dashboardTeacherMyActive": "Mes cours actifs",
+  "dashboardTeacherCount": "{count, plural, one {# cours} other {# cours}}",
+  "dashboardTeacherNoActive": "Vous n'avez aucun cours actif cette période",
+  "dashboardTeacherGroup": "Groupe {name}",
+  "@dashboardTeacherGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardTeacherQaCourses": "Voir mes cours",
+  "dashboardTeacherQaActivity": "Créer une activité",
+  "dashboardTeacherQaGrade": "Saisir une note",
+  "dashboardTeacherSummary": "Résumé",
+  "dashboardStudentSubtitle": "Votre progression scolaire",
+  "dashboardStudentAverage": "Moyenne générale",
+  "dashboardStudentRecorded": "Notes enregistrées",
+  "dashboardStudentGrade": "Niveau",
+  "dashboardStudentGroup": "Groupe",
+  "dashboardStudentLatest": "Dernières notes",
+  "dashboardStudentNoGrades": "Pas encore de notes",
+  "dashboardStudentSubjectFallback": "Matière",
+  "dashboardStudentInfo": "Mes informations",
+  "dashboardStudentDocument": "Pièce d’identité",
+  "dashboardStudentEnrolled": "Inscrit le",
+  "dashboardStudentInstitution": "Établissement",
+  "dashboardStudentCalendar": "Calendrier académique",
+  "dashboardStudentCalendarHint": "Consultez les événements et dates importantes",
+  "dashboardParentViewing": "Vous consultez {name}",
+  "@dashboardParentViewing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardAdminSubtitle": "Panneau d'administration global",
+  "dashboardAdminInstitutions": "Établissements actifs",
+  "dashboardAdminInstitutionsHint": "{count} enregistrés · {suspended} suspendus",
+  "@dashboardAdminInstitutionsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "suspended": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardAdminPending": "Demandes en attente",
+  "dashboardAdminPendingHint": "en attente de révision",
+  "dashboardAdminApproved": "Demandes approuvées",
+  "dashboardAdminApprovedHint": "{count} rejetées",
+  "@dashboardAdminApprovedHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardAdminUsers": "Utilisateurs au total",
+  "dashboardAdminUsersHint": "{count} actifs",
+  "@dashboardAdminUsersHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardAdminRequestsPanel": "Demandes d'accès",
+  "dashboardAdminRejected": "Rejetées",
+  "dashboardAdminUsersByRole": "Utilisateurs par rôle",
+  "dashboardAdminOthers": "Autres",
+  "dashboardAdminRecentInstitutions": "Derniers établissements",
+  "dashboardAdminNoInstitutions": "Pas encore d'établissements",
+  "dashboardAdminStatusActive": "Active",
+  "dashboardAdminStatusSuspended": "Suspendue",
+  "dashboardAdminRecentActivity": "Activité récente",
+  "dashboardAdminNoActivity": "Aucune activité récente",
+  "dashboardAdminDelivered": "Livré",
+  "dashboardAdminFailed": "Échec de l'envoi",
+  "dashboardAppSummary": "Résumé",
+  "dashboardAppMyPerformance": "Mes résultats",
+  "dashboardAppMyChildren": "Mes enfants",
+  "dashboardAppSystemSummary": "Résumé du système",
+  "dashboardAppPeriods": "Périodes académiques",
+  "dashboardAppAnalyticsStat": "Analytique",
+  "dashboardAppAnalyticsView": "Voir",
+  "dashboardAppMyCourses": "Mes cours",
+  "dashboardAppStudentsStat": "Élèves",
+  "dashboardAppPendingActivities": "Activités à rendre",
+  "dashboardAppInstitutionsStat": "Établissements",
+  "dashboardAppPendingRequests": "Demandes en attente",
+  "dashboardAppRegisteredUsers": "Utilisateurs enregistrés",
+  "dashboardAppContactAdmin": "Contactez l'administrateur pour associer le compte de votre enfant",
+  "dashboardAppRStaff": "Personnel enseignant",
+  "dashboardAppRStaffSub": "Gérer enseignants et administratifs",
+  "dashboardAppRAcademic": "Gestion académique",
+  "dashboardAppRAcademicSub": "Périodes, niveaux et cours",
+  "dashboardAppRGrades": "Notes",
+  "dashboardAppRGradesSub": "Consulter notes et résultats",
+  "dashboardAppRAnalytics": "Analytique institutionnelle",
+  "dashboardAppRAnalyticsSub": "Statistiques et rapports de performance",
+  "dashboardAppRCalendar": "Calendrier institutionnel",
+  "dashboardAppRCalendarSub": "Événements et dates importantes",
+  "dashboardAppTCourses": "Mes cours",
+  "dashboardAppTCoursesSub": "Voir et gérer vos groupes",
+  "dashboardAppTActivities": "Activités",
+  "dashboardAppTActivitiesSub": "Devoirs, forums et évaluations",
+  "dashboardAppTGrades": "Évaluations",
+  "dashboardAppTGradesSub": "Saisir et consulter les notes",
+  "dashboardAppTForum": "Forum",
+  "dashboardAppTForumSub": "Discussion avec les élèves",
+  "dashboardAppTCalendar": "Calendrier",
+  "dashboardAppTCalendarSub": "Événements et dates académiques",
+  "dashboardAppEGrades": "Mes notes",
+  "dashboardAppEGradesSub": "Voir les notes par matière",
+  "dashboardAppEActivities": "Activités",
+  "dashboardAppEActivitiesSub": "Devoirs et rendus en attente",
+  "dashboardAppEForum": "Forum",
+  "dashboardAppEForumSub": "Discussions des cours",
+  "dashboardAppECalendar": "Calendrier",
+  "dashboardAppECalendarSub": "Événements et dates académiques",
+  "dashboardAppPGrades": "Voir les notes",
+  "dashboardAppPGradesSub": "Notes et résultats de vos enfants",
+  "dashboardAppPActivities": "Activités",
+  "dashboardAppPActivitiesSub": "Devoirs et évaluations de vos enfants",
+  "dashboardAppPCalendar": "Calendrier scolaire",
+  "dashboardAppPCalendarSub": "Événements, évaluations et dates",
+  "dashboardAppPChat": "Chat",
+  "dashboardAppPChatSub": "Communication avec les enseignants",
+  "dashboardAppSInstitutions": "Établissements",
+  "dashboardAppSInstitutionsSub": "Gérer tous les établissements enregistrés",
+  "dashboardAppSRequests": "Demandes",
+  "dashboardAppSRequestsSub": "Approuver ou rejeter les demandes de nouveaux établissements",
+  "dashboardAppSUsers": "Utilisateurs",
+  "dashboardAppSUsersSub": "Voir et créer des comptes utilisateur",
+  "dashboardAppSSettings": "Paramètres",
+  "dashboardAppSSettingsSub": "Paramètres du système et du profil"
 }
