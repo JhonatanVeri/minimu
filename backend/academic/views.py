@@ -33,23 +33,27 @@ class _DetailMixin:
     perm_write = IsDirector
 
     def get_permissions(self):
+        """Define los permisos según el método HTTP."""
         if self.request.method == 'GET':
             return [self.perm_get()]
         return [self.perm_write()]
 
     def _get_obj(self, pk):
+        """Devuelve el objeto del modelo o None si no existe."""
         try:
             return self.model.objects.get(pk=pk)
         except self.model.DoesNotExist:
             return None
 
     def get(self, request, pk):
+        """Devuelve el detalle del objeto."""
         obj = self._get_obj(pk)
         if obj is None:
             return Response({'error': 'No encontrado'}, status=status.HTTP_404_NOT_FOUND)
         return Response(self.serializer(obj).data)
 
     def patch(self, request, pk):
+        """Actualiza parcialmente el objeto."""
         obj = self._get_obj(pk)
         if obj is None:
             return Response({'error': 'No encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -60,6 +64,7 @@ class _DetailMixin:
         return Response(s.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request, pk):
+        """Elimina el objeto; responde 409 si tiene datos asociados."""
         obj = self._get_obj(pk)
         if obj is None:
             return Response({'error': 'No encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -74,7 +79,10 @@ class _DetailMixin:
 
 
 class AcademicPeriodListView(APIView):
+    """Períodos académicos."""
+
     def get_permissions(self):
+        """Crear exige rol DIRECTOR o superior."""
         if self.request.method == 'POST':
             return [IsDirector()]
         return [IsStaff()]
@@ -88,6 +96,7 @@ class AcademicPeriodListView(APIView):
         tags=['academic'],
     )
     def get(self, request):
+        """Lista los períodos académicos."""
         institution_id = request.query_params.get('institution_id')
         qs = AcademicPeriod.objects.all()
         if institution_id:
@@ -101,6 +110,7 @@ class AcademicPeriodListView(APIView):
         tags=['academic'],
     )
     def post(self, request):
+        """Crea un período académico."""
         serializer = AcademicPeriodSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -109,7 +119,10 @@ class AcademicPeriodListView(APIView):
 
 
 class GradeListView(APIView):
+    """Grados."""
+
     def get_permissions(self):
+        """Crear exige rol DIRECTOR o superior."""
         if self.request.method == 'POST':
             return [IsDirector()]
         return [IsStaff()]
@@ -123,6 +136,7 @@ class GradeListView(APIView):
         tags=['academic'],
     )
     def get(self, request):
+        """Lista los grados."""
         institution_id = request.query_params.get('institution_id')
         qs = Grade.objects.all()
         if institution_id:
@@ -136,6 +150,7 @@ class GradeListView(APIView):
         tags=['academic'],
     )
     def post(self, request):
+        """Crea un grado."""
         serializer = GradeSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -144,7 +159,10 @@ class GradeListView(APIView):
 
 
 class GroupListView(APIView):
+    """Grupos."""
+
     def get_permissions(self):
+        """Crear exige rol DIRECTOR o superior."""
         if self.request.method == 'POST':
             return [IsDirector()]
         return [IsStaff()]
@@ -159,6 +177,7 @@ class GroupListView(APIView):
         tags=['academic'],
     )
     def get(self, request):
+        """Lista los grupos, filtrando por institución o grado."""
         institution_id = request.query_params.get('institution_id')
         grade_id       = request.query_params.get('grade_id')
         qs = Group.objects.select_related('grade').all()
@@ -175,6 +194,7 @@ class GroupListView(APIView):
         tags=['academic'],
     )
     def post(self, request):
+        """Crea un grupo."""
         serializer = GroupSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -183,7 +203,10 @@ class GroupListView(APIView):
 
 
 class SubjectListView(APIView):
+    """Materias."""
+
     def get_permissions(self):
+        """Crear exige rol DIRECTOR o superior."""
         if self.request.method == 'POST':
             return [IsDirector()]
         return [IsStaff()]
@@ -198,6 +221,7 @@ class SubjectListView(APIView):
         tags=['academic'],
     )
     def get(self, request):
+        """Lista las materias, filtrando por institución o grado."""
         institution_id = request.query_params.get('institution_id')
         grade_id       = request.query_params.get('grade_id')
         qs = Subject.objects.select_related('grade').all()
@@ -214,6 +238,7 @@ class SubjectListView(APIView):
         tags=['academic'],
     )
     def post(self, request):
+        """Crea una materia."""
         serializer = SubjectSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -222,7 +247,10 @@ class SubjectListView(APIView):
 
 
 class CourseListView(APIView):
+    """Cursos (materia, grupo, docente y período)."""
+
     def get_permissions(self):
+        """Crear exige rol DIRECTOR o superior."""
         if self.request.method == 'POST':
             return [IsDirector()]
         return [IsStaffOrStudent()]
@@ -240,6 +268,10 @@ class CourseListView(APIView):
         tags=['academic'],
     )
     def get(self, request):
+        """
+        Lista cursos. Un estudiante solo ve los de su grupo; los demás pueden filtrar por
+        institución, grupo, docente o período.
+        """
         qs = Course.objects.select_related(
             'subject', 'group', 'teacher', 'academic_period'
         ).all()
@@ -274,6 +306,7 @@ class CourseListView(APIView):
         tags=['academic'],
     )
     def post(self, request):
+        """Crea un curso a partir de los nombres de materia y grupo, creando estos si aún no existen."""
         data           = request.data
         institution_id = data.get('institution')
         grade_id       = data.get('grade')
@@ -328,15 +361,21 @@ class CourseListView(APIView):
 # ── Detail views ──────────────────────────────────────────────────────────────
 
 class AcademicPeriodDetailView(_DetailMixin, APIView):
+    """Detalle, edición y borrado de un período académico."""
+
     model      = AcademicPeriod
     serializer = AcademicPeriodSerializer
 
 
 class GradeDetailView(_DetailMixin, APIView):
+    """Detalle, edición y borrado de un grado."""
+
     model      = Grade
     serializer = GradeSerializer
 
 
 class GroupDetailView(_DetailMixin, APIView):
+    """Detalle, edición y borrado de un grupo."""
+
     model      = Group
     serializer = GroupSerializer

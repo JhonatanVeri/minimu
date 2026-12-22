@@ -30,6 +30,8 @@ from config.permissions import IsStaffOrStudent, IsTeacher
 # ── Conversaciones ────────────────────────────────────────────────────────────
 
 class ConversationListView(APIView):
+    """Conversaciones uno a uno."""
+
     permission_classes = [IsStaffOrStudent]
 
     @extend_schema(
@@ -38,6 +40,7 @@ class ConversationListView(APIView):
         tags=['chat'],
     )
     def get(self, request):
+        """Lista las conversaciones del usuario autenticado, de la más reciente a la más antigua."""
         qs = Conversation.objects.filter(
             Q(user_a=request.user) | Q(user_b=request.user)
         ).select_related('user_a', 'user_b').order_by('-last_message_at')
@@ -51,6 +54,7 @@ class ConversationListView(APIView):
         tags=['chat'],
     )
     def post(self, request):
+        """Crea una conversación o devuelve la existente; ordena los dos participantes para no duplicarla."""
         user_a_id      = request.data.get('user_a')
         user_b_id      = request.data.get('user_b')
         institution_id = request.data.get('institution')
@@ -75,6 +79,8 @@ class ConversationListView(APIView):
 # ── Mensajes directos ─────────────────────────────────────────────────────────
 
 class DirectMessageListView(APIView):
+    """Mensajes de una conversación."""
+
     permission_classes = [IsStaffOrStudent]
 
     @extend_schema(
@@ -84,6 +90,10 @@ class DirectMessageListView(APIView):
         tags=['chat'],
     )
     def get(self, request, conversation_id):
+        """
+        Lista los mensajes no eliminados de la conversación, en orden de envío. No comprueba que el
+        usuario sea participante.
+        """
         qs = DirectMessage.objects.filter(
             conversation_id=conversation_id, is_deleted=False
         ).select_related('sender').order_by('sent_at')
@@ -96,6 +106,7 @@ class DirectMessageListView(APIView):
         tags=['chat'],
     )
     def post(self, request, conversation_id):
+        """Envía un mensaje como el usuario autenticado y actualiza la fecha de la conversación."""
         data = {**request.data, 'conversation': str(conversation_id), 'sender': str(request.user.id)}
         serializer = DirectMessageSerializer(data=data)
         if serializer.is_valid():
@@ -109,9 +120,12 @@ class DirectMessageListView(APIView):
 
 
 class DirectMessageDetailView(APIView):
+    """Edición y borrado de un mensaje directo."""
+
     permission_classes = [IsStaffOrStudent]
 
     def _get(self, pk):
+        """Devuelve el mensaje no eliminado o None."""
         try:
             return DirectMessage.objects.get(pk=pk, is_deleted=False)
         except DirectMessage.DoesNotExist:
@@ -124,6 +138,7 @@ class DirectMessageDetailView(APIView):
         tags=['chat'],
     )
     def patch(self, request, pk):
+        """Edita el mensaje; solo su autor puede hacerlo."""
         msg = self._get(pk)
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -152,6 +167,7 @@ class DirectMessageDetailView(APIView):
         tags=['chat'],
     )
     def delete(self, request, pk):
+        """Borrado lógico por el autor o el personal, dejando copia en el historial."""
         msg = self._get(pk)
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -180,6 +196,7 @@ class DirectMessageReadView(APIView):
         tags=['chat'],
     )
     def post(self, request, pk):
+        """Marca el mensaje como leído por el usuario autenticado."""
         try:
             msg = DirectMessage.objects.get(pk=pk, is_deleted=False)
         except DirectMessage.DoesNotExist:
@@ -191,7 +208,10 @@ class DirectMessageReadView(APIView):
 # ── Canales ───────────────────────────────────────────────────────────────────
 
 class ChannelListView(APIView):
+    """Canales de curso."""
+
     def get_permissions(self):
+        """Crear un canal exige rol de docente o superior."""
         if self.request.method == 'POST':
             return [IsTeacher()]
         return [IsStaffOrStudent()]
@@ -205,6 +225,7 @@ class ChannelListView(APIView):
         tags=['chat'],
     )
     def get(self, request):
+        """Lista los canales de los que el usuario es miembro."""
         institution_id = request.query_params.get('institution_id')
         qs = Channel.objects.filter(members__user=request.user)
         if institution_id:
@@ -218,6 +239,7 @@ class ChannelListView(APIView):
         tags=['chat'],
     )
     def post(self, request):
+        """Crea un canal a nombre del usuario autenticado."""
         serializer = ChannelSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save(created_by=request.user)
@@ -228,6 +250,8 @@ class ChannelListView(APIView):
 # ── Mensajes de canal ─────────────────────────────────────────────────────────
 
 class ChannelMessageListView(APIView):
+    """Mensajes de un canal."""
+
     permission_classes = [IsStaffOrStudent]
 
     @extend_schema(
@@ -237,6 +261,7 @@ class ChannelMessageListView(APIView):
         tags=['chat'],
     )
     def get(self, request, channel_id):
+        """Lista los mensajes no eliminados del canal."""
         qs = ChannelMessage.objects.filter(
             channel_id=channel_id, is_deleted=False
         ).select_related('sender').order_by('sent_at')
@@ -249,6 +274,7 @@ class ChannelMessageListView(APIView):
         tags=['chat'],
     )
     def post(self, request, channel_id):
+        """Publica un mensaje en el canal como el usuario autenticado."""
         data = {**request.data, 'channel': str(channel_id), 'sender': str(request.user.id)}
         serializer = ChannelMessageSerializer(data=data)
         if serializer.is_valid():
@@ -258,9 +284,12 @@ class ChannelMessageListView(APIView):
 
 
 class ChannelMessageDetailView(APIView):
+    """Edición y borrado de un mensaje de canal."""
+
     permission_classes = [IsStaffOrStudent]
 
     def _get(self, pk):
+        """Devuelve el mensaje no eliminado o None."""
         try:
             return ChannelMessage.objects.get(pk=pk, is_deleted=False)
         except ChannelMessage.DoesNotExist:
@@ -273,6 +302,7 @@ class ChannelMessageDetailView(APIView):
         tags=['chat'],
     )
     def patch(self, request, pk):
+        """Edita el mensaje; solo su autor puede hacerlo."""
         msg = self._get(pk)
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -301,6 +331,7 @@ class ChannelMessageDetailView(APIView):
         tags=['chat'],
     )
     def delete(self, request, pk):
+        """Borrado lógico por el autor o el personal, dejando copia en el historial."""
         msg = self._get(pk)
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -329,6 +360,7 @@ class ChannelMessageReadView(APIView):
         tags=['chat'],
     )
     def post(self, request, pk):
+        """Marca el mensaje de canal como leído."""
         try:
             msg = ChannelMessage.objects.get(pk=pk, is_deleted=False)
         except ChannelMessage.DoesNotExist:

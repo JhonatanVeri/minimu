@@ -20,7 +20,10 @@ from config.permissions import IsStaff, IsStaffOrStudent
 
 
 class CalendarEventListView(APIView):
+    """Eventos del calendario institucional."""
+
     def get_permissions(self):
+        """Crear exige ser personal de la institución."""
         if self.request.method == 'POST':
             return [IsStaff()]
         return [IsStaffOrStudent()]
@@ -36,6 +39,7 @@ class CalendarEventListView(APIView):
         tags=['calendar'],
     )
     def get(self, request):
+        """Lista eventos, con filtros por institución y rango de fechas."""
         institution_id = request.query_params.get('institution_id')
         from_date      = request.query_params.get('from_date')
         to_date        = request.query_params.get('to_date')
@@ -57,6 +61,7 @@ class CalendarEventListView(APIView):
         tags=['calendar'],
     )
     def post(self, request):
+        """Crea un evento a nombre del usuario autenticado."""
         serializer = CalendarEventSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save(created_by=request.user)
@@ -65,12 +70,16 @@ class CalendarEventListView(APIView):
 
 
 class CalendarEventDetailView(APIView):
+    """Consulta, edición y borrado de un evento."""
+
     def get_permissions(self):
+        """Editar y borrar exigen ser personal."""
         if self.request.method in ('PATCH', 'DELETE'):
             return [IsStaff()]
         return [IsStaffOrStudent()]
 
     def _get_event(self, pk):
+        """Devuelve el evento o None si no existe."""
         try:
             return CalendarEvent.objects.get(pk=pk)
         except CalendarEvent.DoesNotExist:
@@ -82,6 +91,7 @@ class CalendarEventDetailView(APIView):
         tags=['calendar'],
     )
     def get(self, request, pk):
+        """Devuelve el detalle del evento."""
         event = self._get_event(pk)
         if not event:
             return Response({'error': 'Evento no encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -94,6 +104,7 @@ class CalendarEventDetailView(APIView):
         tags=['calendar'],
     )
     def patch(self, request, pk):
+        """Actualiza parcialmente el evento."""
         event = self._get_event(pk)
         if not event:
             return Response({'error': 'Evento no encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -109,6 +120,7 @@ class CalendarEventDetailView(APIView):
         tags=['calendar'],
     )
     def delete(self, request, pk):
+        """Elimina el evento."""
         event = self._get_event(pk)
         if not event:
             return Response({'error': 'Evento no encontrado'}, status=status.HTTP_404_NOT_FOUND)

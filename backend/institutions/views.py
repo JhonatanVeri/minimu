@@ -27,7 +27,10 @@ logger = logging.getLogger(__name__)
 
 
 class InstitutionListView(APIView):
+    """Listado y creación de instituciones."""
+
     def get_permissions(self):
+        """Crear exige SUPERADMIN; el resto depende del método."""
         if self.request.method == 'POST':
             return [IsSuperAdmin()]
         return [IsStaff()]
@@ -39,6 +42,10 @@ class InstitutionListView(APIView):
         tags=['institutions'],
     )
     def get(self, request):
+        """
+        Lista las instituciones visibles: todas para SUPERADMIN, y para los demás las de sus
+        membresías activas.
+        """
         user = request.user
         if user.role == 'SUPERADMIN':
             institutions = Institution.objects.all()
@@ -56,6 +63,7 @@ class InstitutionListView(APIView):
         tags=['institutions'],
     )
     def post(self, request):
+        """Crea una institución."""
         serializer = InstitutionSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -64,12 +72,16 @@ class InstitutionListView(APIView):
 
 
 class InstitutionDetailView(APIView):
+    """Consulta y edición de una institución."""
+
     def get_permissions(self):
+        """Editar exige rol ADMIN o superior."""
         if self.request.method == 'PATCH':
             return [IsAdmin()]
         return [IsStaff()]
 
     def _get_institution(self, pk):
+        """Devuelve la institución o None si no existe."""
         try:
             return Institution.objects.get(pk=pk)
         except Institution.DoesNotExist:
@@ -81,6 +93,7 @@ class InstitutionDetailView(APIView):
         tags=['institutions'],
     )
     def get(self, request, pk):
+        """Devuelve el detalle de la institución."""
         institution = self._get_institution(pk)
         if not institution:
             return Response({'error': 'No encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -93,6 +106,7 @@ class InstitutionDetailView(APIView):
         tags=['institutions'],
     )
     def patch(self, request, pk):
+        """Actualiza parcialmente la institución."""
         institution = self._get_institution(pk)
         if not institution:
             return Response({'error': 'No encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -104,12 +118,16 @@ class InstitutionDetailView(APIView):
 
 
 class AcademicConfigView(APIView):
+    """Configuración académica de una institución."""
+
     def get_permissions(self):
+        """La lectura está abierta al personal; los cambios exigen más privilegios."""
         if self.request.method == 'GET':
             return [IsStaff()]
         return [IsRector()]
 
     def _get_or_none(self, institution_id):
+        """Devuelve la configuración académica de la institución o None."""
         try:
             return AcademicConfig.objects.get(institution_id=institution_id)
         except AcademicConfig.DoesNotExist:
@@ -121,6 +139,7 @@ class AcademicConfigView(APIView):
         tags=['institutions'],
     )
     def get(self, request, pk):
+        """Devuelve la configuración académica."""
         config = self._get_or_none(pk)
         if not config:
             return Response({'error': 'Configuración no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -133,6 +152,7 @@ class AcademicConfigView(APIView):
         tags=['institutions'],
     )
     def post(self, request, pk):
+        """Crea la configuración académica."""
         data = {**request.data, 'institution': str(pk)}
         serializer = AcademicConfigSerializer(data=data)
         if serializer.is_valid():
@@ -147,6 +167,7 @@ class AcademicConfigView(APIView):
         tags=['institutions'],
     )
     def patch(self, request, pk):
+        """Actualiza parcialmente la configuración académica."""
         config = self._get_or_none(pk)
         if not config:
             return Response({'error': 'Configuración no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -158,7 +179,10 @@ class AcademicConfigView(APIView):
 
 
 class StaffMembershipListView(APIView):
+    """Personal de una institución."""
+
     def get_permissions(self):
+        """Agregar personal exige rol RECTOR o superior."""
         if self.request.method == 'POST':
             return [IsRector()]
         return [IsAdmin()]
@@ -172,6 +196,7 @@ class StaffMembershipListView(APIView):
         tags=['institutions'],
     )
     def get(self, request):
+        """Lista las membresías de personal, con filtro opcional por institución."""
         institution_id = request.query_params.get('institution_id')
         qs = StaffMembership.objects.select_related('user').all()
         if institution_id:
@@ -186,6 +211,10 @@ class StaffMembershipListView(APIView):
         tags=['institutions'],
     )
     def post(self, request):
+        """
+        Vincula a la institución un usuario existente o crea uno nuevo como ADMIN, DIRECTOR o
+        TEACHER, y le envía sus credenciales por correo.
+        """
         import bcrypt as bcrypt_lib
         from accounts.models import User
 
@@ -269,9 +298,15 @@ class StaffMembershipListView(APIView):
 
 
 class TeacherCreateView(APIView):
+    """Alta rápida de docentes por el rector."""
+
     permission_classes = [IsRector]
 
     def post(self, request):
+        """
+        Crea el usuario docente y su membresía con una contraseña temporal derivada del correo, la
+        envía por correo y la devuelve en la respuesta.
+        """
         import bcrypt as bcrypt_lib
         from django.core.mail import send_mail
         from django.conf import settings

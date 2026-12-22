@@ -20,7 +20,10 @@ from config.permissions import IsTeacher, IsStaffOrParent, IsStaffOrStudent
 
 
 class GradeRecordListView(APIView):
+    """Listado y registro de notas."""
+
     def get_permissions(self):
+        """Registrar exige rol de docente o superior."""
         if self.request.method == 'POST':
             return [IsTeacher()]
         # Students can read their own grades; staff/parents see all
@@ -38,6 +41,10 @@ class GradeRecordListView(APIView):
         tags=['grades'],
     )
     def get(self, request):
+        """
+        Lista notas. Un estudiante solo ve las suyas; el personal filtra por institución o
+        estudiante. Curso y período son filtros opcionales.
+        """
         institution_id = request.query_params.get('institution_id')
         student_id     = request.query_params.get('student_id')
         course_id      = request.query_params.get('course_id')
@@ -72,6 +79,7 @@ class GradeRecordListView(APIView):
         tags=['grades'],
     )
     def post(self, request):
+        """Registra una nota a nombre del usuario autenticado."""
         serializer = GradeRecordSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save(created_by=request.user)
@@ -80,7 +88,10 @@ class GradeRecordListView(APIView):
 
 
 class GradeRecordDetailView(APIView):
+    """Consulta, edición y borrado de una nota."""
+
     def get_permissions(self):
+        """Editar y borrar exigen rol de docente o superior."""
         if self.request.method in ('PATCH', 'DELETE'):
             return [IsTeacher()]
         return [IsStaffOrParent()]
@@ -91,6 +102,7 @@ class GradeRecordDetailView(APIView):
         tags=['grades'],
     )
     def get(self, request, pk):
+        """Devuelve el detalle de la nota."""
         try:
             record = GradeRecord.objects.select_related(
                 'student__user', 'course__subject', 'academic_period', 'created_by'
@@ -106,6 +118,7 @@ class GradeRecordDetailView(APIView):
         tags=['grades'],
     )
     def patch(self, request, pk):
+        """Actualiza parcialmente la nota."""
         try:
             record = GradeRecord.objects.get(pk=pk)
         except GradeRecord.DoesNotExist:
@@ -122,6 +135,7 @@ class GradeRecordDetailView(APIView):
         tags=['grades'],
     )
     def delete(self, request, pk):
+        """Elimina la nota."""
         try:
             record = GradeRecord.objects.get(pk=pk)
         except GradeRecord.DoesNotExist:

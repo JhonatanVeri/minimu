@@ -20,7 +20,10 @@ from config.permissions import IsStaff, IsStaffOrStudent
 
 
 class NotificationLogListView(APIView):
+    """Registro de notificaciones."""
+
     def get_permissions(self):
+        """Registrar exige ser personal."""
         if self.request.method == 'POST':
             return [IsStaff()]
         return [IsStaffOrStudent()]
@@ -38,6 +41,7 @@ class NotificationLogListView(APIView):
         tags=['notifications'],
     )
     def get(self, request):
+        """Lista las notificaciones propias; el personal puede consultar las de otro destinatario."""
         recipient_id   = request.query_params.get('recipient_id')
         institution_id = request.query_params.get('institution_id')
         notif_type     = request.query_params.get('type')
@@ -69,6 +73,7 @@ class NotificationLogListView(APIView):
         tags=['notifications'],
     )
     def post(self, request):
+        """Registra una notificación."""
         serializer = NotificationLogSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()

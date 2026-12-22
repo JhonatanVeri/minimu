@@ -22,6 +22,8 @@ from config.permissions import IsStaff, IsStaffOrParent
 
 
 class StudentAvgView(APIView):
+    """Promedios por estudiante."""
+
     permission_classes = [IsStaffOrParent]
 
     @extend_schema(
@@ -36,6 +38,7 @@ class StudentAvgView(APIView):
         tags=['analytics'],
     )
     def get(self, request):
+        """Consulta promedios por estudiante, filtrando por institución, estudiante o período."""
         institution_id = request.query_params.get('institution_id')
         student_id     = request.query_params.get('student_id')
         period_id      = request.query_params.get('period_id')
@@ -52,6 +55,8 @@ class StudentAvgView(APIView):
 
 
 class GroupAvgView(APIView):
+    """Promedios por grupo."""
+
     permission_classes = [IsStaff]
 
     @extend_schema(
@@ -66,6 +71,7 @@ class GroupAvgView(APIView):
         tags=['analytics'],
     )
     def get(self, request):
+        """Consulta promedios por grupo, filtrando por institución, grupo o período."""
         institution_id = request.query_params.get('institution_id')
         group_id       = request.query_params.get('group_id')
         period_id      = request.query_params.get('period_id')
@@ -82,6 +88,8 @@ class GroupAvgView(APIView):
 
 
 class TeacherAvgView(APIView):
+    """Promedios por docente."""
+
     permission_classes = [IsStaff]
 
     @extend_schema(
@@ -96,6 +104,7 @@ class TeacherAvgView(APIView):
         tags=['analytics'],
     )
     def get(self, request):
+        """Consulta promedios por docente, filtrando por institución, docente o período."""
         institution_id = request.query_params.get('institution_id')
         teacher_id     = request.query_params.get('teacher_id')
         period_id      = request.query_params.get('period_id')
@@ -112,6 +121,8 @@ class TeacherAvgView(APIView):
 
 
 class StudentRankingView(APIView):
+    """Ranking de estudiantes."""
+
     permission_classes = [IsStaff]
 
     @extend_schema(
@@ -126,6 +137,7 @@ class StudentRankingView(APIView):
         tags=['analytics'],
     )
     def get(self, request):
+        """Consulta el ranking, filtrando por institución, período o grado."""
         institution_id = request.query_params.get('institution_id')
         period_id      = request.query_params.get('period_id')
         grade_id       = request.query_params.get('grade_id')

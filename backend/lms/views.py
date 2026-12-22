@@ -30,7 +30,10 @@ from config.permissions import IsTeacher, IsStaff, IsStaffOrStudent
 
 
 class CourseWeekListView(APIView):
+    """Semanas de un curso."""
+
     def get_permissions(self):
+        """Crear exige rol de docente o superior."""
         if self.request.method == 'POST':
             return [IsTeacher()]
         return [IsStaffOrStudent()]
@@ -44,6 +47,7 @@ class CourseWeekListView(APIView):
         tags=['lms'],
     )
     def get(self, request):
+        """Lista las semanas, con filtro por curso."""
         course_id = request.query_params.get('course_id')
         qs = CourseWeek.objects.all()
         if course_id:
@@ -57,6 +61,7 @@ class CourseWeekListView(APIView):
         tags=['lms'],
     )
     def post(self, request):
+        """Crea una semana."""
         serializer = CourseWeekSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -65,12 +70,16 @@ class CourseWeekListView(APIView):
 
 
 class CourseWeekDetailView(APIView):
+    """Consulta, edición y borrado de una semana."""
+
     def get_permissions(self):
+        """Editar y borrar exigen rol de docente o superior."""
         if self.request.method in ('PATCH', 'DELETE'):
             return [IsTeacher()]
         return [IsStaffOrStudent()]
 
     def _get(self, pk):
+        """Devuelve la semana o None."""
         try:
             return CourseWeek.objects.get(pk=pk)
         except CourseWeek.DoesNotExist:
@@ -78,6 +87,7 @@ class CourseWeekDetailView(APIView):
 
     @extend_schema(summary='Detalle de semana', responses={200: CourseWeekSerializer, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def get(self, request, pk):
+        """Devuelve el detalle de la semana."""
         week = self._get(pk)
         if not week:
             return Response({'error': 'Semana no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -85,6 +95,7 @@ class CourseWeekDetailView(APIView):
 
     @extend_schema(summary='Actualizar semana', request=CourseWeekSerializer, responses={200: CourseWeekSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def patch(self, request, pk):
+        """Actualiza parcialmente la semana."""
         week = self._get(pk)
         if not week:
             return Response({'error': 'Semana no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -96,6 +107,7 @@ class CourseWeekDetailView(APIView):
 
     @extend_schema(summary='Eliminar semana (y sus actividades)', responses={204: None, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def delete(self, request, pk):
+        """Elimina la semana y sus actividades."""
         week = self._get(pk)
         if not week:
             return Response({'error': 'Semana no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -104,12 +116,16 @@ class CourseWeekDetailView(APIView):
 
 
 class ActivityDetailView(APIView):
+    """Consulta, edición y borrado de una actividad."""
+
     def get_permissions(self):
+        """Editar y borrar exigen rol de docente o superior."""
         if self.request.method in ('PATCH', 'DELETE'):
             return [IsTeacher()]
         return [IsStaffOrStudent()]
 
     def _get(self, pk):
+        """Devuelve la actividad con sus recursos, o None."""
         try:
             return Activity.objects.prefetch_related('resources').get(pk=pk)
         except Activity.DoesNotExist:
@@ -117,6 +133,7 @@ class ActivityDetailView(APIView):
 
     @extend_schema(summary='Detalle de actividad', responses={200: ActivitySerializer, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def get(self, request, pk):
+        """Devuelve el detalle de la actividad."""
         activity = self._get(pk)
         if not activity:
             return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -124,6 +141,7 @@ class ActivityDetailView(APIView):
 
     @extend_schema(summary='Actualizar actividad', request=ActivitySerializer, responses={200: ActivitySerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def patch(self, request, pk):
+        """Actualiza parcialmente la actividad."""
         activity = self._get(pk)
         if not activity:
             return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -135,6 +153,7 @@ class ActivityDetailView(APIView):
 
     @extend_schema(summary='Eliminar actividad', responses={204: None, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def delete(self, request, pk):
+        """Elimina la actividad."""
         activity = self._get(pk)
         if not activity:
             return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -143,7 +162,10 @@ class ActivityDetailView(APIView):
 
 
 class ActivityListView(APIView):
+    """Actividades de los cursos."""
+
     def get_permissions(self):
+        """Crear exige rol de docente o superior."""
         if self.request.method == 'POST':
             return [IsTeacher()]
         return [IsStaffOrStudent()]
@@ -159,6 +181,7 @@ class ActivityListView(APIView):
         tags=['lms'],
     )
     def get(self, request):
+        """Lista actividades, filtrando por curso, semana o grupo."""
         course_id = request.query_params.get('course_id')
         week_id   = request.query_params.get('week_id')
         group_id  = request.query_params.get('group_id')
@@ -179,6 +202,10 @@ class ActivityListView(APIView):
         tags=['lms'],
     )
     def post(self, request):
+        """
+        Crea una actividad. Si no se indica semana usa la primera del curso, creando una general si
+        no hay ninguna.
+        """
         data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
 
         # Auto-resolve course_week: find first week for the course, or create one
@@ -216,6 +243,7 @@ class FormDetailView(APIView):
         tags=['lms'],
     )
     def get(self, request, activity_id):
+        """Devuelve el formulario completo de una actividad para el docente."""
         try:
             form = Form.objects.prefetch_related('questions__options').get(activity_id=activity_id)
         except Form.DoesNotExist:
@@ -238,6 +266,7 @@ class FormStudentView(APIView):
         tags=['lms'],
     )
     def get(self, request, activity_id):
+        """Devuelve el formulario en la versión para estudiantes."""
         # Estudiantes usan su propio user_id como seed; staff puede pasar student_id como param
         if request.user.role == 'STUDENT':
             student_id = str(request.user.id)
@@ -261,6 +290,7 @@ class FormQuestionListView(APIView):
         tags=['lms'],
     )
     def get(self, request, activity_id):
+        """Lista las preguntas del formulario."""
         try:
             form = Form.objects.get(activity_id=activity_id)
         except Form.DoesNotExist:
@@ -276,6 +306,7 @@ class FormQuestionListView(APIView):
         tags=['lms'],
     )
     def post(self, request, activity_id):
+        """Agrega una pregunta al formulario."""
         try:
             form = Form.objects.get(activity_id=activity_id)
         except Form.DoesNotExist:
@@ -288,6 +319,8 @@ class FormQuestionListView(APIView):
 
 
 class FormQuestionDetailView(APIView):
+    """Edición y borrado de preguntas."""
+
     permission_classes = [IsTeacher]
 
     @extend_schema(
@@ -297,6 +330,7 @@ class FormQuestionDetailView(APIView):
         tags=['lms'],
     )
     def patch(self, request, question_id):
+        """Actualiza parcialmente una pregunta."""
         try:
             question = FormQuestion.objects.prefetch_related('options').get(pk=question_id)
         except FormQuestion.DoesNotExist:
@@ -313,6 +347,7 @@ class FormQuestionDetailView(APIView):
         tags=['lms'],
     )
     def delete(self, request, question_id):
+        """Elimina una pregunta."""
         try:
             question = FormQuestion.objects.get(pk=question_id)
         except FormQuestion.DoesNotExist:
@@ -331,6 +366,7 @@ class FormOptionListView(APIView):
         tags=['lms'],
     )
     def get(self, request, question_id):
+        """Lista las opciones de una pregunta."""
         try:
             question = FormQuestion.objects.get(pk=question_id)
         except FormQuestion.DoesNotExist:
@@ -345,6 +381,7 @@ class FormOptionListView(APIView):
         tags=['lms'],
     )
     def post(self, request, question_id):
+        """Agrega una opción al banco de la pregunta."""
         try:
             question = FormQuestion.objects.get(pk=question_id)
         except FormQuestion.DoesNotExist:
@@ -357,6 +394,8 @@ class FormOptionListView(APIView):
 
 
 class FormOptionDetailView(APIView):
+    """Edición y borrado de opciones."""
+
     permission_classes = [IsTeacher]
 
     @extend_schema(
@@ -366,6 +405,7 @@ class FormOptionDetailView(APIView):
         tags=['lms'],
     )
     def patch(self, request, option_id):
+        """Actualiza parcialmente una opción."""
         try:
             option = FormOption.objects.get(pk=option_id)
         except FormOption.DoesNotExist:
@@ -382,6 +422,7 @@ class FormOptionDetailView(APIView):
         tags=['lms'],
     )
     def delete(self, request, option_id):
+        """Elimina una opción."""
         try:
             option = FormOption.objects.get(pk=option_id)
         except FormOption.DoesNotExist:
@@ -391,6 +432,8 @@ class FormOptionDetailView(APIView):
 
 
 class ForumDetailView(APIView):
+    """Foro de una actividad."""
+
     permission_classes = [IsStaffOrStudent]
 
     @extend_schema(
@@ -399,6 +442,7 @@ class ForumDetailView(APIView):
         tags=['lms'],
     )
     def get(self, request, activity_id):
+        """Devuelve el foro con sus publicaciones."""
         try:
             forum = Forum.objects.prefetch_related('posts__author').get(activity_id=activity_id)
         except Forum.DoesNotExist:
@@ -412,6 +456,7 @@ class ForumDetailView(APIView):
         tags=['lms'],
     )
     def post(self, request, activity_id):
+        """Publica en el foro."""
         try:
             forum = Forum.objects.get(activity_id=activity_id)
         except Forum.DoesNotExist:
@@ -425,6 +470,8 @@ class ForumDetailView(APIView):
 
 
 class SubmissionListView(APIView):
+    """Entregas de actividades."""
+
     permission_classes = [IsStaffOrStudent]
 
     @extend_schema(
@@ -437,6 +484,7 @@ class SubmissionListView(APIView):
         tags=['lms'],
     )
     def get(self, request):
+        """Lista entregas. Un estudiante solo ve las suyas."""
         activity_id = request.query_params.get('activity_id')
         student_id  = request.query_params.get('student_id')
         qs = Submission.objects.select_related('student__user', 'activity').all()
@@ -459,6 +507,10 @@ class SubmissionListView(APIView):
         tags=['lms'],
     )
     def post(self, request):
+        """
+        Crea una entrega; a un estudiante se le asigna siempre a su nombre, y la institución se toma
+        de la actividad.
+        """
         data = request.data.copy()
         # Estudiante: inyectar su propio student_id desde el token (no confiar en el body)
         if request.user.role == 'STUDENT':
@@ -479,12 +531,16 @@ class SubmissionListView(APIView):
 
 
 class SubmissionDetailView(APIView):
+    """Consulta y calificación de una entrega."""
+
     def get_permissions(self):
+        """Calificar exige rol de docente o superior."""
         if self.request.method == 'PATCH':
             return [IsTeacher()]
         return [IsStaffOrStudent()]
 
     def _get(self, pk):
+        """Devuelve la entrega con sus relaciones, o None."""
         try:
             return Submission.objects.select_related('student__user', 'activity', 'graded_by').get(pk=pk)
         except Submission.DoesNotExist:
@@ -492,6 +548,7 @@ class SubmissionDetailView(APIView):
 
     @extend_schema(summary='Detalle de entrega', responses={200: SubmissionSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def get(self, request, pk):
+        """Devuelve la entrega; un estudiante solo puede ver la propia."""
         submission = self._get(pk)
         if not submission:
             return Response({'error': 'Entrega no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -508,6 +565,7 @@ class SubmissionDetailView(APIView):
         tags=['lms'],
     )
     def patch(self, request, pk):
+        """Califica la entrega, registrando quién y cuándo, y la marca como calificada."""
         submission = self._get(pk)
         if not submission:
             return Response({'error': 'Entrega no encontrada'}, status=status.HTTP_404_NOT_FOUND)
@@ -534,6 +592,7 @@ class ForumPostDeleteView(APIView):
         tags=['lms'],
     )
     def delete(self, request, pk):
+        """Borrado lógico de una publicación, por su autor o el personal."""
         try:
             post = ForumPost.objects.get(pk=pk)
         except ForumPost.DoesNotExist:
@@ -549,6 +608,8 @@ class ForumPostDeleteView(APIView):
 
 
 class FormResponseCreateView(APIView):
+    """Respuestas a formularios."""
+
     permission_classes = [IsStaffOrStudent]
 
     @extend_schema(
@@ -560,6 +621,7 @@ class FormResponseCreateView(APIView):
         tags=['lms'],
     )
     def post(self, request):
+        """Registra una respuesta; un estudiante solo puede responder en sus propias entregas."""
         # Estudiante solo puede responder en sus propias entregas
         if request.user.role == 'STUDENT':
             submission_id = request.data.get('submission')
@@ -580,6 +642,8 @@ class FormResponseCreateView(APIView):
 
 
 class StudentCourseStatusListView(APIView):
+    """Estado de los estudiantes en sus cursos."""
+
     permission_classes = [IsStaff]
 
     @extend_schema(
@@ -594,6 +658,7 @@ class StudentCourseStatusListView(APIView):
         tags=['lms'],
     )
     def get(self, request):
+        """Consulta estados, filtrando por estudiante, curso, institución o estado."""
         student_id     = request.query_params.get('student_id')
         course_id      = request.query_params.get('course_id')
         institution_id = request.query_params.get('institution_id')

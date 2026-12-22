@@ -31,6 +31,7 @@ class InstitutionRequestListView(APIView):
     """
 
     def get_permissions(self):
+        """Crear una solicitud es público; listarlas no."""
         if self.request.method == 'POST':
             return [AllowAny()]
         return [IsSuperAdmin()]
@@ -44,6 +45,7 @@ class InstitutionRequestListView(APIView):
         tags=['solicitudes'],
     )
     def get(self, request):
+        """Lista las solicitudes de registro, con filtro opcional por estado."""
         status_filter = request.query_params.get('status')
         qs = InstitutionRequest.objects.all().order_by('-created_at')
         if status_filter:
@@ -57,6 +59,7 @@ class InstitutionRequestListView(APIView):
         tags=['solicitudes'],
     )
     def post(self, request):
+        """Registra la solicitud de una institución que quiere unirse."""
         serializer = InstitutionRequestSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -65,6 +68,8 @@ class InstitutionRequestListView(APIView):
 
 
 class InstitutionRequestReviewView(APIView):
+    """Revisión de solicitudes, solo para SUPERADMIN."""
+
     permission_classes = [IsSuperAdmin]
 
     @extend_schema(
@@ -74,6 +79,7 @@ class InstitutionRequestReviewView(APIView):
         tags=['solicitudes'],
     )
     def patch(self, request, pk):
+        """Aprueba o rechaza una solicitud que siga pendiente."""
         try:
             inst_request = InstitutionRequest.objects.get(pk=pk)
         except InstitutionRequest.DoesNotExist:
