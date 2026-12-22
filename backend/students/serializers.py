@@ -4,24 +4,24 @@ from academic.models import Group, Grade
 
 
 class ParentSerializer(serializers.ModelSerializer):
-    name = serializers.CharField(source='user.name', read_only=True)
+    name  = serializers.CharField(source='user.name', read_only=True)
     email = serializers.CharField(source='user.email', read_only=True)
 
     class Meta:
-        model = Parent
+        model  = Parent
         fields = ['user', 'name', 'email', 'phone', 'created_at']
         read_only_fields = ['user', 'created_at']
 
 
 class StudentSerializer(serializers.ModelSerializer):
-    name = serializers.CharField(source='user.name', read_only=True)
-    email = serializers.CharField(source='user.email', read_only=True)
-    grade_name = serializers.CharField(source='grade.name', read_only=True)
-    group_name = serializers.CharField(source='group.name', read_only=True)
+    name        = serializers.CharField(source='user.name', read_only=True)
+    email       = serializers.CharField(source='user.email', read_only=True)
+    grade_name  = serializers.CharField(source='grade.name', read_only=True)
+    group_name  = serializers.CharField(source='group.name', read_only=True)
     parent_name = serializers.CharField(source='parent.user.name', read_only=True)
 
     class Meta:
-        model = Student
+        model  = Student
         fields = [
             'user', 'name', 'email',
             'parent', 'parent_name',
@@ -44,9 +44,9 @@ class StudentSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         institution = data.get('institution')
-        grade = data.get('grade')
-        group = data.get('group')
-        document = data.get('document_number')
+        grade       = data.get('grade')
+        group       = data.get('group')
+        document    = data.get('document_number')
 
         # Documento único por institución (solo en creación)
         if self.instance is None and document and institution:
@@ -77,7 +77,7 @@ class StudentSerializer(serializers.ModelSerializer):
 
 class StudentImportSerializer(serializers.ModelSerializer):
     class Meta:
-        model = StudentImport
+        model  = StudentImport
         fields = [
             'id', 'institution', 'uploaded_by', 'file_name',
             'total_rows', 'status', 'error_detail',

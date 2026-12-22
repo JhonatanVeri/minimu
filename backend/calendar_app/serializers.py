@@ -6,7 +6,7 @@ class CalendarEventSerializer(serializers.ModelSerializer):
     created_by_name = serializers.CharField(source='created_by.name', read_only=True)
 
     class Meta:
-        model = CalendarEvent
+        model  = CalendarEvent
         fields = [
             'id', 'institution', 'created_by', 'created_by_name',
             'title', 'description', 'type', 'audience',

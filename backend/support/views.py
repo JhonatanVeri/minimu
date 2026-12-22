@@ -44,13 +44,13 @@ class SupportTicketListView(APIView):
         data = dict(request.data)
 
         if request.user.is_authenticated:
-            data['name'] = request.user.name or request.user.email
+            data['name']  = request.user.name or request.user.email
             data['email'] = request.user.email
 
-        name = (data.get('name') or '').strip()
-        email = (data.get('email') or '').strip()
+        name    = (data.get('name') or '').strip()
+        email   = (data.get('email') or '').strip()
         subject = (data.get('subject') or '').strip()
-        body = (data.get('body') or '').strip()
+        body    = (data.get('body') or '').strip()
 
         if not name or not email or not subject or not body:
             return Response(

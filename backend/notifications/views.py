@@ -29,20 +29,19 @@ class NotificationLogListView(APIView):
         summary='Listar notificaciones',
         description='Cada usuario ve sus propias notificaciones. Staff puede filtrar por recipient_id.',
         parameters=[
-            OpenApiParameter('recipient_id', OpenApiTypes.UUID, description='Filtrar por usuario (solo staff)'),
+            OpenApiParameter('recipient_id',   OpenApiTypes.UUID, description='Filtrar por usuario (solo staff)'),
             OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
-            OpenApiParameter('type', OpenApiTypes.STR,
-                             description='Tipo: USER_CREATED, CREDENTIALS_SENT, GRADE_PUBLISHED'),
-            OpenApiParameter('success', OpenApiTypes.BOOL, description='Filtrar por éxito/fallo del envío'),
+            OpenApiParameter('type',           OpenApiTypes.STR,  description='Tipo: USER_CREATED, CREDENTIALS_SENT, GRADE_PUBLISHED'),
+            OpenApiParameter('success',        OpenApiTypes.BOOL, description='Filtrar por éxito/fallo del envío'),
         ],
         responses={200: NotificationLogSerializer(many=True)},
         tags=['notifications'],
     )
     def get(self, request):
-        recipient_id = request.query_params.get('recipient_id')
+        recipient_id   = request.query_params.get('recipient_id')
         institution_id = request.query_params.get('institution_id')
-        notif_type = request.query_params.get('type')
-        success = request.query_params.get('success')
+        notif_type     = request.query_params.get('type')
+        success        = request.query_params.get('success')
 
         is_staff = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
 

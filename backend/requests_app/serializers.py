@@ -4,7 +4,7 @@ from .models import InstitutionRequest
 
 class InstitutionRequestSerializer(serializers.ModelSerializer):
     class Meta:
-        model = InstitutionRequest
+        model  = InstitutionRequest
         fields = [
             'id', 'institution_name', 'nit',
             'rector_name', 'rector_email', 'rector_phone',
@@ -15,7 +15,7 @@ class InstitutionRequestSerializer(serializers.ModelSerializer):
             'grading_min', 'grading_max', 'period_mode',
             'status', 'rejection_reason',
             'reviewed_by', 'reviewed_at',
-            'created_at', 'updated_at', 'enable_parents',
+            'created_at', 'updated_at','enable_parents',
         ]
         read_only_fields = [
             'id', 'status', 'rejection_reason',
@@ -45,7 +45,7 @@ class InstitutionRequestSerializer(serializers.ModelSerializer):
 
 
 class InstitutionRequestReviewSerializer(serializers.Serializer):
-    action = serializers.ChoiceField(choices=['approve', 'reject'])
+    action           = serializers.ChoiceField(choices=['approve', 'reject'])
     rejection_reason = serializers.CharField(required=False, allow_blank=True)
 
     def validate(self, data):

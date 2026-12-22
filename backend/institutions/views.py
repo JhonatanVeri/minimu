@@ -8,13 +8,6 @@ Creado       : 2026-05-25
 Dependencias : djangorestframework, config.permissions, institutions.models
 """
 
-from config.permissions import IsSuperAdmin, IsRector, IsAdmin, IsStaff
-from .serializers import (
-    InstitutionSerializer,
-    StaffMembershipSerializer,
-    AcademicConfigSerializer,
-)
-from .models import Institution, StaffMembership, AcademicConfig
 import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -23,6 +16,14 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
 logger = logging.getLogger(__name__)
+
+from .models import Institution, StaffMembership, AcademicConfig
+from .serializers import (
+    InstitutionSerializer,
+    StaffMembershipSerializer,
+    AcademicConfigSerializer,
+)
+from config.permissions import IsSuperAdmin, IsRector, IsAdmin, IsStaff
 
 
 class InstitutionListView(APIView):
@@ -177,24 +178,24 @@ class StaffMembershipListView(APIView):
             qs = qs.filter(institution_id=institution_id)
         return Response(StaffMembershipSerializer(qs, many=True).data)
 
-    @extend_schema(summary='Agregar miembro al staff',
-                   description='Requiere rol RECTOR o superior. El usuario debe tener 2FA activo para roles RECTOR/ADMIN/DIRECTOR.',  # noqa: E501
-                   request=StaffMembershipSerializer,
-                   responses={201: StaffMembershipSerializer,
-                               400: OpenApiTypes.OBJECT},
-                   tags=['institutions'],
-                   )
+    @extend_schema(
+        summary='Agregar miembro al staff',
+        description='Requiere rol RECTOR o superior. El usuario debe tener 2FA activo para roles RECTOR/ADMIN/DIRECTOR.',
+        request=StaffMembershipSerializer,
+        responses={201: StaffMembershipSerializer, 400: OpenApiTypes.OBJECT},
+        tags=['institutions'],
+    )
     def post(self, request):
         import bcrypt as bcrypt_lib
         from accounts.models import User
 
-        user_id = request.data.get('user')
-        name = (request.data.get('name') or '').strip()
-        email = (request.data.get('email') or '').strip().lower()
-        password = request.data.get('password') or ''
-        role = (request.data.get('role') or 'TEACHER').strip().upper()
+        user_id        = request.data.get('user')
+        name           = (request.data.get('name') or '').strip()
+        email          = (request.data.get('email') or '').strip().lower()
+        password       = request.data.get('password') or ''
+        role           = (request.data.get('role') or 'TEACHER').strip().upper()
         institution_id = request.data.get('institution')
-        is_active = request.data.get('is_active', True)
+        is_active      = request.data.get('is_active', True)
 
         if not institution_id:
             return Response({'error': 'El campo institution es obligatorio.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -242,8 +243,7 @@ class StaffMembershipListView(APIView):
             )
 
         if StaffMembership.objects.filter(user=user, institution=institution).exists():
-            return Response({'error': 'El usuario ya pertenece a esta institución.'},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'El usuario ya pertenece a esta institución.'}, status=status.HTTP_400_BAD_REQUEST)
 
         membership = StaffMembership.objects.create(
             user=user,
@@ -255,10 +255,10 @@ class StaffMembershipListView(APIView):
         # Enviar correo de bienvenida (no bloquea la respuesta)
         try:
             from django.core.mail import EmailMultiAlternatives
+            from django.conf import settings as django_settings
             msg = EmailMultiAlternatives(
                 subject='Bienvenido a MINIMU',
-                body=f'Hola {user.name},\n\nTu cuenta ha sido creada.\nCorreo: {
-                    user.email}\nContraseña: {password}\n\n— Equipo MINIMU',
+                body=f'Hola {user.name},\n\nTu cuenta ha sido creada.\nCorreo: {user.email}\nContraseña: {password}\n\n— Equipo MINIMU',
                 from_email=None,
                 to=[user.email],
             )
@@ -278,8 +278,9 @@ class TeacherCreateView(APIView):
         from django.conf import settings
         from accounts.models import User
 
-        name = request.data.get('name', '').strip()
-        email = request.data.get('email', '').strip()
+        name           = request.data.get('name', '').strip()
+        email          = request.data.get('email', '').strip()
+        phone          = request.data.get('phone', '').strip()
         institution_id = request.data.get('institution_id')
 
         if not name or not email:

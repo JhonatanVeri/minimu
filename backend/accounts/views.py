@@ -7,9 +7,6 @@ Creado       : 2026-05-25
 Dependencias : djangorestframework, simplejwt, bcrypt, drf-spectacular
 """
 
-from config.permissions import IsSuperAdmin
-from .serializers import LoginSerializer, TOTPVerifySerializer
-from .models import User
 from django.utils import timezone
 from django.core.mail import EmailMultiAlternatives
 from django.db import connection, ProgrammingError, OperationalError
@@ -29,15 +26,19 @@ from datetime import timedelta
 
 logger = logging.getLogger(__name__)
 
+from .models import User, TOTPDevice
+from .serializers import LoginSerializer, TOTPSetupSerializer, TOTPVerifySerializer
+from config.permissions import IsSuperAdmin
+
 
 def _build_tokens(user):
     from rest_framework_simplejwt.tokens import RefreshToken
     refresh = RefreshToken.for_user(user)
-    refresh['role'] = user.role
-    refresh['name'] = user.name
+    refresh['role']  = user.role
+    refresh['name']  = user.name
     refresh['email'] = user.email
     return {
-        'access': str(refresh.access_token),
+        'access':  str(refresh.access_token),
         'refresh': str(refresh),
     }
 
@@ -76,7 +77,7 @@ def _send_otp_email(email, code, name):
     </td></tr>
   </table>
 </body>
-</html>"""  # noqa: E501
+</html>"""
     msg = EmailMultiAlternatives(
         subject='Tu código de verificación MINIMU',
         body=f'Hola {name},\n\nTu código: {code}\n\nExpira en 10 minutos.\n\n— Equipo MINIMU',
@@ -121,7 +122,7 @@ def _send_reset_email(email, name, reset_url):
     </td></tr>
   </table>
 </body>
-</html>"""  # noqa: E501
+</html>"""
     msg = EmailMultiAlternatives(
         subject='Restablece tu contraseña en MINIMU',
         body=f'Hola {name},\n\nEnlace: {reset_url}\n\nExpira en 1 hora.\n\n— Equipo MINIMU',
@@ -133,7 +134,7 @@ def _send_reset_email(email, name, reset_url):
 
 
 MAX_FAILED_ATTEMPTS = 5
-LOCKOUT_MINUTES = 15
+LOCKOUT_MINUTES     = 15
 
 
 class LoginView(APIView):
@@ -150,7 +151,7 @@ class LoginView(APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        email = serializer.validated_data['email']
+        email    = serializer.validated_data['email']
         password = serializer.validated_data['password']
 
         try:
@@ -194,12 +195,12 @@ class LoginView(APIView):
             seconds_left = math.ceil((active[0] - timezone.now()).total_seconds())
             return Response({
                 'requires_2fa': True,
-                'user_id': str(user.id),
-                'email_hint': user.email[:3] + '***' + user.email[user.email.index('@'):],
-                'retry_after': seconds_left,
+                'user_id':      str(user.id),
+                'email_hint':   user.email[:3] + '***' + user.email[user.email.index('@'):],
+                'retry_after':  seconds_left,
             })
 
-        code = _generate_otp()
+        code       = _generate_otp()
         expires_at = timezone.now() + timedelta(minutes=10)
 
         with connection.cursor() as cursor:
@@ -223,9 +224,9 @@ class LoginView(APIView):
 
         return Response({
             'requires_2fa': True,
-            'user_id': str(user.id),
-            'email_hint': user.email[:3] + '***' + user.email[user.email.index('@'):],
-            'retry_after': 600,
+            'user_id':      str(user.id),
+            'email_hint':   user.email[:3] + '***' + user.email[user.email.index('@'):],
+            'retry_after':  600,
         })
 
 
@@ -268,7 +269,7 @@ class TOTPVerifyView(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         user_id = serializer.validated_data['user_id']
-        code = serializer.validated_data['code']
+        code    = serializer.validated_data['code']
 
         try:
             user = User.objects.get(pk=user_id)
@@ -305,23 +306,23 @@ class UserListView(APIView):
         users = User.objects.all().order_by('-created_at')
         data = [
             {
-                'id': str(u.id),
-                'name': u.name,
-                'email': u.email,
-                'role': u.role,
-                'is_active': u.is_active,
+                'id':           str(u.id),
+                'name':         u.name,
+                'email':        u.email,
+                'role':         u.role,
+                'is_active':    u.is_active,
                 'requires_2fa': u.requires_2fa,
-                'created_at': u.created_at.isoformat() if u.created_at else None,
+                'created_at':   u.created_at.isoformat() if u.created_at else None,
             }
             for u in users
         ]
         return Response(data)
 
     def post(self, request):
-        name = (request.data.get('name') or '').strip()
-        email = (request.data.get('email') or '').strip().lower()
+        name     = (request.data.get('name') or '').strip()
+        email    = (request.data.get('email') or '').strip().lower()
         password = request.data.get('password') or ''
-        role = (request.data.get('role') or '').strip().upper()
+        role     = (request.data.get('role') or '').strip().upper()
 
         if not name or not email or not password or not role:
             return Response(
@@ -361,13 +362,13 @@ class UserListView(APIView):
 
         return Response(
             {
-                'id': str(user.id),
-                'name': user.name,
-                'email': user.email,
-                'role': user.role,
-                'is_active': user.is_active,
+                'id':           str(user.id),
+                'name':         user.name,
+                'email':        user.email,
+                'role':         user.role,
+                'is_active':    user.is_active,
                 'requires_2fa': user.requires_2fa,
-                'created_at': user.created_at.isoformat() if user.created_at else None,
+                'created_at':   user.created_at.isoformat() if user.created_at else None,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -394,8 +395,7 @@ def _validate_avatar(avatar_b64: str):
     # NSFW detection — requires: pip install nudenet
     try:
         from nudenet import NudeDetector
-        import tempfile
-        import os
+        import tempfile, os
         detector = NudeDetector()
         suffix = '.jpg' if raw[:3] == b'\xff\xd8\xff' else '.png'
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as f:
@@ -425,15 +425,15 @@ class UserMeView(APIView):
     def get(self, request):
         u = request.user
         return Response({
-            'id': str(u.id),
-            'name': u.name,
-            'email': u.email,
-            'role': u.role,
+            'id':     str(u.id),
+            'name':   u.name,
+            'email':  u.email,
+            'role':   u.role,
             'avatar': u.avatar,
         })
 
     def patch(self, request):
-        u = request.user
+        u      = request.user
         fields = {}
         if 'name' in request.data:
             name = request.data['name'].strip()
@@ -450,10 +450,10 @@ class UserMeView(APIView):
             User.objects.filter(pk=u.pk).update(**fields)
             u.refresh_from_db()
         return Response({
-            'id': str(u.id),
-            'name': u.name,
-            'email': u.email,
-            'role': u.role,
+            'id':     str(u.id),
+            'name':   u.name,
+            'email':  u.email,
+            'role':   u.role,
             'avatar': u.avatar,
         })
 
@@ -462,9 +462,9 @@ class PasswordChangeView(APIView):
     """PATCH /auth/me/password/ — cambia la contraseña del usuario autenticado."""
 
     def post(self, request):
-        user = request.user
+        user             = request.user
         current_password = request.data.get('current_password', '')
-        new_password = request.data.get('new_password', '')
+        new_password     = request.data.get('new_password', '')
 
         if not current_password or not new_password:
             return Response(
@@ -510,7 +510,7 @@ class PasswordResetRequestView(APIView):
             # No revelar si el email existe o no
             return Response(_RESET_GENERIC_MSG)
 
-        token = secrets.token_urlsafe(32)
+        token      = secrets.token_urlsafe(32)
         expires_at = timezone.now() + timedelta(hours=1)
 
         try:
@@ -534,7 +534,7 @@ class PasswordResetRequestView(APIView):
         from django.conf import settings as django_settings
         frontend_url = getattr(django_settings, 'FRONTEND_URL', 'http://localhost:8080')
         # Flutter web uses hash routing by default: /#/route
-        reset_url = f"{frontend_url}/#/reset-password?token={token}"
+        reset_url    = f"{frontend_url}/#/reset-password?token={token}"
 
         try:
             _send_reset_email(user.email, user.name, reset_url)
@@ -555,14 +555,14 @@ class PasswordResetConfirmView(APIView):
     @extend_schema(
         summary='Confirmar nueva contraseña con token de recuperación',
         request={'application/json': {'type': 'object', 'properties': {
-            'token': {'type': 'string'},
+            'token':    {'type': 'string'},
             'password': {'type': 'string', 'minLength': 8},
         }}},
         responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT},
         tags=['auth'],
     )
     def post(self, request):
-        token = request.data.get('token', '').strip()
+        token    = request.data.get('token', '').strip()
         # NO aplicar .strip() a la contraseña — puede tener espacios intencionales
         password = request.data.get('password', '')
 
@@ -605,7 +605,7 @@ class PasswordResetConfirmView(APIView):
         user_id = row[0]
 
         try:
-            User.objects.get(pk=user_id)
+            user = User.objects.get(pk=user_id)
         except User.DoesNotExist:
             return Response(
                 {'error': 'Usuario no encontrado.'},

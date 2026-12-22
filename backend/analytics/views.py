@@ -10,6 +10,7 @@ Dependencias : djangorestframework, config.permissions, grades.models
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
@@ -29,16 +30,16 @@ class StudentAvgView(APIView):
         description='Consulta la vista v_student_avg. Filtra por institución, estudiante o período.',
         parameters=[
             OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
-            OpenApiParameter('student_id', OpenApiTypes.UUID, description='Filtrar por estudiante'),
-            OpenApiParameter('period_id', OpenApiTypes.UUID, description='Filtrar por período'),
+            OpenApiParameter('student_id',     OpenApiTypes.UUID, description='Filtrar por estudiante'),
+            OpenApiParameter('period_id',      OpenApiTypes.UUID, description='Filtrar por período'),
         ],
         responses={200: StudentAvgSerializer(many=True)},
         tags=['analytics'],
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        student_id = request.query_params.get('student_id')
-        period_id = request.query_params.get('period_id')
+        student_id     = request.query_params.get('student_id')
+        period_id      = request.query_params.get('period_id')
 
         qs = StudentAvg.objects.all()
         if institution_id:
@@ -59,16 +60,16 @@ class GroupAvgView(APIView):
         description='Consulta la vista v_group_avg.',
         parameters=[
             OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
-            OpenApiParameter('group_id', OpenApiTypes.UUID, description='Filtrar por grupo'),
-            OpenApiParameter('period_id', OpenApiTypes.UUID, description='Filtrar por período'),
+            OpenApiParameter('group_id',       OpenApiTypes.UUID, description='Filtrar por grupo'),
+            OpenApiParameter('period_id',      OpenApiTypes.UUID, description='Filtrar por período'),
         ],
         responses={200: GroupAvgSerializer(many=True)},
         tags=['analytics'],
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        group_id = request.query_params.get('group_id')
-        period_id = request.query_params.get('period_id')
+        group_id       = request.query_params.get('group_id')
+        period_id      = request.query_params.get('period_id')
 
         qs = GroupAvg.objects.all()
         if institution_id:
@@ -89,16 +90,16 @@ class TeacherAvgView(APIView):
         description='Consulta la vista v_teacher_avg.',
         parameters=[
             OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
-            OpenApiParameter('teacher_id', OpenApiTypes.UUID, description='Filtrar por docente'),
-            OpenApiParameter('period_id', OpenApiTypes.UUID, description='Filtrar por período'),
+            OpenApiParameter('teacher_id',     OpenApiTypes.UUID, description='Filtrar por docente'),
+            OpenApiParameter('period_id',      OpenApiTypes.UUID, description='Filtrar por período'),
         ],
         responses={200: TeacherAvgSerializer(many=True)},
         tags=['analytics'],
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        teacher_id = request.query_params.get('teacher_id')
-        period_id = request.query_params.get('period_id')
+        teacher_id     = request.query_params.get('teacher_id')
+        period_id      = request.query_params.get('period_id')
 
         qs = TeacherAvg.objects.all()
         if institution_id:
@@ -119,16 +120,16 @@ class StudentRankingView(APIView):
         description='Consulta la vista v_student_ranking. Devuelve posición por institución y período.',
         parameters=[
             OpenApiParameter('institution_id', OpenApiTypes.UUID, description='Filtrar por institución'),
-            OpenApiParameter('period_id', OpenApiTypes.UUID, description='Filtrar por período'),
-            OpenApiParameter('grade_id', OpenApiTypes.UUID, description='Filtrar por grado'),
+            OpenApiParameter('period_id',      OpenApiTypes.UUID, description='Filtrar por período'),
+            OpenApiParameter('grade_id',       OpenApiTypes.UUID, description='Filtrar por grado'),
         ],
         responses={200: StudentRankingSerializer(many=True)},
         tags=['analytics'],
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        period_id = request.query_params.get('period_id')
-        grade_id = request.query_params.get('grade_id')
+        period_id      = request.query_params.get('period_id')
+        grade_id       = request.query_params.get('grade_id')
 
         qs = StudentRanking.objects.all()
         if institution_id:

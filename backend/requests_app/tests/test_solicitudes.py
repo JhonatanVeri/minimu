@@ -12,8 +12,8 @@ from requests_app.tests.factories import InstitutionRequestFactory
 from conftest import make_jwt
 
 
-LIST_URL = '/api/solicitudes/'
-def REVIEW_URL(pk): return f'/api/solicitudes/{pk}/review/'
+LIST_URL   = '/api/solicitudes/'
+REVIEW_URL = lambda pk: f'/api/solicitudes/{pk}/review/'
 
 
 def _sa_client():
@@ -31,9 +31,9 @@ class TestCrearSolicitud:
     def test_publico_puede_crear(self):
         payload = {
             'institution_name': 'Colegio Test',
-            'nit': '900000001-1',
-            'rector_name': 'Juan Pérez',
-            'rector_email': 'rector.test@colegio.com',
+            'nit':              '900000001-1',
+            'rector_name':      'Juan Pérez',
+            'rector_email':     'rector.test@colegio.com',
         }
         resp = APIClient().post(LIST_URL, payload, format='json')
         assert resp.status_code == 201
@@ -43,9 +43,9 @@ class TestCrearSolicitud:
         existing = InstitutionRequestFactory(nit='900000002-1')
         payload = {
             'institution_name': 'Otro Colegio',
-            'nit': existing.nit,
-            'rector_name': 'Otro Rector',
-            'rector_email': 'otro@colegio.com',
+            'nit':              existing.nit,
+            'rector_name':      'Otro Rector',
+            'rector_email':     'otro@colegio.com',
         }
         resp = APIClient().post(LIST_URL, payload, format='json')
         assert resp.status_code == 400
@@ -54,9 +54,9 @@ class TestCrearSolicitud:
         existing = InstitutionRequestFactory()
         payload = {
             'institution_name': 'Colegio Nuevo',
-            'nit': '900000099-1',
-            'rector_name': 'Rector Nuevo',
-            'rector_email': existing.rector_email,
+            'nit':              '900000099-1',
+            'rector_name':      'Rector Nuevo',
+            'rector_email':     existing.rector_email,
         }
         resp = APIClient().post(LIST_URL, payload, format='json')
         assert resp.status_code == 400
@@ -68,9 +68,9 @@ class TestCrearSolicitud:
     def test_email_invalido_falla(self):
         payload = {
             'institution_name': 'Colegio',
-            'nit': '900000003-1',
-            'rector_name': 'Rector',
-            'rector_email': 'noesunemail',
+            'nit':              '900000003-1',
+            'rector_name':      'Rector',
+            'rector_email':     'noesunemail',
         }
         resp = APIClient().post(LIST_URL, payload, format='json')
         assert resp.status_code == 400

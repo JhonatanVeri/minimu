@@ -2,12 +2,12 @@ from django.db import models
 
 
 class StudentAvg(models.Model):
-    student_id = models.UUIDField()
+    student_id        = models.UUIDField()
     academic_period_id = models.UUIDField()
-    institution_id = models.UUIDField()
-    average = models.DecimalField(max_digits=5, decimal_places=2)
-    total_courses = models.IntegerField()
-    passed_courses = models.IntegerField()
+    institution_id    = models.UUIDField()
+    average           = models.DecimalField(max_digits=5, decimal_places=2)
+    total_courses     = models.IntegerField()
+    passed_courses    = models.IntegerField()
 
     class Meta:
         managed = False
@@ -18,12 +18,12 @@ class StudentAvg(models.Model):
 
 
 class GroupAvg(models.Model):
-    group_id = models.UUIDField()
+    group_id          = models.UUIDField()
     academic_period_id = models.UUIDField()
-    institution_id = models.UUIDField()
-    average = models.DecimalField(max_digits=5, decimal_places=2)
-    total_students = models.IntegerField()
-    pass_rate_pct = models.DecimalField(max_digits=5, decimal_places=1, null=True)
+    institution_id    = models.UUIDField()
+    average           = models.DecimalField(max_digits=5, decimal_places=2)
+    total_students    = models.IntegerField()
+    pass_rate_pct     = models.DecimalField(max_digits=5, decimal_places=1, null=True)
 
     class Meta:
         managed = False
@@ -31,11 +31,11 @@ class GroupAvg(models.Model):
 
 
 class TeacherAvg(models.Model):
-    teacher_id = models.UUIDField()
+    teacher_id        = models.UUIDField()
     academic_period_id = models.UUIDField()
-    institution_id = models.UUIDField()
-    average = models.DecimalField(max_digits=5, decimal_places=2)
-    total_courses = models.IntegerField()
+    institution_id    = models.UUIDField()
+    average           = models.DecimalField(max_digits=5, decimal_places=2)
+    total_courses     = models.IntegerField()
 
     class Meta:
         managed = False
@@ -43,12 +43,12 @@ class TeacherAvg(models.Model):
 
 
 class StudentRanking(models.Model):
-    institution_id = models.UUIDField()
+    institution_id    = models.UUIDField()
     academic_period_id = models.UUIDField()
-    student_id = models.UUIDField()
-    student_name = models.CharField(max_length=200)
-    average = models.DecimalField(max_digits=5, decimal_places=2)
-    rank = models.IntegerField()
+    student_id        = models.UUIDField()
+    student_name      = models.CharField(max_length=200)
+    average           = models.DecimalField(max_digits=5, decimal_places=2)
+    rank              = models.IntegerField()
 
     class Meta:
         managed = False

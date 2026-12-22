@@ -15,12 +15,12 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 
 class UserRole(models.TextChoices):
     SUPERADMIN = 'SUPERADMIN'
-    RECTOR = 'RECTOR'
-    ADMIN = 'ADMIN'
-    DIRECTOR = 'DIRECTOR'
-    TEACHER = 'TEACHER'
-    STUDENT = 'STUDENT'
-    PARENT = 'PARENT'
+    RECTOR     = 'RECTOR'
+    ADMIN      = 'ADMIN'
+    DIRECTOR   = 'DIRECTOR'
+    TEACHER    = 'TEACHER'
+    STUDENT    = 'STUDENT'
+    PARENT     = 'PARENT'
 
 
 class UserManager(BaseUserManager):
@@ -29,7 +29,7 @@ class UserManager(BaseUserManager):
         if not email:
             raise ValueError('Email obligatorio')
         email = self.normalize_email(email)
-        user = self.model(email=email, name=name, role=role, **extra)
+        user  = self.model(email=email, name=name, role=role, **extra)
         user.set_password(password)
         user.save(using=self._db)
         return user
@@ -40,44 +40,44 @@ class UserManager(BaseUserManager):
 
 class User(AbstractBaseUser):
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField(max_length=200)
-    email = models.EmailField(max_length=254, unique=True)
-    role = models.CharField(max_length=20, choices=UserRole.choices)
-    is_active = models.BooleanField(default=True)
-    requires_2fa = models.BooleanField(default=False)
+    id              = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name            = models.CharField(max_length=200)
+    email           = models.EmailField(max_length=254, unique=True)
+    role            = models.CharField(max_length=20, choices=UserRole.choices)
+    is_active       = models.BooleanField(default=True)
+    requires_2fa    = models.BooleanField(default=False)
     failed_attempts = models.SmallIntegerField(default=0)
-    locked_until = models.DateTimeField(null=True, blank=True)
-    last_login = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    locked_until    = models.DateTimeField(null=True, blank=True)
+    last_login      = models.DateTimeField(null=True, blank=True)
+    created_at      = models.DateTimeField(auto_now_add=True)
+    updated_at      = models.DateTimeField(auto_now=True)
 
     # Mapeamos password al campo password_hash de la DB
     password = models.TextField(db_column='password_hash')
-    avatar = models.TextField(null=True, blank=True)  # noqa: DJ01
+    avatar   = models.TextField(null=True, blank=True)
 
     objects = UserManager()
 
-    USERNAME_FIELD = 'email'
+    USERNAME_FIELD  = 'email'
     REQUIRED_FIELDS = ['name', 'role']
 
     class Meta:
         db_table = 'user'
-        managed = False
+        managed  = False
 
     def __str__(self):
         return f'{self.name} [{self.role}]'
-
+    
 
 class TOTPDevice(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, db_column='user_id')
-    secret = models.TextField()
+    user        = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, db_column='user_id')
+    secret      = models.TextField()
     is_verified = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at  = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = 'totp_device'
-        managed = False
+        managed  = False
 
     def __str__(self):
         return f'TOTP: {self.user.email}'

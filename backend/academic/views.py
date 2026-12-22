@@ -27,9 +27,9 @@ from config.permissions import IsStaff, IsDirector, IsStaffOrStudent
 
 class _DetailMixin:
     """Provides GET, PATCH, DELETE for a single object."""
-    model = None
+    model      = None
     serializer = None
-    perm_get = IsStaff
+    perm_get   = IsStaff
     perm_write = IsDirector
 
     def get_permissions(self):
@@ -160,7 +160,7 @@ class GroupListView(APIView):
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        grade_id = request.query_params.get('grade_id')
+        grade_id       = request.query_params.get('grade_id')
         qs = Group.objects.select_related('grade').all()
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
@@ -199,7 +199,7 @@ class SubjectListView(APIView):
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        grade_id = request.query_params.get('grade_id')
+        grade_id       = request.query_params.get('grade_id')
         qs = Subject.objects.select_related('grade').all()
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
@@ -254,9 +254,9 @@ class CourseListView(APIView):
             return Response(CourseSerializer(qs, many=True).data)
 
         institution_id = request.query_params.get('institution_id')
-        group_id = request.query_params.get('group_id')
-        teacher_id = request.query_params.get('teacher_id')
-        period_id = request.query_params.get('period_id')
+        group_id       = request.query_params.get('group_id')
+        teacher_id     = request.query_params.get('teacher_id')
+        period_id      = request.query_params.get('period_id')
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         if group_id:
@@ -274,11 +274,11 @@ class CourseListView(APIView):
         tags=['academic'],
     )
     def post(self, request):
-        data = request.data
+        data           = request.data
         institution_id = data.get('institution')
-        grade_id = data.get('grade')
-        subject_name = (data.get('subject_name') or '').strip()
-        group_name = (data.get('group_name') or '').strip()
+        grade_id       = data.get('grade')
+        subject_name   = (data.get('subject_name') or '').strip()
+        group_name     = (data.get('group_name') or '').strip()
 
         if not all([institution_id, grade_id, subject_name, group_name]):
             return Response(
@@ -310,10 +310,10 @@ class CourseListView(APIView):
             )
 
         course_data = {
-            'subject': str(subject.id),
-            'group': str(group.id),
-            'institution': institution_id,
-            'academic_period': data.get('academic_period'),
+            'subject':          str(subject.id),
+            'group':            str(group.id),
+            'institution':      institution_id,
+            'academic_period':  data.get('academic_period'),
         }
         if data.get('teacher'):
             course_data['teacher'] = data['teacher']
@@ -328,15 +328,15 @@ class CourseListView(APIView):
 # ── Detail views ──────────────────────────────────────────────────────────────
 
 class AcademicPeriodDetailView(_DetailMixin, APIView):
-    model = AcademicPeriod
+    model      = AcademicPeriod
     serializer = AcademicPeriodSerializer
 
 
 class GradeDetailView(_DetailMixin, APIView):
-    model = Grade
+    model      = Grade
     serializer = GradeSerializer
 
 
 class GroupDetailView(_DetailMixin, APIView):
-    model = Group
+    model      = Group
     serializer = GroupSerializer

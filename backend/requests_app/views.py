@@ -18,6 +18,7 @@ from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 import bcrypt as bcrypt_lib
+import uuid
 
 from .models import InstitutionRequest
 from .serializers import InstitutionRequestSerializer, InstitutionRequestReviewSerializer
@@ -114,55 +115,55 @@ class InstitutionRequestReviewView(APIView):
 
         # Crear institución
         institution = Institution.objects.create(
-            name=inst_request.institution_name,
-            nit=inst_request.nit,
-            logo_url=inst_request.logo_url,
-            primary_color=inst_request.primary_color,
-            secondary_color=inst_request.secondary_color,
-            grading_min=inst_request.grading_min,
-            grading_max=inst_request.grading_max,
-            period_mode=inst_request.period_mode,
-            status='ACTIVE',
-            enable_parents=inst_request.enable_parents,
+            name            = inst_request.institution_name,
+            nit             = inst_request.nit,
+            logo_url        = inst_request.logo_url,
+            primary_color   = inst_request.primary_color,
+            secondary_color = inst_request.secondary_color,
+            grading_min     = inst_request.grading_min,
+            grading_max     = inst_request.grading_max,
+            period_mode     = inst_request.period_mode,
+            status          = 'ACTIVE',
+            enable_parents  = inst_request.enable_parents,
         )
 
         # Crear configuración académica con los valores del registro
         AcademicConfig.objects.create(
-            institution=institution,
-            weeks_per_period=inst_request.weeks_per_period,
-            min_graded_activities=inst_request.min_graded_activities,
-            activity_loss_threshold=inst_request.activity_loss_threshold,
-            at_risk_threshold=inst_request.at_risk_threshold,
+            institution             = institution,
+            weeks_per_period        = inst_request.weeks_per_period,
+            min_graded_activities   = inst_request.min_graded_activities,
+            activity_loss_threshold = inst_request.activity_loss_threshold,
+            at_risk_threshold       = inst_request.at_risk_threshold,
         )
 
         # Crear usuario RECTOR
         rector = User.objects.create(
-            name=inst_request.rector_name,
-            email=inst_request.rector_email,
-            password=hashed,
-            role='RECTOR',
-            is_active=True,
-            requires_2fa=True,
+            name         = inst_request.rector_name,
+            email        = inst_request.rector_email,
+            password     = hashed,
+            role         = 'RECTOR',
+            is_active    = True,
+            requires_2fa = True,
         )
 
         # Asignar a institución
         StaffMembership.objects.create(
-            user=rector,
-            institution=institution,
-            role='RECTOR',
-            is_active=True,
+            user        = rector,
+            institution = institution,
+            role        = 'RECTOR',
+            is_active   = True,
         )
 
         # Marcar solicitud como aprobada
         InstitutionRequest.objects.filter(pk=pk).update(
-            status='APPROVED',
-            reviewed_by=request.user,
-            reviewed_at=timezone.now(),
+            status      = 'APPROVED',
+            reviewed_by = request.user,
+            reviewed_at = timezone.now(),
         )
 
         return Response({
-            'message': 'Institución creada correctamente.',
+            'message':        'Institución creada correctamente.',
             'institution_id': str(institution.id),
-            'rector_email': inst_request.rector_email,
-            'temp_password': temp_password,
+            'rector_email':   inst_request.rector_email,
+            'temp_password':  temp_password,
         })

@@ -9,13 +9,6 @@ Creado       : 2026-05-25
 Dependencias : djangorestframework, openpyxl, config.permissions, students.models
 """
 
-import bcrypt as bcrypt_lib
-from config.permissions import IsStaff, IsAdmin, IsStaffOrParent, IsStudent
-from institutions.serializers import InstitutionSerializer
-from institutions.models import Institution, StaffMembership
-from accounts.models import User
-from .serializers import ParentSerializer, StudentSerializer, StudentImportSerializer
-from .models import Parent, Student, StudentImport
 import logging
 import openpyxl
 from django.utils import timezone
@@ -28,6 +21,14 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
 logger = logging.getLogger(__name__)
+
+from .models import Parent, Student, StudentImport
+from .serializers import ParentSerializer, StudentSerializer, StudentImportSerializer
+from accounts.models import User
+from institutions.models import Institution, StaffMembership
+from institutions.serializers import InstitutionSerializer
+from config.permissions import IsStaff, IsAdmin, IsStaffOrParent, IsStudent
+import bcrypt as bcrypt_lib
 
 
 class ParentListView(APIView):
@@ -64,9 +65,9 @@ class StudentListView(APIView):
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        group_id = request.query_params.get('group_id')
-        grade_id = request.query_params.get('grade_id')
-        course_id = request.query_params.get('course_id')
+        group_id       = request.query_params.get('group_id')
+        grade_id       = request.query_params.get('grade_id')
+        course_id      = request.query_params.get('course_id')
 
         qs = Student.objects.select_related(
             'user', 'parent__user', 'group', 'grade', 'institution'
@@ -349,7 +350,6 @@ class StudentImportListView(APIView):
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         return Response(StudentImportSerializer(qs, many=True).data)
-
 
 class StudentParentLinkView(APIView):
     permission_classes = [IsAdmin]

@@ -7,7 +7,8 @@ cuenta bloqueada, usuario inexistente, flujo 2FA.
 import pytest
 import bcrypt
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -73,18 +74,21 @@ class TestLoginView:
         assert resp.status_code == 400
 
     def test_login_incrementa_failed_attempts(self):
+        from accounts.models import User
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=0)
         self.client.post(URL, {'email': user.email, 'password': 'MalPassw0rd!'}, format='json')
         user.refresh_from_db()
         assert user.failed_attempts == 1
 
     def test_login_exitoso_resetea_failed_attempts(self):
+        from accounts.models import User
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=3)
         self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
         user.refresh_from_db()
         assert user.failed_attempts == 0
 
     def test_login_cinco_intentos_bloquea_cuenta(self):
+        from accounts.models import User
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=4)
         resp = self.client.post(URL, {'email': user.email, 'password': 'Mal!'}, format='json')
         assert resp.status_code == 401
