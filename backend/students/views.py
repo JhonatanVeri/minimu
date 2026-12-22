@@ -32,6 +32,8 @@ logger = logging.getLogger(__name__)
 
 
 class ParentListView(APIView):
+    """Padres de familia."""
+
     permission_classes = [IsAdmin]
 
     @extend_schema(
@@ -43,6 +45,7 @@ class ParentListView(APIView):
         tags=['students'],
     )
     def get(self, request):
+        """Lista los padres, con filtro opcional por institución de sus hijos."""
         institution_id = request.query_params.get('institution_id')
         qs = Parent.objects.select_related('user').all()
         if institution_id:
@@ -51,6 +54,8 @@ class ParentListView(APIView):
 
 
 class StudentListView(APIView):
+    """Listado y alta de estudiantes."""
+
     permission_classes = [IsStaff]
 
     @extend_schema(
@@ -64,6 +69,7 @@ class StudentListView(APIView):
         tags=['students'],
     )
     def get(self, request):
+        """Lista estudiantes filtrando por institución, grupo, grado o curso."""
         institution_id = request.query_params.get('institution_id')
         group_id       = request.query_params.get('group_id')
         grade_id       = request.query_params.get('grade_id')
@@ -86,6 +92,10 @@ class StudentListView(APIView):
         return Response(StudentSerializer(qs, many=True).data)
 
     def post(self, request):
+        """
+        Crea el estudiante con una contraseña temporal y lo vincula a una cuenta de padre generada a
+        partir de su correo.
+        """
         name = request.data.get('name', '').strip()
         email = request.data.get('email', '').strip()
         document_number = request.data.get('document_number', '').strip()
@@ -201,6 +211,8 @@ Equipo MINIMU
 
 
 class StudentDetailView(APIView):
+    """Detalle de un estudiante."""
+
     permission_classes = [IsStaffOrParent]
 
     @extend_schema(
@@ -209,6 +221,7 @@ class StudentDetailView(APIView):
         tags=['students'],
     )
     def get(self, request, pk):
+        """Devuelve los datos de un estudiante."""
         try:
             student = Student.objects.select_related(
                 'user', 'parent__user', 'group', 'grade'
@@ -222,6 +235,8 @@ class StudentDetailView(APIView):
 
 
 class StudentImportView(APIView):
+    """Carga masiva de estudiantes."""
+
     permission_classes = [IsAdmin]
 
     @extend_schema(
@@ -234,6 +249,11 @@ class StudentImportView(APIView):
         tags=['students'],
     )
     def post(self, request):
+        """
+        Importa estudiantes desde un Excel (nombre, correo, contraseña, documento, grupo, grado y
+        correo del padre). Cada fila se procesa por separado y los errores quedan registrados en la
+        importación.
+        """
         file = request.FILES.get('file')
         institution_id = request.data.get('institution_id')
 
@@ -334,6 +354,8 @@ class StudentImportView(APIView):
 
 
 class StudentImportListView(APIView):
+    """Historial de cargas masivas."""
+
     permission_classes = [IsAdmin]
 
     @extend_schema(
@@ -345,6 +367,7 @@ class StudentImportListView(APIView):
         tags=['students'],
     )
     def get(self, request):
+        """Lista las importaciones, de la más reciente a la más antigua."""
         institution_id = request.query_params.get('institution_id')
         qs = StudentImport.objects.all().order_by('-created_at')
         if institution_id:
@@ -353,9 +376,15 @@ class StudentImportListView(APIView):
 
 
 class StudentParentLinkView(APIView):
+    """Vinculación de un padre con un estudiante."""
+
     permission_classes = [IsAdmin]
 
     def post(self, request, pk):
+        """
+        Asocia al estudiante el padre indicado por correo; si no existe lo crea y le envía una
+        contraseña temporal.
+        """
         parent_name = request.data.get('parent_name', '').strip()
         parent_email = request.data.get('parent_email', '').strip()
         parent_phone = request.data.get('parent_phone', '').strip()
@@ -445,6 +474,7 @@ class StudentMeView(APIView):
     permission_classes = [IsStudent]
 
     def get(self, request):
+        """Devuelve el perfil académico del estudiante autenticado."""
         try:
             student = Student.objects.select_related(
                 'user', 'grade', 'group', 'institution'
@@ -467,6 +497,7 @@ class MyChildrenView(APIView):
     permission_classes = [IsStaffOrParent]
 
     def get(self, request):
+        """Lista los hijos del padre autenticado; devuelve una lista vacía si no es padre."""
         try:
             parent = Parent.objects.get(user=request.user)
         except Parent.DoesNotExist:

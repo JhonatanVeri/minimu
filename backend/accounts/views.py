@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 
 def _build_tokens(user):
+    """Genera los tokens JWT de acceso y refresco, con rol, nombre y correo como claims."""
     from rest_framework_simplejwt.tokens import RefreshToken
     refresh = RefreshToken.for_user(user)
     refresh['role']  = user.role
@@ -47,6 +48,7 @@ def _build_tokens(user):
 
 
 def _generate_otp():
+    """Devuelve un código numérico de 6 dígitos para la verificación en dos pasos."""
     return ''.join(random.choices(string.digits, k=6))
 
 
@@ -55,6 +57,8 @@ LOCKOUT_MINUTES     = 15
 
 
 class LoginView(APIView):
+    """Inicio de sesión con correo y contraseña, con bloqueo por intentos fallidos y código por correo."""
+
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -64,6 +68,11 @@ class LoginView(APIView):
         tags=['auth'],
     )
     def post(self, request):
+        """
+        Valida las credenciales y envía un código de verificación; los tokens se entregan al
+        confirmarlo. Cada contraseña errada suma un intento y puede bloquear la cuenta. Si ya hay un
+        código vigente no se envía otro.
+        """
         serializer = LoginSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -170,8 +179,11 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
+    """Cierre de sesión."""
+
     @extend_schema(summary='Logout', request=None, responses={200: OpenApiTypes.OBJECT}, tags=['auth'])
     def post(self, request):
+        """Invalida el token de refresco recibido, si viene en la petición."""
         from rest_framework_simplejwt.tokens import RefreshToken, TokenError
         refresh_token = request.data.get('refresh')
         if refresh_token:
@@ -184,9 +196,12 @@ class LogoutView(APIView):
 
 
 class TOTPSetupView(APIView):
+    """Endpoint retirado de configuración TOTP."""
+
     permission_classes = [AllowAny]
 
     def post(self, request):
+        """Responde 410: el código ahora se envía por correo al iniciar sesión."""
         return Response(
             {'error': 'El código se envía por correo automáticamente al hacer login.'},
             status=status.HTTP_410_GONE
@@ -194,6 +209,8 @@ class TOTPSetupView(APIView):
 
 
 class TOTPVerifyView(APIView):
+    """Segundo paso del inicio de sesión."""
+
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -203,6 +220,10 @@ class TOTPVerifyView(APIView):
         tags=['auth'],
     )
     def post(self, request):
+        """
+        Comprueba el código enviado por correo, lo marca como usado y entrega los tokens y datos del
+        usuario.
+        """
         serializer = TOTPVerifySerializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -245,9 +266,12 @@ class TOTPVerifyView(APIView):
 
 
 class UserListView(APIView):
+    """Administración global de usuarios, solo para SUPERADMIN."""
+
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
+        """Lista todos los usuarios, del más reciente al más antiguo."""
         users = User.objects.all().order_by('-created_at')
         data = [
             {
@@ -264,6 +288,7 @@ class UserListView(APIView):
         return Response(data)
 
     def post(self, request):
+        """Crea un usuario con cualquier rol; exige correo único y contraseña de al menos 8 caracteres."""
         name     = (request.data.get('name') or '').strip()
         email    = (request.data.get('email') or '').strip().lower()
         password = request.data.get('password') or ''
@@ -369,6 +394,7 @@ class UserMeView(APIView):
     """GET / PATCH del usuario autenticado (perfil + avatar)."""
 
     def get(self, request):
+        """Devuelve el perfil del usuario autenticado."""
         u = request.user
         return Response({
             'id':     str(u.id),
@@ -381,6 +407,7 @@ class UserMeView(APIView):
         })
 
     def patch(self, request):
+        """Actualiza nombre, avatar, idioma o tema del usuario autenticado."""
         u      = request.user
         fields = {}
         if 'name' in request.data:
@@ -417,6 +444,7 @@ class PasswordChangeView(APIView):
     """PATCH /auth/me/password/ — cambia la contraseña del usuario autenticado."""
 
     def post(self, request):
+        """Cambia la contraseña del usuario autenticado tras verificar la actual."""
         user             = request.user
         current_password = request.data.get('current_password', '')
         new_password     = request.data.get('new_password', '')
@@ -446,6 +474,8 @@ _RESET_GENERIC_MSG = {'message': 'Si el correo está registrado recibirás un en
 
 
 class PasswordResetRequestView(APIView):
+    """Solicitud pública de recuperación de contraseña."""
+
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -455,6 +485,10 @@ class PasswordResetRequestView(APIView):
         tags=['auth'],
     )
     def post(self, request):
+        """
+        Envía un enlace de un solo uso válido por una hora. La respuesta es la misma exista o no el
+        correo, para no revelar qué cuentas hay.
+        """
         email = request.data.get('email', '').strip().lower()
         if not email:
             return Response({'error': 'Email requerido'}, status=status.HTTP_400_BAD_REQUEST)
@@ -505,6 +539,8 @@ class PasswordResetRequestView(APIView):
 
 
 class PasswordResetConfirmView(APIView):
+    """Confirmación pública de la nueva contraseña."""
+
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -517,6 +553,10 @@ class PasswordResetConfirmView(APIView):
         tags=['auth'],
     )
     def post(self, request):
+        """
+        Aplica la nueva contraseña si el token es válido, levanta el bloqueo de la cuenta y marca el
+        token como usado.
+        """
         token    = request.data.get('token', '').strip()
         # NO aplicar .strip() a la contraseña — puede tener espacios intencionales
         password = request.data.get('password', '')

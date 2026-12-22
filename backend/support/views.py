@@ -13,10 +13,13 @@ from .serializers import (
 
 
 def _is_superadmin(user):
+    """Indica si el usuario está autenticado y es SUPERADMIN."""
     return user.is_authenticated and getattr(user, 'role', None) == 'SUPERADMIN'
 
 
 class SupportTicketListView(APIView):
+    """Tickets de soporte."""
+
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -28,6 +31,7 @@ class SupportTicketListView(APIView):
         tags=['support'],
     )
     def get(self, request):
+        """Lista los tickets con sus mensajes, solo para SUPERADMIN."""
         if not _is_superadmin(request.user):
             return Response({'error': 'No autorizado'}, status=status.HTTP_403_FORBIDDEN)
         qs = SupportTicket.objects.prefetch_related('messages').all()
@@ -41,6 +45,7 @@ class SupportTicketListView(APIView):
         tags=['support'],
     )
     def post(self, request):
+        """Abre un ticket, también sin sesión; con sesión toma nombre y correo del usuario."""
         data = dict(request.data)
 
         if request.user.is_authenticated:
@@ -74,9 +79,12 @@ class SupportTicketListView(APIView):
 
 
 class SupportTicketDetailView(APIView):
+    """Consulta y cambio de estado de un ticket."""
+
     permission_classes = [AllowAny]
 
     def _get(self, pk):
+        """Devuelve el ticket con sus mensajes, o None."""
         try:
             return SupportTicket.objects.prefetch_related('messages').get(pk=pk)
         except SupportTicket.DoesNotExist:
@@ -88,6 +96,7 @@ class SupportTicketDetailView(APIView):
         tags=['support'],
     )
     def get(self, request, pk):
+        """Devuelve el ticket; cualquiera que conozca su identificador puede verlo."""
         ticket = self._get(pk)
         if not ticket:
             return Response({'error': 'Ticket no encontrado'}, status=status.HTTP_404_NOT_FOUND)
@@ -95,6 +104,7 @@ class SupportTicketDetailView(APIView):
 
     @extend_schema(summary='Cambiar estado del ticket (superadmin)', tags=['support'])
     def patch(self, request, pk):
+        """Cambia el estado del ticket, solo para SUPERADMIN."""
         if not _is_superadmin(request.user):
             return Response({'error': 'No autorizado'}, status=status.HTTP_403_FORBIDDEN)
         ticket = self._get(pk)
@@ -109,10 +119,16 @@ class SupportTicketDetailView(APIView):
 
 
 class SupportMessageCreateView(APIView):
+    """Mensajes dentro de un ticket."""
+
     permission_classes = [AllowAny]
 
     @extend_schema(summary='Enviar mensaje en un ticket', tags=['support'])
     def post(self, request, pk):
+        """
+        Agrega un mensaje si el ticket no está cerrado; la respuesta de soporte pasa un ticket
+        abierto a en progreso.
+        """
         try:
             ticket = SupportTicket.objects.get(pk=pk)
         except SupportTicket.DoesNotExist:
