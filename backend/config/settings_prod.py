@@ -1,4 +1,4 @@
-from .settings import *
+from .settings import *  # noqa: F401, F403
 import os
 
 DEBUG = False
@@ -6,15 +6,15 @@ DEBUG = False
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',')
 
 # Seguridad HTTPS
-SECURE_PROXY_SSL_HEADER    = ('HTTP_X_FORWARDED_PROTO', 'https')
-SECURE_SSL_REDIRECT        = True
-SESSION_COOKIE_SECURE      = True
-CSRF_COOKIE_SECURE         = True
-SECURE_HSTS_SECONDS        = 31536000
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 # Static files
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # noqa: F405
 STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'
 
 # CORS — solo el dominio del frontend

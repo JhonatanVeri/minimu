@@ -5,6 +5,6 @@ from .views import (
 )
 
 urlpatterns = [
-    path('',                      InstitutionRequestListView.as_view(),  name='request-list'),
-    path('<uuid:pk>/review/',     InstitutionRequestReviewView.as_view(), name='request-review'),
+    path('', InstitutionRequestListView.as_view(), name='request-list'),
+    path('<uuid:pk>/review/', InstitutionRequestReviewView.as_view(), name='request-review'),
 ]

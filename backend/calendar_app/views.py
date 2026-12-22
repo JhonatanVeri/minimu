@@ -37,8 +37,8 @@ class CalendarEventListView(APIView):
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        from_date      = request.query_params.get('from_date')
-        to_date        = request.query_params.get('to_date')
+        from_date = request.query_params.get('from_date')
+        to_date = request.query_params.get('to_date')
 
         qs = CalendarEvent.objects.select_related('created_by').all()
         if institution_id:

@@ -3,12 +3,12 @@ from .settings import *  # noqa: F401, F403
 # Base de datos de pruebas — se crea y destruye automáticamente por pytest-django
 DATABASES = {
     'default': {
-        'ENGINE':   'django.db.backends.postgresql',
-        'NAME':     'minimu_test',
-        'USER':     env('DB_USER'),
-        'PASSWORD': env('DB_PASSWORD'),
-        'HOST':     env('DB_HOST', default='localhost'),
-        'PORT':     env('DB_PORT', default='5432'),
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'minimu_test',
+        'USER': env('DB_USER'),  # noqa: F405
+        'PASSWORD': env('DB_PASSWORD'),  # noqa: F405
+        'HOST': env('DB_HOST', default='localhost'),  # noqa: F405
+        'PORT': env('DB_PORT', default='5432'),  # noqa: F405
         'TEST': {
             'NAME': 'minimu_test',
         },

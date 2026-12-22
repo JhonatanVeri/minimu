@@ -39,9 +39,9 @@ class GradeRecordListView(APIView):
     )
     def get(self, request):
         institution_id = request.query_params.get('institution_id')
-        student_id     = request.query_params.get('student_id')
-        course_id      = request.query_params.get('course_id')
-        period_id      = request.query_params.get('period_id')
+        student_id = request.query_params.get('student_id')
+        course_id = request.query_params.get('course_id')
+        period_id = request.query_params.get('period_id')
 
         qs = GradeRecord.objects.select_related(
             'student__user', 'course__subject',

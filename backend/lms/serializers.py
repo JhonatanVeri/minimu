@@ -13,7 +13,7 @@ from .models import (
 
 class CourseWeekSerializer(serializers.ModelSerializer):
     class Meta:
-        model  = CourseWeek
+        model = CourseWeek
         fields = [
             'id', 'course', 'institution', 'week_number',
             'title', 'description', 'is_enabled', 'enabled_at',
@@ -27,7 +27,7 @@ class CourseWeekSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, data):
-        course      = data.get('course')
+        course = data.get('course')
         week_number = data.get('week_number')
         if self.instance is None and course and week_number:
             if CourseWeek.objects.filter(course=course, week_number=week_number).exists():
@@ -41,7 +41,7 @@ class CourseWeekSerializer(serializers.ModelSerializer):
 
 class ActivityResourceSerializer(serializers.ModelSerializer):
     class Meta:
-        model  = ActivityResource
+        model = ActivityResource
         fields = ['id', 'type', 'label', 'url', 'created_at']
         read_only_fields = ['id', 'created_at']
 
@@ -50,7 +50,7 @@ class ActivitySerializer(serializers.ModelSerializer):
     resources = ActivityResourceSerializer(many=True, read_only=True)
 
     class Meta:
-        model  = Activity
+        model = Activity
         fields = [
             'id', 'course_week', 'course', 'institution', 'created_by',
             'title', 'instructions', 'type', 'is_graded',
@@ -61,10 +61,10 @@ class ActivitySerializer(serializers.ModelSerializer):
         extra_kwargs = {'course_week': {'required': False, 'allow_null': True}}
 
     def validate(self, data):
-        opens_at  = data.get('opens_at')
+        opens_at = data.get('opens_at')
         closes_at = data.get('closes_at')
-        course    = data.get('course')
-        week      = data.get('course_week')
+        course = data.get('course')
+        week = data.get('course_week')
         if opens_at and closes_at and closes_at <= opens_at:
             raise serializers.ValidationError(
                 {'closes_at': 'La fecha de cierre debe ser posterior a la de apertura.'}
@@ -80,7 +80,7 @@ class ActivitySerializer(serializers.ModelSerializer):
 
 class FormOptionSerializer(serializers.ModelSerializer):
     class Meta:
-        model  = FormOption
+        model = FormOption
         fields = ['id', 'order_index', 'text', 'is_correct']
         read_only_fields = ['id']
 
@@ -88,7 +88,7 @@ class FormOptionSerializer(serializers.ModelSerializer):
 class FormOptionStudentSerializer(serializers.ModelSerializer):
     """Para estudiantes: oculta is_correct."""
     class Meta:
-        model  = FormOption
+        model = FormOption
         fields = ['id', 'order_index', 'text']
         read_only_fields = ['id']
 
@@ -98,7 +98,7 @@ class FormQuestionSerializer(serializers.ModelSerializer):
     options = FormOptionSerializer(many=True, read_only=True)
 
     class Meta:
-        model  = FormQuestion
+        model = FormQuestion
         fields = [
             'id', 'order_index', 'question', 'type',
             'points', 'options_per_student', 'options', 'created_at'
@@ -119,7 +119,7 @@ class FormQuestionSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         q_type = data.get('type', QuestionType.MULTIPLE)
-        ops    = data.get('options_per_student')
+        ops = data.get('options_per_student')
         if q_type == QuestionType.OPEN and ops is not None:
             raise serializers.ValidationError(
                 {'options_per_student': 'Las preguntas abiertas no usan banco de opciones.'}
@@ -134,10 +134,10 @@ def _student_options(question, student_id: str) -> list:
     - Completa con incorrectas elegidas deterministamente (seed = md5(student+question)).
     - Si options_per_student es None → devuelve todas en orden aleatorio por estudiante.
     """
-    all_opts   = list(question.options.all())
-    n          = question.options_per_student or len(all_opts)
-    correct    = [o for o in all_opts if o.is_correct]
-    incorrect  = [o for o in all_opts if not o.is_correct]
+    all_opts = list(question.options.all())
+    n = question.options_per_student or len(all_opts)
+    correct = [o for o in all_opts if o.is_correct]
+    incorrect = [o for o in all_opts if not o.is_correct]
 
     # Seed determinista: mismo estudiante siempre ve las mismas opciones
     seed = int(hashlib.md5(f"{student_id}{question.id}".encode()).hexdigest(), 16)
@@ -151,8 +151,8 @@ def _student_options(question, student_id: str) -> list:
         return lst
 
     shuffled_incorrect = seeded_shuffle(incorrect, seed)
-    slots_for_wrong    = max(0, n - len(correct))
-    selected           = correct + shuffled_incorrect[:slots_for_wrong]
+    slots_for_wrong = max(0, n - len(correct))
+    selected = correct + shuffled_incorrect[:slots_for_wrong]
 
     # Mezclar el resultado final con otro seed
     return seeded_shuffle(selected, seed >> 8)
@@ -168,7 +168,7 @@ class FormQuestionStudentSerializer(serializers.ModelSerializer):
     options = serializers.SerializerMethodField()
 
     class Meta:
-        model  = FormQuestion
+        model = FormQuestion
         fields = ['id', 'order_index', 'question', 'type', 'points', 'options']
         read_only_fields = ['id']
 
@@ -185,7 +185,7 @@ class FormSerializer(serializers.ModelSerializer):
     questions = FormQuestionSerializer(many=True, read_only=True)
 
     class Meta:
-        model  = Form
+        model = Form
         fields = [
             'id', 'activity', 'time_limit_min',
             'shuffle_q', 'shuffle_a', 'questions', 'created_at'
@@ -206,7 +206,7 @@ class FormStudentSerializer(serializers.ModelSerializer):
     questions = serializers.SerializerMethodField()
 
     class Meta:
-        model  = Form
+        model = Form
         fields = ['id', 'activity', 'time_limit_min', 'questions']
         read_only_fields = ['id']
 
@@ -229,7 +229,7 @@ class ForumPostSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source='author.name', read_only=True)
 
     class Meta:
-        model  = ForumPost
+        model = ForumPost
         fields = [
             'id', 'forum', 'author', 'author_name',
             'parent', 'body', 'is_deleted',
@@ -251,7 +251,7 @@ class ForumSerializer(serializers.ModelSerializer):
         return ForumPostSerializer(qs, many=True).data
 
     class Meta:
-        model  = Forum
+        model = Forum
         fields = ['id', 'activity', 'type', 'posts', 'created_at']
         read_only_fields = ['id', 'created_at']
 
@@ -259,11 +259,11 @@ class ForumSerializer(serializers.ModelSerializer):
 # ── Entregas ──────────────────────────────────────────────────────────────────
 
 class SubmissionSerializer(serializers.ModelSerializer):
-    student_name   = serializers.CharField(source='student.user.name', read_only=True)
+    student_name = serializers.CharField(source='student.user.name', read_only=True)
     activity_title = serializers.CharField(source='activity.title', read_only=True)
 
     class Meta:
-        model  = Submission
+        model = Submission
         fields = [
             'id', 'activity', 'activity_title',
             'student', 'student_name',
@@ -276,8 +276,8 @@ class SubmissionSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         activity = data.get('activity')
-        student  = data.get('student')
-        score    = data.get('score')
+        student = data.get('student')
+        score = data.get('score')
 
         if self.instance is None and activity and student:
             if Submission.objects.filter(activity=activity, student=student).exists():
@@ -310,7 +310,7 @@ class FormResponseSerializer(serializers.ModelSerializer):
     question_type = serializers.CharField(source='question.type', read_only=True)
 
     class Meta:
-        model  = FormResponse
+        model = FormResponse
         fields = [
             'id', 'submission', 'question', 'question_type',
             'selected_option', 'text_answer', 'is_correct', 'created_at'
@@ -318,9 +318,9 @@ class FormResponseSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'is_correct', 'created_at', 'question_type']
 
     def validate(self, data):
-        question   = data.get('question')
-        option     = data.get('selected_option')
-        text       = data.get('text_answer', '').strip() if data.get('text_answer') else ''
+        question = data.get('question')
+        option = data.get('selected_option')
+        text = data.get('text_answer', '').strip() if data.get('text_answer') else ''
         submission = data.get('submission')
 
         if not question:
@@ -358,7 +358,7 @@ class FormResponseSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         question = validated_data.get('question')
-        option   = validated_data.get('selected_option')
+        option = validated_data.get('selected_option')
 
         # Auto-calificación para MULTIPLE y TRUE_FALSE
         if question and question.type != QuestionType.OPEN and option:
@@ -373,10 +373,10 @@ class FormResponseSerializer(serializers.ModelSerializer):
 
 class StudentCourseStatusSerializer(serializers.ModelSerializer):
     student_name = serializers.CharField(source='student.user.name', read_only=True)
-    course_name  = serializers.CharField(source='course.subject.name', read_only=True)
+    course_name = serializers.CharField(source='course.subject.name', read_only=True)
 
     class Meta:
-        model  = StudentCourseStatus
+        model = StudentCourseStatus
         fields = [
             'id', 'student', 'student_name',
             'course', 'course_name',

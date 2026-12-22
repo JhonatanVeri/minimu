@@ -14,10 +14,9 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
-from students.models import Student
 from .models import (
     CourseWeek, Activity, Form, FormQuestion, FormOption,
-    Forum, ForumPost, Submission, FormResponse, StudentCourseStatus,
+    Forum, ForumPost, Submission, StudentCourseStatus,
 )
 from .serializers import (
     CourseWeekSerializer, ActivitySerializer,
@@ -77,14 +76,22 @@ class CourseWeekDetailView(APIView):
         except CourseWeek.DoesNotExist:
             return None
 
-    @extend_schema(summary='Detalle de semana', responses={200: CourseWeekSerializer, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    @extend_schema(summary='Detalle de semana',
+                   responses={200: CourseWeekSerializer,
+                              404: OpenApiTypes.OBJECT},
+                   tags=['lms'])
     def get(self, request, pk):
         week = self._get(pk)
         if not week:
             return Response({'error': 'Semana no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         return Response(CourseWeekSerializer(week).data)
 
-    @extend_schema(summary='Actualizar semana', request=CourseWeekSerializer, responses={200: CourseWeekSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    @extend_schema(summary='Actualizar semana',
+                   request=CourseWeekSerializer,
+                   responses={200: CourseWeekSerializer,
+                              400: OpenApiTypes.OBJECT,
+                              404: OpenApiTypes.OBJECT},
+                   tags=['lms'])
     def patch(self, request, pk):
         week = self._get(pk)
         if not week:
@@ -95,7 +102,8 @@ class CourseWeekDetailView(APIView):
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @extend_schema(summary='Eliminar semana (y sus actividades)', responses={204: None, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    @extend_schema(summary='Eliminar semana (y sus actividades)',
+                   responses={204: None, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def delete(self, request, pk):
         week = self._get(pk)
         if not week:
@@ -116,14 +124,20 @@ class ActivityDetailView(APIView):
         except Activity.DoesNotExist:
             return None
 
-    @extend_schema(summary='Detalle de actividad', responses={200: ActivitySerializer, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    @extend_schema(summary='Detalle de actividad',
+                   responses={200: ActivitySerializer, 404: OpenApiTypes.OBJECT}, tags=['lms'])
     def get(self, request, pk):
         activity = self._get(pk)
         if not activity:
             return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         return Response(ActivitySerializer(activity).data)
 
-    @extend_schema(summary='Actualizar actividad', request=ActivitySerializer, responses={200: ActivitySerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    @extend_schema(summary='Actualizar actividad',
+                   request=ActivitySerializer,
+                   responses={200: ActivitySerializer,
+                              400: OpenApiTypes.OBJECT,
+                              404: OpenApiTypes.OBJECT},
+                   tags=['lms'])
     def patch(self, request, pk):
         activity = self._get(pk)
         if not activity:
@@ -153,16 +167,16 @@ class ActivityListView(APIView):
         summary='Listar actividades',
         parameters=[
             OpenApiParameter('course_id', OpenApiTypes.UUID, description='Filtrar por curso'),
-            OpenApiParameter('week_id',   OpenApiTypes.UUID, description='Filtrar por semana'),
-            OpenApiParameter('group_id',  OpenApiTypes.UUID, description='Filtrar por grupo (útil para padres)'),
+            OpenApiParameter('week_id', OpenApiTypes.UUID, description='Filtrar por semana'),
+            OpenApiParameter('group_id', OpenApiTypes.UUID, description='Filtrar por grupo (útil para padres)'),
         ],
         responses={200: ActivitySerializer(many=True)},
         tags=['lms'],
     )
     def get(self, request):
         course_id = request.query_params.get('course_id')
-        week_id   = request.query_params.get('week_id')
-        group_id  = request.query_params.get('group_id')
+        week_id = request.query_params.get('week_id')
+        group_id = request.query_params.get('group_id')
         qs = Activity.objects.prefetch_related('resources').all()
         if course_id:
             qs = qs.filter(course_id=course_id)
@@ -439,7 +453,7 @@ class SubmissionListView(APIView):
     )
     def get(self, request):
         activity_id = request.query_params.get('activity_id')
-        student_id  = request.query_params.get('student_id')
+        student_id = request.query_params.get('student_id')
         qs = Submission.objects.select_related('student__user', 'activity').all()
         # Estudiante solo ve sus propias entregas
         if request.user.role == 'STUDENT':
@@ -491,7 +505,11 @@ class SubmissionDetailView(APIView):
         except Submission.DoesNotExist:
             return None
 
-    @extend_schema(summary='Detalle de entrega', responses={200: SubmissionSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT}, tags=['lms'])
+    @extend_schema(summary='Detalle de entrega',
+                   responses={200: SubmissionSerializer,
+                              403: OpenApiTypes.OBJECT,
+                              404: OpenApiTypes.OBJECT},
+                   tags=['lms'])
     def get(self, request, pk):
         submission = self._get(pk)
         if not submission:
@@ -516,7 +534,7 @@ class SubmissionDetailView(APIView):
         from django.utils import timezone as tz
         data['graded_by'] = str(request.user.id)
         data['graded_at'] = tz.now().isoformat()
-        data['status']    = 'GRADED'
+        data['status'] = 'GRADED'
         serializer = SubmissionSerializer(submission, data=data, partial=True)
         if serializer.is_valid():
             serializer.save()
@@ -540,10 +558,11 @@ class ForumPostDeleteView(APIView):
         except ForumPost.DoesNotExist:
             return Response({'error': 'Post no encontrado'}, status=status.HTTP_404_NOT_FOUND)
 
-        is_author  = str(post.author_id) == str(request.user.id)
+        is_author = str(post.author_id) == str(request.user.id)
         is_teacher = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
         if not (is_author or is_teacher):
-            return Response({'error': 'Solo el autor o un docente pueden eliminar este post.'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'error': 'Solo el autor o un docente pueden eliminar este post.'},
+                            status=status.HTTP_403_FORBIDDEN)
 
         ForumPost.objects.filter(pk=pk).update(is_deleted=True)
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -595,10 +614,10 @@ class StudentCourseStatusListView(APIView):
         tags=['lms'],
     )
     def get(self, request):
-        student_id     = request.query_params.get('student_id')
-        course_id      = request.query_params.get('course_id')
+        student_id = request.query_params.get('student_id')
+        course_id = request.query_params.get('course_id')
         institution_id = request.query_params.get('institution_id')
-        status_filter  = request.query_params.get('status')
+        status_filter = request.query_params.get('status')
 
         qs = StudentCourseStatus.objects.select_related(
             'student__user', 'course__subject'

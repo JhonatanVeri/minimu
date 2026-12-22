@@ -4,13 +4,13 @@ from institutions.models import Institution
 
 
 class GradeRecordSerializer(serializers.ModelSerializer):
-    student_name    = serializers.CharField(source='student.user.name', read_only=True)
-    course_name     = serializers.CharField(source='course.subject.name', read_only=True)
-    period_name     = serializers.CharField(source='academic_period.name', read_only=True)
+    student_name = serializers.CharField(source='student.user.name', read_only=True)
+    course_name = serializers.CharField(source='course.subject.name', read_only=True)
+    period_name = serializers.CharField(source='academic_period.name', read_only=True)
     created_by_name = serializers.CharField(source='created_by.name', read_only=True)
 
     class Meta:
-        model  = GradeRecord
+        model = GradeRecord
         fields = [
             'id', 'student', 'student_name',
             'course', 'course_name',
@@ -28,17 +28,17 @@ class GradeRecordSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         institution = data.get('institution')
-        score       = data.get('score')
-        student     = data.get('student')
-        course      = data.get('course')
-        period      = data.get('academic_period')
+        score = data.get('score')
+        student = data.get('student')
+        course = data.get('course')
+        period = data.get('academic_period')
 
         # Rango de nota según configuración de la institución
         if score is not None and institution:
             try:
                 from institutions.models import AcademicConfig
-                config = AcademicConfig.objects.get(institution=institution)
-                inst   = Institution.objects.get(pk=institution.pk)
+                AcademicConfig.objects.get(institution=institution)
+                inst = Institution.objects.get(pk=institution.pk)
                 if score < inst.grading_min:
                     raise serializers.ValidationError(
                         {'score': f'La nota mínima permitida es {inst.grading_min}.'}

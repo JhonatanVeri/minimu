@@ -28,7 +28,7 @@ def create_true_false_options(sender, instance, created, **kwargs):
         return
     FormOption.objects.bulk_create([
         FormOption(question=instance, order_index=0, text='Verdadero', is_correct=True),
-        FormOption(question=instance, order_index=1, text='Falso',     is_correct=False),
+        FormOption(question=instance, order_index=1, text='Falso', is_correct=False),
     ])
 
 

@@ -46,7 +46,8 @@ def custom_exception_handler(exc, context):
             )
         if isinstance(pg_error, psycopg2.errors.ForeignKeyViolation):
             return Response(
-                {'error': 'Referencia inválida. El recurso relacionado no existe.', 'detail': str(pg_error).split('\n')[0]},
+                {'error': 'Referencia inválida. El recurso relacionado no existe.', 'detail': str(pg_error).split('\n')[
+                    0]},
                 status=status.HTTP_400_BAD_REQUEST
             )
         if isinstance(pg_error, psycopg2.errors.NotNullViolation):

@@ -34,7 +34,8 @@ class IsDirector(BasePermission):
 
 class IsTeacher(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
+        return request.user.is_authenticated and request.user.role in (
+            'SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
 
 
 class IsStudent(BasePermission):
@@ -49,6 +50,7 @@ class IsParent(BasePermission):
 
 class IsStaff(BasePermission):
     """Cualquier rol de staff — no estudiantes ni padres."""
+
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.role in (
             'SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER'
@@ -75,6 +77,7 @@ class BelongsToInstitution(BasePermission):
     en la institución indicada en el query param institution_id.
     SUPERADMIN siempre pasa.
     """
+
     def has_permission(self, request, view):
         if not request.user.is_authenticated:
             return False

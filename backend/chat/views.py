@@ -24,7 +24,7 @@ from .serializers import (
     ConversationSerializer, DirectMessageSerializer,
     ChannelSerializer, ChannelMessageSerializer,
 )
-from config.permissions import IsStaff, IsStaffOrStudent, IsTeacher
+from config.permissions import IsStaffOrStudent, IsTeacher
 
 
 # ── Conversaciones ────────────────────────────────────────────────────────────
@@ -51,8 +51,8 @@ class ConversationListView(APIView):
         tags=['chat'],
     )
     def post(self, request):
-        user_a_id      = request.data.get('user_a')
-        user_b_id      = request.data.get('user_b')
+        user_a_id = request.data.get('user_a')
+        user_b_id = request.data.get('user_b')
         institution_id = request.data.get('institution')
         if user_a_id and user_b_id:
             a, b = sorted([str(user_a_id), str(user_b_id)])
@@ -155,8 +155,8 @@ class DirectMessageDetailView(APIView):
         msg = self._get(pk)
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
-        is_author  = str(msg.sender_id) == str(request.user.id)
-        is_staff   = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
+        is_author = str(msg.sender_id) == str(request.user.id)
+        is_staff = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
         if not (is_author or is_staff):
             return Response({'error': 'Sin permiso para eliminar este mensaje.'}, status=status.HTTP_403_FORBIDDEN)
 
@@ -305,7 +305,7 @@ class ChannelMessageDetailView(APIView):
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         is_author = str(msg.sender_id) == str(request.user.id)
-        is_staff  = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
+        is_staff = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
         if not (is_author or is_staff):
             return Response({'error': 'Sin permiso para eliminar este mensaje.'}, status=status.HTTP_403_FORBIDDEN)
 
