@@ -11,6 +11,16 @@
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/minimu_shell.dart';
 
+/// Ítems de navegación de este rol (ids de traducción en navLabel).
+const List<NavItem> saNavItems = [
+      NavItem('dashboard',    Icons.dashboard_outlined,       '/sa/dashboard'),
+      NavItem('institutions',Icons.business_outlined,        '/sa/instituciones'),
+      NavItem('requests',  Icons.inbox_outlined,           '/sa/solicitudes'),
+      NavItem('users',     Icons.people_outlined,          '/sa/usuarios'),
+      NavItem('support',      Icons.support_agent_outlined,   '/sa/soporte'),
+      NavItem('settings',       Icons.settings_outlined,        '/sa/config'),
+    ];
+
 // -----------------------------------------------------------------------------
 // Clase        : SaShell
 // Tipo         : StatelessWidget (shell de rol)
@@ -25,14 +35,7 @@ class SaShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MiniumShell(
     title: 'MINIMU — Superadmin',
-    items: const [
-      NavItem('Dashboard',    Icons.dashboard_outlined,       '/sa/dashboard'),
-      NavItem('Instituciones',Icons.business_outlined,        '/sa/instituciones'),
-      NavItem('Solicitudes',  Icons.inbox_outlined,           '/sa/solicitudes'),
-      NavItem('Usuarios',     Icons.people_outlined,          '/sa/usuarios'),
-      NavItem('Soporte',      Icons.support_agent_outlined,   '/sa/soporte'),
-      NavItem('Config',       Icons.settings_outlined,        '/sa/config'),
-    ],
+    items: saNavItems,
     child: child,
   );
 }

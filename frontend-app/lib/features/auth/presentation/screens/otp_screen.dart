@@ -1,40 +1,32 @@
 // =============================================================================
 // Archivo      : lib/features/auth/presentation/screens/otp_screen.dart
-// Descripción  : Pantalla de verificación OTP (segundo factor de autenticación).
-//                Muestra un campo de 6 dígitos, un temporizador circular de
-//                cuenta regresiva y permite reenviar el código al email.
-// Autor        : Jhonatan Vera
-// Creado       : 2026-05-25
-// Modificado   : 2026-05-25
-// Dependencias : dart:async, flutter_bloc, go_router, auth_repository,
-//                auth_cubit, auth_widgets
+// Descripción  : Verificación en dos pasos con casillas OTP (autoverificación al
+//                completar, pegado, autocompletado del sistema), contador de
+//                expiración y reenvío con cuenta regresiva. Estilo Glass.
+// Uso          : context.push('/otp', extra: {'userId': ..., 'emailHint': ...,
+//                'email': ..., 'password': ..., 'retryAfter': 540})
 // =============================================================================
 
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/theme/glass_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/glass/glass.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/auth_cubit.dart';
-import '../widgets/auth_widgets.dart';
+import '../../domain/auth_error.dart';
+import '../../domain/auth_validators.dart';
+import '../widgets/auth_kit.dart';
 
-// -----------------------------------------------------------------------------
-// Clase        : OtpScreen
-// Tipo         : StatefulWidget (pantalla)
-// Descripción  : Pantalla de verificación en dos pasos. Recibe el userId y
-//                emailHint del paso anterior, gestiona el temporizador de
-//                expiración (60 s) y llama a AuthCubit.verify2fa al enviar.
-// Atributos    : userId    — ID del usuario pendiente de verificación
-//                emailHint — email parcialmente enmascarado para mostrar
-//                email     — email completo para reenvío
-//                password  — contraseña para reintento tras expiración
-// Uso          : context.push('/otp', extra: {'userId': ..., ...})
-// -----------------------------------------------------------------------------
 class OtpScreen extends StatefulWidget {
   final String userId;
   final String emailHint;
   final String email;
   final String password;
+  final int retryAfter;
 
   const OtpScreen({
     super.key,
@@ -42,6 +34,7 @@ class OtpScreen extends StatefulWidget {
     required this.emailHint,
     required this.email,
     required this.password,
+    this.retryAfter = 600,
   });
 
   @override
@@ -49,66 +42,71 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState extends State<OtpScreen> {
-  final _codeCtrl = TextEditingController();
+  final _countdown = CountdownController();
+  String _code = '';
+  int _attempt = 0; // cambia tras un error para remontar las casillas
   bool _loading = false;
-  String? _error;
-  int _secondsLeft = 600;
-  Timer? _timer;
+  AuthErrorView? _error;
+  late String _emailHint = widget.emailHint;
 
   @override
   void initState() {
     super.initState();
-    _startTimer();
-  }
-
-  void _startTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_secondsLeft <= 0) {
-        t.cancel();
-      } else {
-        setState(() => _secondsLeft--);
-      }
-    });
+    _countdown.addListener(() => setState(() {}));
+    _countdown.start(widget.retryAfter);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _codeCtrl.dispose();
+    _countdown.dispose();
     super.dispose();
   }
 
-  Future<void> _verify() async {
-    if (_codeCtrl.text.length != 6) {
-      setState(() => _error = 'Ingresa los 6 dígitos');
-      return;
-    }
-    setState(() { _loading = true; _error = null; });
+  Future<void> _verify(String code) async {
+    if (_loading || code.length != 6) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      await context.read<AuthCubit>().verify2fa(widget.userId, _codeCtrl.text.trim());
-      // Éxito: el router redirige automáticamente al dashboard
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      await context.read<AuthCubit>().verify2fa(widget.userId, code);
+      // Éxito: el router redirige automáticamente al dashboard del rol.
     } catch (e) {
-      if (mounted) setState(() => _error = 'Error inesperado. Intenta de nuevo.');
+      if (!mounted) return;
+      setState(() {
+        _error = authErrorView(l10n, e, context: AuthErrorContext.otp);
+        _code = '';
+        _attempt++;
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _resend() async {
-    setState(() { _loading = true; _error = null; });
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final result = await AuthRepository().login(widget.email, widget.password);
       if (result is TwoFactorRequired && mounted) {
-        setState(() => _secondsLeft = result.retryAfter);
-        _startTimer();
+        _countdown.start(result.retryAfter);
+        setState(() {
+          _emailHint = result.emailHint;
+          _code = '';
+          _attempt++;
+        });
+        messenger.showSnackBar(SnackBar(content: Text(l10n.authOtpResent)));
       }
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'No se pudo reenviar el código.');
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error =
+            authErrorView(l10n, e, context: AuthErrorContext.resend));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -116,196 +114,113 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final minutes = (_secondsLeft ~/ 60).toString().padLeft(2, '0');
-    final secs = (_secondsLeft % 60).toString().padLeft(2, '0');
-    final pct = _secondsLeft / 600;
-    final timerColor = _secondsLeft < 60
-        ? const Color(0xFFEF4444)
-        : _secondsLeft < 180
-            ? const Color(0xFFF59E0B)
-            : const Color(0xFF2E5E1E);
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
+    final left = _countdown.remaining;
+    final err = _error;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
+    return AuthShell(
+      image: 'assets/escritorio.png',
+      caption: l10n.authLoginCaption,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const FloatingCirclesBg(),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 32, vertical: 24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 380),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Image.asset('assets/logo.png', height: 80),
-                      const SizedBox(height: 8),
-
-                      Row(
-                        children: [
-                          const Expanded(child: Divider()),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              'VERIFICACIÓN EN DOS PASOS',
-                              style: TextStyle(
-                                fontSize: 9,
-                                color: Colors.grey.shade400,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                          ),
-                          const Expanded(child: Divider()),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2E5E1E).withAlpha(20),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: const Icon(
-                          Icons.mark_email_unread_outlined,
-                          color: Color(0xFF2E5E1E),
-                          size: 28,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      Text(
-                        'Código enviado a',
-                        style: TextStyle(
-                            color: Colors.grey.shade500, fontSize: 12),
-                        textAlign: TextAlign.center,
-                      ),
-                      Text(
-                        widget.emailHint,
-                        style: const TextStyle(
-                          color: Color(0xFF2E5E1E),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 20),
-
-                      CircularTimer(
-                        pct: pct,
-                        label: '$minutes:$secs',
-                        color: timerColor,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _secondsLeft < 60
-                            ? '¡Código por expirar!'
-                            : 'Tiempo restante',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: timerColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      TextField(
-                        controller: _codeCtrl,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 8,
-                          color: Color(0xFF333333),
-                        ),
-                        decoration: InputDecoration(
-                          counterText: '',
-                          hintText: '······',
-                          hintStyle: TextStyle(
-                              color: Colors.grey.shade300,
-                              letterSpacing: 8,
-                              fontSize: 30),
-                          border: const UnderlineInputBorder(
-                            borderSide: BorderSide(color: Color(0xFFE0E0E0)),
-                          ),
-                          enabledBorder: const UnderlineInputBorder(
-                            borderSide: BorderSide(color: Color(0xFFE0E0E0)),
-                          ),
-                          focusedBorder: const UnderlineInputBorder(
-                            borderSide: BorderSide(
-                                color: Color(0xFF2E5E1E), width: 1.5),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-
-                      if (_error != null) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF2F2),
-                            border:
-                                Border.all(color: const Color(0xFFFECACA)),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            _error!,
-                            style: const TextStyle(
-                                color: Color(0xFFEF4444), fontSize: 12),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-
-                      GreenGradientButton(
-                        label: 'VERIFICAR',
-                        loading: _loading,
-                        onPressed: _verify,
-                      ),
-                      const SizedBox(height: 16),
-
-                      TextButton(
-                        onPressed:
-                            (_secondsLeft > 0 || _loading) ? null : _resend,
-                        child: Text(
-                          _secondsLeft > 0
-                              ? 'Reenviar código en $minutes:$secs'
-                              : 'Reenviar código',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: _secondsLeft > 0
-                                ? Colors.grey.shade400
-                                : const Color(0xFF2E5E1E),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-
-                      TextButton(
-                        onPressed: () {
-                          context.read<AuthCubit>().cancelOtp();
-                          if (context.mounted) context.go('/login');
-                        },
-                        child: Text(
-                          'Volver al inicio de sesión',
-                          style: TextStyle(
-                              fontSize: 12, color: Colors.grey.shade400),
-                        ),
-                      ),
-                    ],
+          AuthLogo(tagline: l10n.authTagline),
+          const SizedBox(height: AppSpacing.xl),
+          Center(
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: g.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Icon(Icons.mail_outline, size: 28, color: g.primary),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AuthHeading(
+            title: l10n.authOtpHeading,
+            subtitle:
+                '${l10n.authOtpHint} ${_emailHint.isEmpty ? l10n.authOtpYourEmail : _emailHint}',
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          OtpField(
+            key: ValueKey(_attempt),
+            value: _code,
+            enabled: !_loading,
+            invalid: err != null && !err.locked,
+            semanticLabel: l10n.authOtpHeading,
+            onChanged: (v) => setState(() => _code = v),
+            onCompleted: _verify,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(l10n.authOtpPaste,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: g.mutedForeground)),
+          const SizedBox(height: AppSpacing.lg),
+          if (left > 0) ...[
+            Text(
+              '${left < 60 ? l10n.authOtpExpiring : l10n.authOtpRemaining} · ${formatMmSs(left)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: left < 60 ? g.danger : g.mutedForeground,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Center(
+              child: SizedBox(
+                width: 160,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: (left / 600).clamp(0, 1).toDouble(),
+                    minHeight: 6,
+                    backgroundColor: g.mutedForeground.withValues(alpha: 0.2),
+                    color: left < 60 ? g.danger : g.primary,
                   ),
                 ),
               ),
             ),
+          ] else
+            Text(l10n.authOtpExpired,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700, color: g.warning)),
+          const SizedBox(height: AppSpacing.lg),
+          if (err != null) ...[
+            if (err.locked)
+              LockoutBanner(title: l10n.authErrorsLockedTitle, message: err.message)
+            else
+              FormErrorBanner(err.message),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          GlassButton(
+            label: _loading ? l10n.authOtpVerifying : l10n.authOtpVerify,
+            loading: _loading,
+            onPressed: _code.length == 6 ? () => _verify(_code) : null,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          GlassButton(
+            variant: GlassButtonVariant.glass,
+            label: left > 0
+                ? l10n.authOtpResendIn(formatMmSs(left))
+                : l10n.authOtpResend,
+            onPressed: (_loading || left > 0) ? null : _resend,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton(
+            onPressed: () {
+              context.read<AuthCubit>().cancelOtp();
+              context.go('/login');
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: g.mutedForeground,
+              minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
+            ),
+            child: Text('← ${l10n.authBackToLogin}'),
           ),
         ],
       ),

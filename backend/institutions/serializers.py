@@ -1,6 +1,6 @@
 from rest_framework import serializers
-from .models import Institution, StaffMembership
 from .models import Institution, StaffMembership, AcademicConfig
+
 
 class InstitutionSerializer(serializers.ModelSerializer):
     class Meta:
@@ -10,7 +10,7 @@ class InstitutionSerializer(serializers.ModelSerializer):
             'primary_color', 'secondary_color',
             'grading_min', 'grading_max',
             'period_mode', 'status',
-            'created_at', 'updated_at','enable_parents',
+            'created_at', 'updated_at', 'enable_parents',
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
 
@@ -23,7 +23,6 @@ class StaffMembershipSerializer(serializers.ModelSerializer):
         model  = StaffMembership
         fields = ['id', 'user', 'user_name', 'user_email', 'institution', 'role', 'is_active', 'created_at']
         read_only_fields = ['id', 'created_at']
-
 
 
 class AcademicConfigSerializer(serializers.ModelSerializer):

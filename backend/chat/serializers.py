@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Conversation, DirectMessage, Channel, ChannelMessage, MessageReadDirect, MessageReadChannel
+from .models import Conversation, DirectMessage, Channel, ChannelMessage
 
 
 class DirectMessageSerializer(serializers.ModelSerializer):

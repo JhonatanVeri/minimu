@@ -11,6 +11,17 @@
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/minimu_shell.dart';
 
+/// Ítems de navegación de este rol (ids de traducción en navLabel).
+const List<NavItem> studentNavItems = [
+      NavItem('home',       Icons.home_outlined,            '/e/dashboard'),
+      NavItem('myGrades',    Icons.grade_outlined,           '/e/notas'),
+      NavItem('activities',  Icons.assignment_outlined,      '/e/actividades'),
+      NavItem('forum',         Icons.forum_outlined,           '/e/foro'),
+      NavItem('calendar',   Icons.calendar_month_outlined,  '/e/calendario'),
+      NavItem('chat',         Icons.chat_bubble_outline,      '/e/chat'),
+      NavItem('profile',       Icons.person_outline,           '/e/configuracion'),
+    ];
+
 // -----------------------------------------------------------------------------
 // Clase        : StudentShell
 // Tipo         : StatelessWidget (shell de rol)
@@ -25,15 +36,7 @@ class StudentShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MiniumShell(
     title: 'MINIMU — Estudiante',
-    items: const [
-      NavItem('Inicio',       Icons.home_outlined,            '/e/dashboard'),
-      NavItem('Mis notas',    Icons.grade_outlined,           '/e/notas'),
-      NavItem('Actividades',  Icons.assignment_outlined,      '/e/actividades'),
-      NavItem('Foro',         Icons.forum_outlined,           '/e/foro'),
-      NavItem('Calendario',   Icons.calendar_month_outlined,  '/e/calendario'),
-      NavItem('Chat',         Icons.chat_bubble_outline,      '/e/chat'),
-      NavItem('Perfil',       Icons.person_outline,           '/e/configuracion'),
-    ],
+    items: studentNavItems,
     child: child,
   );
 }

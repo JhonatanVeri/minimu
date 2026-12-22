@@ -1,7 +1,7 @@
 // =============================================================================
 // Archivo      : lib/main.dart
 // Descripción  : Punto de entrada de la aplicación MINIMU. Inicializa el splash
-//                nativo, la localización en español y el AuthCubit global.
+//                nativo, la localización (es/en/fr/pt), el tema y el AuthCubit global.
 //                Escucha el estado del cubit para retirar el splash al terminar
 //                la restauración de sesión.
 // Autor        : Jhonatan Vera
@@ -12,22 +12,29 @@
 // =============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'core/preferences/preferences_cubit.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/domain/auth_cubit.dart';
+import 'l10n/app_localizations.dart';
 
 void main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: binding);
-  await initializeDateFormatting('es_ES');
+  await initializeDateFormatting();
   final authCubit = AuthCubit(AuthRepository());
+  final prefsCubit = await PreferencesCubit.load();
   runApp(
-    BlocProvider.value(
-      value: authCubit,
+    MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: authCubit),
+        BlocProvider.value(value: prefsCubit),
+      ],
       child: MinimumApp(authCubit: authCubit),
     ),
   );
@@ -47,18 +54,49 @@ class _MinimumAppState extends State<MinimumApp> {
   @override
   void initState() {
     super.initState();
-    widget.authCubit.stream.listen((s) {
+    // El estado inicial puede haberse emitido antes de suscribirnos (el main
+    // espera las preferencias): se revisa el estado actual y luego el stream.
+    void maybeRemoveSplash(AuthState s) {
       if (s is! AuthInitial && s is! AuthLoading) {
         FlutterNativeSplash.remove();
       }
-    }, cancelOnError: false);
+    }
+
+    maybeRemoveSplash(widget.authCubit.state);
+    widget.authCubit.stream.listen(maybeRemoveSplash, cancelOnError: false);
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
+  Widget build(BuildContext context) {
+    final prefs = context.watch<PreferencesCubit>().state;
+    // Al iniciar sesión (no al restaurar la sesión) se aplican idioma y tema
+    // guardados en la cuenta.
+    return BlocListener<AuthCubit, AuthState>(
+      listenWhen: (prev, next) =>
+          next is AuthAuthenticated &&
+          (prev is AuthLoading || prev is AuthAwaitingOtp),
+      listener: (context, state) {
+        final user = (state as AuthAuthenticated).user;
+        context
+            .read<PreferencesCubit>()
+            .applyFromAccount(language: user.language, theme: user.theme);
+      },
+      child: MaterialApp.router(
         title: 'MINIMU',
         theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: prefs.themeMode,
+        locale: prefs.locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         routerConfig: _router,
         debugShowCheckedModeBanner: false,
-      );
+      ),
+    );
+  }
 }

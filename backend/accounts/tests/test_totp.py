@@ -5,7 +5,6 @@ Tests unitarios — TOTPVerifyView (verificación de OTP por email)
 import pytest
 import uuid
 from datetime import timedelta
-from unittest.mock import patch
 from django.utils import timezone
 from django.db import connection
 from rest_framework.test import APIClient
@@ -41,12 +40,15 @@ class TestTOTPVerifyView:
         assert 'access' in data
         assert 'refresh' in data
         assert data['user']['email'] == user.email
+        assert data['user']['language'] == 'es'
+        assert data['user']['theme'] == 'system'
 
     def test_codigo_incorrecto(self):
         user = UserFactory(requires_2fa=True)
         _insert_otp(str(user.id), '999999')
         resp = self.client.post(URL, {'user_id': str(user.id), 'code': '000000'}, format='json')
         assert resp.status_code == 401
+        assert resp.json()['code'] == 'INVALID_OTP'
         assert 'inválido' in resp.json()['error'].lower() or 'invalido' in resp.json()['error'].lower()
 
     def test_codigo_expirado(self):

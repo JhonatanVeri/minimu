@@ -54,7 +54,7 @@ export default function StaffPage() {
     setLoading(true)
     try {
       const data = await institutionsService.getStaff(institution.id)
-      setStaff(data)
+      setStaff(data as StaffMember[])
     } catch { /* ok */ }
     finally { setLoading(false) }
   }
@@ -92,8 +92,9 @@ export default function StaffPage() {
         setForm({ name:'', email:'', password:'', role:'TEACHER' })
         load()
       }, 1200)
-    } catch (e: any) {
-      setErr(e.response?.data?.error || e.response?.data?.email?.[0] || 'Error al crear el miembro')
+    } catch (e) {
+      const data = (e as { response?: { data?: { error?: string; email?: string[] } } }).response?.data
+      setErr(data?.error || data?.email?.[0] || 'Error al crear el miembro')
     } finally { setSaving(false) }
   }
 
@@ -348,7 +349,7 @@ export default function StaffPage() {
               <button
                 key={r}
                 className={`pill ${filterRole === r ? 'pill-active' : ''}`}
-                onClick={() => setFilterRole(r as any)}
+                onClick={() => setFilterRole(r as typeof filterRole)}
               >
                 {r === 'ALL' ? 'Todos' : ROLES.find(x => x.value === r)?.label}
               </button>

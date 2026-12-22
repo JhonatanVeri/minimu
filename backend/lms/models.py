@@ -197,6 +197,7 @@ class FormResponse(models.Model):
         managed  = False
         unique_together = [('submission', 'question')]
 
+
 class CourseStatus(models.TextChoices):
     ACTIVE   = 'ACTIVE',   'Activo'
     AT_RISK  = 'AT_RISK',  'En riesgo'

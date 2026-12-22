@@ -7,8 +7,7 @@ cuenta bloqueada, usuario inexistente, flujo 2FA.
 import pytest
 import bcrypt
 from datetime import timedelta
-from unittest.mock import patch, MagicMock
-from django.urls import reverse
+from unittest.mock import patch
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -32,15 +31,18 @@ class TestLoginView:
     def setup_method(self):
         self.client = APIClient()
 
-    def test_login_exitoso(self):
+    @patch('accounts.views._send_otp_email')
+    def test_login_exitoso_pide_2fa(self, mock_email):
+        """El 2FA por correo es obligatorio: el login no devuelve tokens, envía el OTP."""
         user = UserFactory(password=_make_password('Test1234!'), requires_2fa=False)
         resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
         assert resp.status_code == 200
         data = resp.json()
-        assert 'access' in data
-        assert 'refresh' in data
-        assert data['user']['email'] == user.email
-        assert data['user']['role'] == user.role
+        assert data['requires_2fa'] is True
+        assert 'access' not in data
+        assert data['user_id'] == str(user.id)
+        mock_email.assert_called_once()
+        assert mock_email.call_args.args[3] == user.language  # el correo sale en su idioma
 
     def test_login_password_incorrecto(self):
         user = UserFactory(password=_make_password('Test1234!'))
@@ -63,7 +65,11 @@ class TestLoginView:
         user = UserFactory(password=_make_password('Test1234!'), locked_until=locked)
         resp = self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
         assert resp.status_code == 403
-        assert 'bloqueada' in resp.json()['error'].lower()
+        data = resp.json()
+        assert 'bloqueada' in data['error'].lower()
+        assert data['code'] == 'ACCOUNT_LOCKED'
+        assert 0 < data['retry_after'] <= 600
+        assert 'locked_until' in data
 
     def test_login_payload_vacio(self):
         resp = self.client.post(URL, {}, format='json')
@@ -74,26 +80,40 @@ class TestLoginView:
         assert resp.status_code == 400
 
     def test_login_incrementa_failed_attempts(self):
-        from accounts.models import User
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=0)
         self.client.post(URL, {'email': user.email, 'password': 'MalPassw0rd!'}, format='json')
         user.refresh_from_db()
         assert user.failed_attempts == 1
 
     def test_login_exitoso_resetea_failed_attempts(self):
-        from accounts.models import User
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=3)
         self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
         user.refresh_from_db()
         assert user.failed_attempts == 0
 
     def test_login_cinco_intentos_bloquea_cuenta(self):
-        from accounts.models import User
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=4)
         resp = self.client.post(URL, {'email': user.email, 'password': 'Mal!'}, format='json')
         assert resp.status_code == 401
+        data = resp.json()
+        assert data['attempts_left'] == 0
+        assert data['lockout_minutes'] == 15
         user.refresh_from_db()
         assert user.locked_until is not None
+
+    def test_login_incorrecto_informa_intentos_restantes(self):
+        user = UserFactory(password=_make_password('Test1234!'), failed_attempts=1)
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Mal!'}, format='json')
+        data = resp.json()
+        assert data['code'] == 'INVALID_CREDENTIALS'
+        assert data['attempts_left'] == 3
+        assert 'lockout_minutes' not in data
+
+    def test_login_usuario_inexistente_devuelve_codigo(self):
+        resp = self.client.post(URL, {'email': 'nadie@test.com', 'password': 'x'}, format='json')
+        assert resp.status_code == 401
+        assert resp.json()['code'] == 'INVALID_CREDENTIALS'
+        assert 'attempts_left' not in resp.json()
 
 
 # ── Tests con 2FA ─────────────────────────────────────────────────────────────

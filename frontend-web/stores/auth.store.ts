@@ -29,6 +29,8 @@ interface User {
   name: string
   email: string
   role: string
+  language?: 'es' | 'en' | 'fr' | 'pt'
+  theme?: 'light' | 'dark' | 'system'
 }
 
 interface AuthState {

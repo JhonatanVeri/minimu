@@ -27,7 +27,30 @@ import '../domain/user_model.dart';
 // -----------------------------------------------------------------------------
 class AuthException implements Exception {
   final String message;
-  const AuthException(this.message);
+
+  /// Código estable del backend: INVALID_CREDENTIALS, ACCOUNT_LOCKED,
+  /// ACCOUNT_INACTIVE, INVALID_OTP…
+  final String? code;
+  final int? statusCode;
+  final int? attemptsLeft;
+  final int? lockoutMinutes;
+
+  /// Segundos que faltan para poder reintentar (cuenta bloqueada).
+  final int? retryAfter;
+
+  /// Sin respuesta del servidor (red caída, timeout).
+  final bool isNetwork;
+
+  const AuthException(
+    this.message, {
+    this.code,
+    this.statusCode,
+    this.attemptsLeft,
+    this.lockoutMinutes,
+    this.retryAfter,
+    this.isNetwork = false,
+  });
+
   @override
   String toString() => message;
 }
@@ -81,7 +104,7 @@ class AuthRepository {
 
       return _buildLoginResult(data);
     } on DioException catch (e) {
-      throw AuthException(_extractError(e));
+      throw _authException(e);
     }
   }
 
@@ -93,7 +116,7 @@ class AuthRepository {
       });
       return _buildLoginResult(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
-      throw AuthException(_extractError(e));
+      throw _authException(e);
     } catch (e) {
       throw AuthException('Error al procesar la verificación: $e');
     }
@@ -103,7 +126,7 @@ class AuthRepository {
     try {
       await dio.post(ApiConstants.passwordResetRequest, data: {'email': email});
     } on DioException catch (e) {
-      throw AuthException(_extractError(e));
+      throw _authException(e);
     }
   }
 
@@ -114,7 +137,7 @@ class AuthRepository {
         'password': newPassword,
       });
     } on DioException catch (e) {
-      throw AuthException(_extractError(e));
+      throw _authException(e);
     }
   }
 
@@ -125,7 +148,7 @@ class AuthRepository {
         'new_password': newPassword,
       });
     } on DioException catch (e) {
-      throw AuthException(_extractError(e));
+      throw _authException(e);
     }
   }
 
@@ -134,7 +157,20 @@ class AuthRepository {
       final res = await dio.patch('/auth/me/', data: {'avatar': avatarBase64});
       return UserModel.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
-      throw AuthException(_extractError(e));
+      throw _authException(e);
+    }
+  }
+
+  /// Guarda idioma/tema en la cuenta (PATCH /auth/me/).
+  Future<UserModel> savePreferences({String? language, String? theme}) async {
+    try {
+      final res = await dio.patch('/auth/me/', data: {
+        if (language != null) 'language': language,
+        if (theme != null) 'theme': theme,
+      });
+      return UserModel.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _authException(e);
     }
   }
 
@@ -209,6 +245,21 @@ class AuthRepository {
     }
 
     return LoginResult(user: user, institution: institution);
+  }
+
+  AuthException _authException(DioException e) {
+    final data = e.response?.data;
+    final map = data is Map ? data : const {};
+    int? asInt(Object? v) => v is num ? v.toInt() : null;
+    return AuthException(
+      _extractError(e),
+      code: map['code']?.toString(),
+      statusCode: e.response?.statusCode,
+      attemptsLeft: asInt(map['attempts_left']),
+      lockoutMinutes: asInt(map['lockout_minutes']),
+      retryAfter: asInt(map['retry_after']),
+      isNetwork: e.response == null,
+    );
   }
 
   String _extractError(DioException e) {

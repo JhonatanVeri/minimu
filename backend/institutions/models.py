@@ -60,7 +60,8 @@ class StaffMembership(models.Model):
 
     def __str__(self):
         return f'{self.user} → {self.institution} [{self.role}]'
-    
+
+
 class AcademicConfig(models.Model):
     id                      = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     institution             = models.OneToOneField(Institution, on_delete=models.CASCADE, db_column='institution_id')

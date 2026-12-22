@@ -120,6 +120,7 @@ GoRouter buildRouter(AuthCubit authCubit) {
             emailHint: extra['emailHint'] as String,
             email: extra['email'] as String,
             password: extra['password'] as String,
+            retryAfter: (extra['retryAfter'] as int?) ?? 600,
           );
         },
       ),

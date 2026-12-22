@@ -3,11 +3,6 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode
 }) {
-  return (
-    <div className="min-h-screen flex items-center justify-center"
-      style={{ backgroundColor: 'var(--color-background)' }}
-    >
-      {children}
-    </div>
-  )
+  // El fondo (mesh glass) viene del body; cada pantalla usa <AuthShell>.
+  return <>{children}</>
 }

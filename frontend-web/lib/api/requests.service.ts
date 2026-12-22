@@ -22,11 +22,16 @@ export interface InstitutionRequest {
   created_at: string
   updated_at: string
   enable_parents?: boolean
+  weeks_per_period?: number | string
+  min_graded_activities?: number | string
+  activity_loss_threshold?: number | string
+  at_risk_threshold?: number | string
 }
 
 export const requestsService = {
   getAll: async (status?: string) => {
-    let url = '/solicitudes/list/'
+    // GET /solicitudes/ (solo superadmin); POST al mismo path crea una solicitud.
+    let url = '/solicitudes/'
     if (status) url += `?status=${status}`
     const { data } = await apiClient.get<InstitutionRequest[]>(url)
     return data
@@ -41,11 +46,11 @@ export const requestsService = {
       institution_id: string
       rector_email: string
       temp_password: string
-    }>(`/solicitudes/${id}/`, { action: 'approve' })
+    }>(`/solicitudes/${id}/review/`, { action: 'approve' })
     return data
   },
   reject: async (id: string, reason: string) => {
-    const { data } = await apiClient.patch(`/solicitudes/${id}/`, {
+    const { data } = await apiClient.patch(`/solicitudes/${id}/review/`, {
       action: 'reject',
       rejection_reason: reason,
     })
