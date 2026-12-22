@@ -37,7 +37,6 @@ export default function DocenteCalendarioPage() {
   const [viewMonth, setViewMonth] = useState(today.getMonth())
 
   const primary   = institution?.primary_color   ?? '#0f2744'
-  const secondary = institution?.secondary_color ?? '#3b82f6'
 
   useEffect(() => { loadEvents() }, [])
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Image from 'next/image'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
 import { Loader2, Save, Upload, X, Building2, Palette, BookOpen, Users } from 'lucide-react'
@@ -35,7 +36,7 @@ export default function ConfiguracionPage() {
       enable_parents:  (institution as unknown as { enable_parents?: boolean }).enable_parents ?? false,
     })
     if (institution.logo_url) setLogoPreview(institution.logo_url)
-  }, [institution?.id])
+  }, [institution])
 
   const set = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
 
@@ -82,7 +83,6 @@ export default function ConfiguracionPage() {
   }
 
   const primary   = institution?.primary_color   ?? '#1d3528'
-  const secondary = institution?.secondary_color ?? '#C9A84C'
 
   return (
     <>
@@ -335,7 +335,7 @@ export default function ConfiguracionPage() {
             <div className="cfg-preview-bar" style={{ background: form.primary_color, marginTop:14 }}>
               <div className="cfg-preview-logo" style={{ background:`${form.secondary_color}26`, border:`2px solid ${form.secondary_color}` }}>
                 {logoPreview
-                  ? <img src={logoPreview} alt="logo" />
+                  ? <Image src={logoPreview} alt="logo" width={34} height={34} unoptimized />
                   : <span style={{ color: form.secondary_color }}>{form.name[0] ?? 'I'}</span>
                 }
               </div>
@@ -352,7 +352,7 @@ export default function ConfiguracionPage() {
             </div>
             {logoPreview ? (
               <div className="cfg-logo-preview">
-                <img src={logoPreview} alt="Logo" />
+                <Image src={logoPreview} alt="Logo" width={60} height={60} unoptimized />
                 <div>
                   <div style={{ fontSize:13, fontWeight:700, color:'#1d3528' }}>Logo cargado</div>
                   <div style={{ fontSize:11, color:'#9aab9f', marginTop:3 }}>Se guardará al hacer clic en Guardar</div>

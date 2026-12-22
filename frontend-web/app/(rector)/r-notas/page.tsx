@@ -4,11 +4,9 @@ import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
 import {
   Search, Plus, X, Loader2, ClipboardList,
-  ChevronDown, Filter,
+  ChevronDown, 
 } from 'lucide-react'
 
-interface Grade    { id: string; name: string }
-interface Group    { id: string; name: string }
 interface Subject  { id: string; name: string }
 interface Student  { id: string; user: { id: string; name: string } }
 interface Period   { id: string; name: string; is_active: boolean }

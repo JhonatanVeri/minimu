@@ -37,7 +37,6 @@ export default function EstudianteCalendarioPage() {
   const [viewMonth, setViewMonth] = useState(today.getMonth())
 
   const primary   = institution?.primary_color   ?? '#1d3528'
-  const secondary = institution?.secondary_color ?? '#C9A84C'
 
   useEffect(() => {
     const load = async () => {

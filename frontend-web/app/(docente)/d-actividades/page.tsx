@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
 import {
   Search, Plus, X, Loader2, ClipboardList,
-  BookOpen, Calendar, ChevronDown, FileText,
+  ChevronDown, FileText,
 } from 'lucide-react'
 
 interface Course {

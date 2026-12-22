@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { requestsService, InstitutionRequest } from '@/lib/api/requests.service'
-import { apiClient } from '@/lib/api/client'
-import { CheckCircle, XCircle, Clock, X, Loader2, Copy, Check, User, Mail } from 'lucide-react'
+import { CheckCircle, XCircle, Clock, X, Loader2, Copy, Check } from 'lucide-react'
 
 const STATUS_LABELS: Record<string, { label: string; color: string; bg: string; icon: typeof Clock }> = {
   PENDING:  { label: 'Pendiente', color: '#C9A84C', bg: '#fdf8ee', icon: Clock },
@@ -32,16 +31,16 @@ export default function SolicitudesPage() {
   const [createdRector, setCreatedRector] = useState<CreatedRector | null>(null)
   const [copied,       setCopied]       = useState(false)
 
-  const fetchRequests = async () => {
+
+  const fetchRequests = useCallback(async () => {
     setLoading(true)
     try {
       const data = await requestsService.getAll(filter)
       setRequests(data)
     } catch { } finally { setLoading(false) }
-  }
+  }, [filter])
 
-  useEffect(() => { fetchRequests() }, [filter])
-
+  useEffect(() => { fetchRequests() }, [fetchRequests])
     const handleApprove = async () => {
   if (!selected) return
   setActing(true); setActionError('')

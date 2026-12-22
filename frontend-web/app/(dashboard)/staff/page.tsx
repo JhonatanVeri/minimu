@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { institutionsService } from '@/lib/api/institutions.service'
 import { apiClient } from '@/lib/api/client'
-import { UserPlus, Search, MoreHorizontal, Shield, ChevronDown, X, Loader2, Check } from 'lucide-react'
+import { UserPlus, Search, MoreHorizontal, Shield, X, Loader2, Check } from 'lucide-react'
 
 type Role = 'RECTOR' | 'ADMIN' | 'DIRECTOR' | 'TEACHER'
 
@@ -49,7 +49,8 @@ export default function StaffPage() {
     name: '', email: '', password: '', role: 'TEACHER'
   })
 
-  const load = async () => {
+
+  const load = useCallback(async () => {
     if (!institution?.id) return
     setLoading(true)
     try {
@@ -57,10 +58,9 @@ export default function StaffPage() {
       setStaff(data as StaffMember[])
     } catch { /* ok */ }
     finally { setLoading(false) }
-  }
+  }, [institution?.id])
 
-  useEffect(() => { load() }, [institution?.id])
-
+  useEffect(() => { load() }, [load])
   const filtered = staff.filter(s => {
     const matchSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
                         s.email.toLowerCase().includes(search.toLowerCase())

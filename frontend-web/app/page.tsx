@@ -10,7 +10,8 @@
  */
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth.store'
 import { useHydrated } from '@/lib/hooks/use-hydrated'
@@ -61,7 +62,7 @@ export default function Home() {
         .lp-nav-logo {
           display: flex; align-items: center; gap: 10px;
         }
-        .lp-nav-logo img { height: 36px; object-fit: contain; }
+        .lp-nav-logo img { height: 36px; width: auto; object-fit: contain; }
         .lp-nav-links { display: flex; align-items: center; gap: 8px; }
         .lp-nav-link {
           padding: 9px 20px; border-radius: 10px;
@@ -261,7 +262,7 @@ export default function Home() {
         {/* NAV */}
         <nav className="lp-nav">
           <div className="lp-nav-logo">
-            <img src="/logo.png" alt="MINIMU" />
+            <Image src="/logo.png" alt="MINIMU" width={669} height={610} priority />
           </div>
           <div className="lp-nav-links">
             <button className="lp-nav-link lp-nav-ghost" onClick={() => router.push('/login')}>

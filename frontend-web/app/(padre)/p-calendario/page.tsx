@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
-import { ChevronLeft, ChevronRight, Calendar, AlertCircle } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
 
 interface CalendarEvent {
   id:           string
@@ -37,7 +37,6 @@ export default function PadreCalendario() {
   const [viewMonth, setViewMonth] = useState(today.getMonth())
 
   const primary   = institution?.primary_color   ?? '#1d3528'
-  const secondary = institution?.secondary_color ?? '#C9A84C'
 
   useEffect(() => {
     const load = async () => {
