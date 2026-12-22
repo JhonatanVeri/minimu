@@ -5,14 +5,6 @@ import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
 import { ClipboardList, ChevronDown, Search, Clock, CheckCircle, AlertCircle, XCircle } from 'lucide-react'
 
-interface Activity {
-  id:          string
-  title:       string
-  description?: string
-  due_date:    string
-  course:      { subject: { name: string } }
-  max_score:   number
-}
 
 interface Submission {
   id:          string
@@ -38,7 +30,6 @@ export default function EstudianteActividades() {
   const [search,      setSearch]      = useState('')
   const [filterStatus, setFilterStatus] = useState('')
 
-  const secondary = institution?.secondary_color ?? '#C9A84C'
 
   useEffect(() => {
     const load = async () => {

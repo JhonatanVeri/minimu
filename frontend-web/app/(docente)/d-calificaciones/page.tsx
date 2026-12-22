@@ -45,7 +45,6 @@ export default function CalificacionesDocentePage() {
   const [error,     setError]     = useState('')
 
   const [filterPeriod, setFilterPeriod] = useState('')
-  const [filterCourse, setFilterCourse] = useState('')
 
   const [form, setForm] = useState({
     student_id: '', subject_id: '', period_id: '',

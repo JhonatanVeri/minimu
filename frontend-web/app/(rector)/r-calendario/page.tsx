@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
 import { Plus, X, Loader2, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
@@ -66,12 +66,7 @@ export default function RectorCalendarioPage() {
     setForm(prev => ({ ...prev, [k]: v }))
   }
 
-  useEffect(() => {
-    if (!institution?.id) return
-    loadEvents()
-  }, [institution?.id])
-
-  const loadEvents = async () => {
+  const loadEvents = useCallback(async () => {
     if (!institution?.id) {
       setEvents([])
       setLoading(false)
@@ -91,7 +86,12 @@ export default function RectorCalendarioPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [institution?.id])
+
+  useEffect(() => {
+    if (!institution?.id) return
+    loadEvents()
+  }, [institution?.id, loadEvents])
 
   const handleSave = async () => {
     if (!form.title.trim() || !form.start_date) {

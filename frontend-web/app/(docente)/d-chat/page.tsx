@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
-import { Send, Search, MessageSquare, Hash, Plus, X, Loader2 } from 'lucide-react'
+import { Send, Search, MessageSquare, Hash, Loader2 } from 'lucide-react'
 
 interface Conversation {
   id: string
@@ -54,10 +54,16 @@ export default function DocenteChatPage() {
   const primary   = institution?.primary_color   ?? '#0f2744'
   const secondary = institution?.secondary_color ?? '#3b82f6'
 
-  useEffect(() => { loadData() }, [])
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, channelMessages])
+  const openConversation = useCallback(async (conv: Conversation) => {
+    setActiveConv(conv); setActiveChannel(null)
+    try {
+      const res = await apiClient.get(`/chat/conversations/${conv.id}/messages/`)
+      const list = Array.isArray(res.data) ? res.data : (res.data as { value: DirectMessage[] }).value ?? []
+      setMessages(list)
+    } catch { setMessages([]) }
+  }, [])
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
       const [convRes, chanRes] = await Promise.all([
@@ -70,16 +76,11 @@ export default function DocenteChatPage() {
       setChannels(chanList)
       if (convList.length > 0) openConversation(convList[0])
     } catch { } finally { setLoading(false) }
-  }
+  }, [openConversation])
 
-  const openConversation = async (conv: Conversation) => {
-    setActiveConv(conv); setActiveChannel(null)
-    try {
-      const res = await apiClient.get(`/chat/conversations/${conv.id}/messages/`)
-      const list = Array.isArray(res.data) ? res.data : (res.data as { value: DirectMessage[] }).value ?? []
-      setMessages(list)
-    } catch { setMessages([]) }
-  }
+  useEffect(() => { loadData() }, [loadData])
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, channelMessages])
+
 
   const openChannel = async (chan: Channel) => {
     setActiveChannel(chan); setActiveConv(null)

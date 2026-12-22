@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/api/client'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   Search, Plus, X, Loader2, Users,
-  Mail, Phone, User, BookOpen, ChevronDown,
+  Mail, Phone, User, BookOpen, 
 } from 'lucide-react'
 
 interface Teacher {
