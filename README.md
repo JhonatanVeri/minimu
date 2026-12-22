@@ -38,7 +38,7 @@ minimu/
 |---|---|
 | API REST | Python 3.12 · Django 5 · Django REST Framework |
 | Autenticación | SimpleJWT · OTP por correo · BCrypt |
-| Base de datos | PostgreSQL 16 (schema.sql, sin migraciones) |
+| Base de datos | PostgreSQL 16 (esquema en `schema.sql`; migraciones de Django solo en `accounts` y `support`) |
 | Frontend web | Next.js 16.2 · React 19 · TypeScript · Tailwind CSS |
 | App multiplataforma | Flutter 3.41.7 · Dart 3.11.5 · Riverpod · GoRouter |
 | CI/CD | GitHub Actions (por proyecto, paths-filter) |
@@ -64,7 +64,7 @@ venv\Scripts\activate          # Windows
 pip install -r requirements.txt
 # Aplicar schema en PostgreSQL:
 psql -U minimu_user -d minimu_db -f schema.sql
-cp .env.example .env           # editar con tus valores
+cp .env.example .env           # editar con tus valores (en Windows: copy)
 python manage.py runserver
 ```
 
