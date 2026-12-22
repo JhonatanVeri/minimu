@@ -55,6 +55,8 @@ class User(AbstractBaseUser):
     # Mapeamos password al campo password_hash de la DB
     password = models.TextField(db_column='password_hash')
     avatar   = models.TextField(null=True, blank=True)
+    language = models.CharField(max_length=5, default='es')
+    theme    = models.CharField(max_length=10, default='system')
 
     objects = UserManager()
 
@@ -67,7 +69,7 @@ class User(AbstractBaseUser):
 
     def __str__(self):
         return f'{self.name} [{self.role}]'
-    
+
 
 class TOTPDevice(models.Model):
     user        = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, db_column='user_id')

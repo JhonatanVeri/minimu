@@ -13,13 +13,12 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth.store'
+import { useHydrated } from '@/lib/hooks/use-hydrated'
 
 export default function Home() {
   const router = useRouter()
   const { isAuthenticated, user } = useAuthStore()
-  const [hydrated, setHydrated] = useState(false)
-
-  useEffect(() => { setHydrated(true) }, [])
+  const hydrated = useHydrated()
 
   useEffect(() => {
     if (!hydrated || !isAuthenticated) return

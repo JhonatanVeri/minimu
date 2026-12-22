@@ -8,7 +8,6 @@ Dependencias : djangorestframework, simplejwt, bcrypt, drf-spectacular
 """
 
 from django.utils import timezone
-from django.core.mail import EmailMultiAlternatives
 from django.db import connection, ProgrammingError, OperationalError
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -24,11 +23,15 @@ import secrets
 import logging
 from datetime import timedelta
 
-logger = logging.getLogger(__name__)
-
-from .models import User, TOTPDevice
-from .serializers import LoginSerializer, TOTPSetupSerializer, TOTPVerifySerializer
+from .models import User
+from .emails import (
+    send_otp_email as _send_otp_email, send_reset_email as _send_reset_email,
+    SUPPORTED_LANGUAGES, SUPPORTED_THEMES,
+)
+from .serializers import LoginSerializer, TOTPVerifySerializer
 from config.permissions import IsSuperAdmin
+
+logger = logging.getLogger(__name__)
 
 
 def _build_tokens(user):
@@ -45,92 +48,6 @@ def _build_tokens(user):
 
 def _generate_otp():
     return ''.join(random.choices(string.digits, k=6))
-
-
-def _send_otp_email(email, code, name):
-    html = f"""<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background:#f0f7eb;font-family:'Segoe UI',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f7eb;padding:40px 20px;">
-    <tr><td align="center">
-      <table width="480" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 4px 24px rgba(29,53,40,0.10);">
-        <tr><td style="background:linear-gradient(135deg,#1d3528,#2a4a36);padding:36px 40px;text-align:center;">
-          <div style="font-size:28px;font-weight:900;color:#ffffff;letter-spacing:3px;margin-bottom:4px;">MINIMU</div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.5);letter-spacing:2px;text-transform:uppercase;">Plataforma Académica Institucional</div>
-        </td></tr>
-        <tr><td style="padding:40px 40px 32px;">
-          <p style="margin:0 0 8px;font-size:15px;color:#6b8070;">Hola, <strong style="color:#1d3528;">{name}</strong></p>
-          <p style="margin:0 0 32px;font-size:14px;color:#6b8070;line-height:1.6;">Recibimos una solicitud de acceso a tu cuenta. Usa el siguiente código para completar tu inicio de sesión.</p>
-          <div style="background:#f0f7eb;border:2px dashed #C9A84C;border-radius:14px;padding:28px;text-align:center;margin-bottom:32px;">
-            <div style="font-size:11px;font-weight:700;color:#6b8070;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;">Tu código de acceso</div>
-            <div style="font-size:42px;font-weight:900;color:#1d3528;letter-spacing:12px;font-family:'Courier New',monospace;">{code}</div>
-            <div style="font-size:11px;color:#9aab9f;margin-top:12px;">⏱ Válido por <strong style="color:#C9A84C;">10 minutos</strong></div>
-          </div>
-          <p style="margin:0 0 12px;font-size:12px;color:#9aab9f;line-height:1.6;">Si no solicitaste este código, puedes ignorar este mensaje.</p>
-          <p style="margin:0;font-size:12px;color:#ef4444;font-weight:600;">⚠️ Nunca compartas este código con nadie.</p>
-        </td></tr>
-        <tr><td style="background:#f7faf7;padding:20px 40px;border-top:1px solid #e5ede5;">
-          <p style="margin:0;font-size:11px;color:#9aab9f;text-align:center;">© 2026 MINIMU · Sistema de Gestión Académica</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
-    msg = EmailMultiAlternatives(
-        subject='Tu código de verificación MINIMU',
-        body=f'Hola {name},\n\nTu código: {code}\n\nExpira en 10 minutos.\n\n— Equipo MINIMU',
-        from_email=None,
-        to=[email],
-    )
-    msg.attach_alternative(html, "text/html")
-    msg.send(fail_silently=False)
-
-
-def _send_reset_email(email, name, reset_url):
-    html = f"""<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"></head>
-<body style="margin:0;padding:0;background:#f0f7eb;font-family:'Segoe UI',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f7eb;padding:40px 20px;">
-    <tr><td align="center">
-      <table width="480" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 4px 24px rgba(29,53,40,0.10);">
-        <tr><td style="background:linear-gradient(135deg,#1d3528,#2a4a36);padding:36px 40px;text-align:center;">
-          <div style="font-size:28px;font-weight:900;color:#ffffff;letter-spacing:3px;margin-bottom:4px;">MINIMU</div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.5);letter-spacing:2px;text-transform:uppercase;">Plataforma Académica Institucional</div>
-        </td></tr>
-        <tr><td style="padding:40px 40px 32px;">
-          <p style="margin:0 0 8px;font-size:15px;color:#6b8070;">Hola, <strong style="color:#1d3528;">{name}</strong></p>
-          <p style="margin:0 0 32px;font-size:14px;color:#6b8070;line-height:1.6;">Recibimos una solicitud para restablecer la contraseña de tu cuenta en MINIMU. Haz clic en el botón para crear una nueva contraseña.</p>
-          <div style="text-align:center;margin-bottom:32px;">
-            <a href="{reset_url}" style="display:inline-block;padding:16px 40px;background:linear-gradient(135deg,#2E5E1E,#3d7a25);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;border-radius:30px;box-shadow:0 6px 20px rgba(46,94,30,0.30);letter-spacing:1px;">
-              RESTABLECER CONTRASEÑA
-            </a>
-          </div>
-          <div style="background:#f0f7eb;border:2px dashed #C9A84C;border-radius:14px;padding:16px 20px;margin-bottom:24px;">
-            <div style="font-size:10px;font-weight:700;color:#6b8070;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">O copia este enlace</div>
-            <div style="font-size:11px;color:#1d3528;word-break:break-all;font-family:'Courier New',monospace;">{reset_url}</div>
-          </div>
-          <p style="margin:0 0 8px;font-size:12px;color:#9aab9f;line-height:1.6;">Este enlace expira en <strong style="color:#C9A84C;">1 hora</strong>.</p>
-          <p style="margin:0;font-size:12px;color:#9aab9f;line-height:1.6;">Si no solicitaste este cambio, puedes ignorar este correo. Tu cuenta permanece segura.</p>
-        </td></tr>
-        <tr><td style="background:#f7faf7;padding:20px 40px;border-top:1px solid #e5ede5;">
-          <p style="margin:0;font-size:11px;color:#9aab9f;text-align:center;">© 2026 MINIMU · Sistema de Gestión Académica</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
-    msg = EmailMultiAlternatives(
-        subject='Restablece tu contraseña en MINIMU',
-        body=f'Hola {name},\n\nEnlace: {reset_url}\n\nExpira en 1 hora.\n\n— Equipo MINIMU',
-        from_email=None,
-        to=[email],
-    )
-    msg.attach_alternative(html, "text/html")
-    msg.send(fail_silently=False)
 
 
 MAX_FAILED_ATTEMPTS = 5
@@ -157,13 +74,27 @@ class LoginView(APIView):
         try:
             user = User.objects.get(email=email)
         except User.DoesNotExist:
-            return Response({'error': 'Credenciales inválidas'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                {'error': 'Credenciales inválidas', 'code': 'INVALID_CREDENTIALS'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         if not user.is_active:
-            return Response({'error': 'Usuario inactivo'}, status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {'error': 'Usuario inactivo', 'code': 'ACCOUNT_INACTIVE'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         if user.locked_until and user.locked_until > timezone.now():
-            return Response({'error': 'Cuenta bloqueada temporalmente'}, status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {
+                    'error': 'Cuenta bloqueada temporalmente',
+                    'code': 'ACCOUNT_LOCKED',
+                    'locked_until': user.locked_until.isoformat(),
+                    'retry_after': max(1, math.ceil((user.locked_until - timezone.now()).total_seconds())),
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         if not bcrypt_lib.checkpw(password.encode('utf-8'), user.password.encode('utf-8')):
             new_attempts = user.failed_attempts + 1
@@ -173,7 +104,15 @@ class LoginView(APIView):
             User.objects.filter(pk=user.pk).update(
                 failed_attempts=new_attempts, locked_until=locked_until
             )
-            return Response({'error': 'Credenciales inválidas'}, status=status.HTTP_401_UNAUTHORIZED)
+            payload = {
+                'error': 'Credenciales inválidas',
+                'code': 'INVALID_CREDENTIALS',
+                'attempts_left': max(0, MAX_FAILED_ATTEMPTS - new_attempts),
+            }
+            if locked_until:
+                payload['lockout_minutes'] = LOCKOUT_MINUTES
+                payload['locked_until'] = locked_until.isoformat()
+            return Response(payload, status=status.HTTP_401_UNAUTHORIZED)
 
         User.objects.filter(pk=user.pk).update(
             failed_attempts=0, locked_until=None, last_login=timezone.now()
@@ -214,7 +153,7 @@ class LoginView(APIView):
             )
 
         try:
-            _send_otp_email(user.email, code, user.name)
+            _send_otp_email(user.email, code, user.name, user.language)
         except Exception as exc:
             logger.error('Error enviando OTP a %s: %s', user.email, exc)
             return Response(
@@ -288,14 +227,20 @@ class TOTPVerifyView(APIView):
             row = cursor.fetchone()
 
         if not row:
-            return Response({'error': 'Código inválido o expirado'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                {'error': 'Código inválido o expirado', 'code': 'INVALID_OTP'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         with connection.cursor() as cursor:
             cursor.execute("UPDATE email_otp SET used = TRUE WHERE id = %s", [str(row[0])])
 
         return Response({
             **_build_tokens(user),
-            'user': {'id': str(user.id), 'name': user.name, 'email': user.email, 'role': user.role}
+            'user': {
+                'id': str(user.id), 'name': user.name, 'email': user.email, 'role': user.role,
+                'language': user.language, 'theme': user.theme,
+            }
         })
 
 
@@ -395,7 +340,8 @@ def _validate_avatar(avatar_b64: str):
     # NSFW detection — requires: pip install nudenet
     try:
         from nudenet import NudeDetector
-        import tempfile, os
+        import tempfile
+        import os
         detector = NudeDetector()
         suffix = '.jpg' if raw[:3] == b'\xff\xd8\xff' else '.png'
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as f:
@@ -430,6 +376,8 @@ class UserMeView(APIView):
             'email':  u.email,
             'role':   u.role,
             'avatar': u.avatar,
+            'language': u.language,
+            'theme':    u.theme,
         })
 
     def patch(self, request):
@@ -446,6 +394,11 @@ class UserMeView(APIView):
                 if err:
                     return Response({'error': err}, status=status.HTTP_400_BAD_REQUEST)
             fields['avatar'] = avatar
+        for key, allowed in (('language', SUPPORTED_LANGUAGES), ('theme', SUPPORTED_THEMES)):
+            if key in request.data:
+                if request.data[key] not in allowed:
+                    return Response({'error': f'{key} inválido'}, status=status.HTTP_400_BAD_REQUEST)
+                fields[key] = request.data[key]
         if fields:
             User.objects.filter(pk=u.pk).update(**fields)
             u.refresh_from_db()
@@ -455,6 +408,8 @@ class UserMeView(APIView):
             'email':  u.email,
             'role':   u.role,
             'avatar': u.avatar,
+            'language': u.language,
+            'theme':    u.theme,
         })
 
 
@@ -537,7 +492,7 @@ class PasswordResetRequestView(APIView):
         reset_url    = f"{frontend_url}/#/reset-password?token={token}"
 
         try:
-            _send_reset_email(user.email, user.name, reset_url)
+            _send_reset_email(user.email, user.name, reset_url, user.language)
         except Exception as exc:
             # Loguear internamente, nunca exponer detalles SMTP al cliente
             logger.error('Error enviando reset email a %s: %s', email, exc)
@@ -605,7 +560,7 @@ class PasswordResetConfirmView(APIView):
         user_id = row[0]
 
         try:
-            user = User.objects.get(pk=user_id)
+            User.objects.get(pk=user_id)
         except User.DoesNotExist:
             return Response(
                 {'error': 'Usuario no encontrado.'},

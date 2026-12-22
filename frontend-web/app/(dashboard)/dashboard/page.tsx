@@ -27,11 +27,13 @@ const pieData = [
   { name: 'En riesgo',  value:  8, color: '#f87171' },
 ]
 
-const TT = ({ active, payload, label }: any) =>
+interface TooltipProps { active?: boolean; payload?: { value: number | string }[]; label?: string }
+
+const TT = ({ active, payload, label }: TooltipProps) =>
   active && payload?.length ? (
     <div style={{ background:'#1a2e10', border:'none', borderRadius:10, padding:'10px 14px', fontFamily:'DM Sans,sans-serif', fontSize:12 }}>
       <div style={{ color:'rgba(255,255,255,.5)', marginBottom:3 }}>{label}</div>
-      {payload.map((p: any, i: number) => (
+      {payload.map((p, i) => (
         <div key={i} style={{ color:'white', fontWeight:700 }}>{p.value}</div>
       ))}
     </div>
@@ -40,10 +42,10 @@ const TT = ({ active, payload, label }: any) =>
 export default function DashboardPage() {
   const { user, institution } = useAuthStore()
   const [stats, setStats] = useState({ students: 0, staff: 0, grades: 0, periods: 0 })
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!!institution?.id)
 
   useEffect(() => {
-    if (!institution?.id) { setLoading(false); return }
+    if (!institution?.id) return
     Promise.allSettled([
       studentsService.getAll(institution.id),
       institutionsService.getStaff(institution.id),

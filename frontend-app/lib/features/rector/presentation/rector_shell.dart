@@ -11,6 +11,20 @@
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/minimu_shell.dart';
 
+/// Ítems de navegación de este rol (ids de traducción en navLabel).
+const List<NavItem> rectorNavItems = [
+      NavItem('dashboard',    Icons.dashboard_outlined,        '/r/dashboard'),
+      NavItem('staff',     Icons.people_outlined,           '/r/staff'),
+      NavItem('courses',       Icons.book_outlined,             '/r/cursos'),
+      NavItem('academic',    Icons.school_outlined,           '/r/academico'),
+      NavItem('students',  Icons.person_outlined,           '/r/estudiantes'),
+      NavItem('grades',        Icons.grade_outlined,            '/r/notas'),
+      NavItem('analytics',    Icons.bar_chart_outlined,        '/r/analytics'),
+      NavItem('calendar',   Icons.calendar_month_outlined,   '/r/calendario'),
+      NavItem('chat',         Icons.chat_bubble_outline,       '/r/chat'),
+      NavItem('settings',       Icons.settings_outlined,         '/r/configuracion'),
+    ];
+
 // -----------------------------------------------------------------------------
 // Clase        : RectorShell
 // Tipo         : StatelessWidget (shell de rol)
@@ -26,18 +40,7 @@ class RectorShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MiniumShell(
     title: 'MINIMU',
-    items: const [
-      NavItem('Dashboard',    Icons.dashboard_outlined,        '/r/dashboard'),
-      NavItem('Personal',     Icons.people_outlined,           '/r/staff'),
-      NavItem('Cursos',       Icons.book_outlined,             '/r/cursos'),
-      NavItem('Académico',    Icons.school_outlined,           '/r/academico'),
-      NavItem('Estudiantes',  Icons.person_outlined,           '/r/estudiantes'),
-      NavItem('Notas',        Icons.grade_outlined,            '/r/notas'),
-      NavItem('Analítica',    Icons.bar_chart_outlined,        '/r/analytics'),
-      NavItem('Calendario',   Icons.calendar_month_outlined,   '/r/calendario'),
-      NavItem('Chat',         Icons.chat_bubble_outline,       '/r/chat'),
-      NavItem('Config',       Icons.settings_outlined,         '/r/configuracion'),
-    ],
+    items: rectorNavItems,
     child: child,
   );
 }

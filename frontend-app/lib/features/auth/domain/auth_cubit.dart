@@ -137,6 +137,22 @@ class AuthCubit extends Cubit<AuthState> {
     await SecureStorage.saveUserJson(updated.toJsonString());
   }
 
+  /// Guarda idioma/tema en la cuenta; devuelve false si no se pudo (queda solo
+  /// en el dispositivo).
+  Future<bool> savePreferences({String? language, String? theme}) async {
+    final s = state;
+    if (s is! AuthAuthenticated) return true;
+    try {
+      final saved = await _repo.savePreferences(language: language, theme: theme);
+      final updated = s.user.copyWith(language: saved.language, theme: saved.theme);
+      emit(s.copyWith(user: updated));
+      await SecureStorage.saveUserJson(updated.toJsonString());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> changePassword(String currentPassword, String newPassword) async {
     await _repo.changePassword(currentPassword, newPassword);
   }

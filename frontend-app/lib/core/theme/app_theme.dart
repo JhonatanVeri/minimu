@@ -9,6 +9,8 @@
 // =============================================================================
 
 import 'package:flutter/material.dart';
+import 'app_tokens.dart';
+import 'glass_theme.dart';
 
 // -----------------------------------------------------------------------------
 // Clase        : AppColors
@@ -43,8 +45,59 @@ class AppColors {
 // Uso          : theme: AppTheme.light  (en MaterialApp)
 // -----------------------------------------------------------------------------
 class AppTheme {
+  // Tema oscuro base; el acabado glass completo llega en la Fase 1.
+  static ThemeData get dark => ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    fontFamily: kFontFamily,
+    extensions: const [GlassTheme.dark],
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.mediumGreen,
+      brightness: Brightness.dark,
+      primary: const Color(0xFF5FAE42),
+      onPrimary: const Color(0xFF08110A),
+      secondary: AppColors.gold,
+      surface: const Color(0xFF142011),
+      onSurface: const Color(0xFFEEF3EC),
+    ),
+    scaffoldBackgroundColor: const Color(0xFF0A110A),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Color(0xFF0F1D0A),
+      foregroundColor: Colors.white,
+      elevation: 0,
+      centerTitle: false,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: const Color(0xFF142011),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF2A3D25)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF2A3D25)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.gold, width: 2),
+      ),
+    ),
+    cardTheme: CardThemeData(
+      elevation: 0,
+      color: const Color(0xFF142011),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFF2A3D25)),
+      ),
+    ),
+    dividerTheme: const DividerThemeData(color: Color(0xFF2A3D25), thickness: 1),
+  );
+
   static ThemeData get light => ThemeData(
     useMaterial3: true,
+    fontFamily: kFontFamily,
+    extensions: const [GlassTheme.light],
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.mediumGreen,
       primary: AppColors.mediumGreen,

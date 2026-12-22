@@ -68,6 +68,8 @@ class UserModel {
   final String email;
   final UserRole role;
   final String? avatarUrl;
+  final String? language;
+  final String? theme;
 
   const UserModel({
     required this.id,
@@ -75,6 +77,8 @@ class UserModel {
     required this.email,
     required this.role,
     this.avatarUrl,
+    this.language,
+    this.theme,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -83,6 +87,8 @@ class UserModel {
     email: json['email'] as String,
     role: UserRole.fromString(json['role'] as String),
     avatarUrl: json['avatar'] as String?,
+    language: json['language'] as String?,
+    theme: json['theme'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -91,12 +97,17 @@ class UserModel {
     'email': email,
     'role': role.name.toUpperCase(),
     if (avatarUrl != null) 'avatar': avatarUrl,
+    if (language != null) 'language': language,
+    if (theme != null) 'theme': theme,
   };
 
-  UserModel copyWith({String? avatarUrl}) => UserModel(
-    id: id, name: name, email: email, role: role,
-    avatarUrl: avatarUrl ?? this.avatarUrl,
-  );
+  UserModel copyWith({String? avatarUrl, String? language, String? theme}) =>
+      UserModel(
+        id: id, name: name, email: email, role: role,
+        avatarUrl: avatarUrl ?? this.avatarUrl,
+        language: language ?? this.language,
+        theme: theme ?? this.theme,
+      );
 
   String toJsonString() => jsonEncode(toJson());
   static UserModel fromJsonString(String s) =>

@@ -14,10 +14,9 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
-from students.models import Student
 from .models import (
     CourseWeek, Activity, Form, FormQuestion, FormOption,
-    Forum, ForumPost, Submission, FormResponse, StudentCourseStatus,
+    Forum, ForumPost, Submission, StudentCourseStatus,
 )
 from .serializers import (
     CourseWeekSerializer, ActivitySerializer,

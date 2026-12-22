@@ -32,7 +32,8 @@ class Student(models.Model):
 
     def __str__(self):
         return f'Student: {self.user.name}'
-    
+
+
 class ImportStatus(models.TextChoices):
     PENDING = 'PENDING', 'Pendiente'
     SUCCESS = 'SUCCESS', 'Exitoso'

@@ -1,63 +1,99 @@
 'use client'
+/**
+ * Archivo:      app/registro/page.tsx
+ * Descripción:  Solicitud de onboarding de un colegio en 4 pasos (institución,
+ *               rector, identidad visual y reglas académicas). Validación por
+ *               paso con errores en línea; la lógica de envío no cambió.
+ *               Si las APIs públicas de países/ciudades fallan, los campos
+ *               pasan a texto libre para no bloquear la solicitud.
+ */
 
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import {
+  AlertTriangle,
+  BookOpen,
+  Building2,
+  CheckCircle2,
+  Mail,
+  MapPin,
+  Palette,
+  Phone,
+  Settings2,
+  Upload,
+  User,
+  X,
+} from 'lucide-react'
 import { requestsService } from '@/lib/api/requests.service'
-import { Loader2, CheckCircle, Building2, User, Mail, Phone, MapPin, BookOpen, Palette, ChevronDown, Upload, X, Settings, AlertTriangle } from 'lucide-react'
+import { authErrorInfo } from '@/lib/auth/errors'
+import { isValidEmail } from '@/lib/auth/validators'
+import { AuthShell } from '@/components/auth/auth-shell'
+import { AuthField, AuthSelect } from '@/components/auth/auth-field'
+import { AuthLogo, FormError, Stepper, SubmitButton } from '@/components/auth/auth-bits'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 type Step = 1 | 2 | 3 | 4
-interface Country { name: { common: string }; cca2: string; flags: { svg: string } }
+type Errors = Record<string, string>
+interface Country {
+  name: { common: string }
+  cca2: string
+}
+
+const HEX_RE = /^#[0-9a-fA-F]{6}$/
+const PERIODS = [
+  { val: 'SEMESTER', label: 'semester', sub: 'semesterSub' },
+  { val: 'QUARTER', label: 'quarter', sub: 'quarterSub' },
+  { val: 'BIMESTER', label: 'bimester', sub: 'bimesterSub' },
+  { val: 'ANNUAL', label: 'annual', sub: 'annualSub' },
+] as const
 
 export default function RegistroPage() {
-  const [step, setStep]       = useState<Step>(1)
+  const t = useTranslations('register')
+  const ta = useTranslations('auth')
+
+  const [step, setStep] = useState<Step>(1)
   const [loading, setLoading] = useState(false)
-  const [error, setError]     = useState('')
+  const [error, setError] = useState('')
+  const [errors, setErrors] = useState<Errors>({})
   const [success, setSuccess] = useState(false)
 
-  const [countries,     setCountries]     = useState<{ code: string; name: string }[]>([])
-  const [cities,        setCities]        = useState<string[]>([])
+  const [countries, setCountries] = useState<{ code: string; name: string }[]>([])
+  const [cities, setCities] = useState<string[]>([])
   const [loadingCities, setLoadingCities] = useState(false)
 
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
-  const [logoBase64,  setLogoBase64]  = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [form, setForm] = useState({
-    institution_name:        '',
-    nit:                     '',
-    rector_name:             '',
-    rector_email:            '',
-    rector_phone:            '',
-    city:                    '',
-    country:                 '',
-    primary_color:           '#2E5E1E',
-    secondary_color:         '#C9A84C',
-    grading_min:             '0',
-    grading_max:             '5',
-    period_mode:             'SEMESTER',
-    weeks_per_period:        '16',
-    min_graded_activities:   '3',
+    institution_name: '',
+    nit: '',
+    rector_name: '',
+    rector_email: '',
+    rector_phone: '',
+    city: '',
+    country: '',
+    primary_color: '#2E5E1E',
+    secondary_color: '#C9A84C',
+    grading_min: '0',
+    grading_max: '5',
+    period_mode: 'SEMESTER',
+    weeks_per_period: '16',
+    min_graded_activities: '3',
     activity_loss_threshold: '3',
-    at_risk_threshold:       '2',
-    enable_parents:          false,
+    at_risk_threshold: '2',
+    enable_parents: false,
   })
-  const set = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
-
-  useEffect(() => {
-    fetch('https://restcountries.com/v3.1/all?fields=name,cca2')
-      .then(r => r.json())
-      .then((data: Country[]) => {
-        const sorted = data
-          .map(c => ({ code: c.cca2, name: c.name.common }))
-          .sort((a, b) => a.name.localeCompare(b.name))
-        setCountries(sorted)
-        const co = sorted.find(c => c.code === 'CO')
-        if (co) { set('country', co.name); loadCities(co.name) }
-      })
-      .catch(() => {})
-  }, [])
+  const set = (k: keyof typeof form, v: string | boolean) => {
+    setForm((p) => ({ ...p, [k]: v }))
+    setErrors((e) => (e[k] ? { ...e, [k]: '' } : e))
+  }
 
   const loadCities = async (countryName: string) => {
-    setLoadingCities(true); setCities([]); set('city', '')
+    setLoadingCities(true)
+    setCities([])
+    setForm((p) => ({ ...p, city: '' }))
     try {
       const res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
         method: 'POST',
@@ -65,720 +101,546 @@ export default function RegistroPage() {
         body: JSON.stringify({ country: countryName }),
       })
       const data = await res.json()
-      if (data.data) setCities(data.data.sort())
-    } catch { setCities([]) } finally { setLoadingCities(false) }
+      if (data.data) setCities([...data.data].sort())
+    } catch {
+      setCities([])
+    } finally {
+      setLoadingCities(false)
+    }
   }
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('https://restcountries.com/v3.1/all?fields=name,cca2')
+      .then((r) => r.json())
+      .then((data: Country[]) => {
+        if (cancelled) return
+        const sorted = data
+          .map((c) => ({ code: c.cca2, name: c.name.common }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+        setCountries(sorted)
+        const co = sorted.find((c) => c.code === 'CO')
+        if (co) {
+          setForm((p) => ({ ...p, country: co.name }))
+          void loadCities(co.name)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 2 * 1024 * 1024) { setError('El logo no puede superar 2MB'); return }
-    const reader = new FileReader()
-    reader.onload = () => {
-      const result = reader.result as string
-      setLogoPreview(result)
-      setLogoBase64(result)
+    if (file.size > 2 * 1024 * 1024) {
+      setErrors((x) => ({ ...x, logo: t('errors.logoTooBig') }))
+      return
     }
+    setErrors((x) => ({ ...x, logo: '' }))
+    const reader = new FileReader()
+    reader.onload = () => setLogoPreview(reader.result as string)
     reader.readAsDataURL(file)
   }
 
   const removeLogo = () => {
     setLogoPreview(null)
-    setLogoBase64(null)
     if (fileRef.current) fileRef.current.value = ''
   }
 
+  const validate = (s: Step): Errors => {
+    const e: Errors = {}
+    if (s === 1) {
+      if (!form.institution_name.trim()) e.institution_name = t('errors.institutionRequired')
+      if (!form.nit.trim()) e.nit = t('errors.nitRequired')
+    }
+    if (s === 2) {
+      if (!form.rector_name.trim()) e.rector_name = t('errors.rectorNameRequired')
+      if (!form.rector_email.trim()) e.rector_email = t('errors.rectorEmailRequired')
+      else if (!isValidEmail(form.rector_email)) e.rector_email = t('errors.rectorEmailInvalid')
+    }
+    if (s === 3) {
+      if (parseFloat(form.grading_max) <= parseFloat(form.grading_min)) e.grading_max = t('errors.gradingRange')
+    }
+    if (s === 4) {
+      if (!(parseInt(form.min_graded_activities) >= 1)) e.min_graded_activities = t('errors.minActivities')
+      if (!(parseInt(form.activity_loss_threshold) >= 1)) e.activity_loss_threshold = t('errors.lossThreshold')
+    }
+    return e
+  }
+
+  const goNext = () => {
+    const e = validate(step)
+    setErrors(e)
+    if (Object.keys(e).length) return
+    setStep((s) => (s + 1) as Step)
+  }
+
+  const goBack = () => {
+    setErrors({})
+    setStep((s) => (s - 1) as Step)
+  }
+
   const handleSubmit = async () => {
-    setLoading(true); setError('')
+    const e = validate(4)
+    setErrors(e)
+    if (Object.keys(e).length) return
+    setLoading(true)
+    setError('')
     try {
       await requestsService.create({
-        institution_name:        form.institution_name,
-        nit:                     form.nit,
-        rector_name:             form.rector_name,
-        rector_email:            form.rector_email,
-        rector_phone:            form.rector_phone || undefined,
-        city:                    form.city || undefined,
-        country:                 form.country,
-        logo_url:                logoBase64 || null,
-        primary_color:           form.primary_color,
-        secondary_color:         form.secondary_color,
-        grading_min:             form.grading_min as unknown as string,
-        grading_max:             form.grading_max as unknown as string,
-        period_mode:             form.period_mode,
-        weeks_per_period:        parseInt(form.weeks_per_period) as unknown as string,
-        min_graded_activities:   parseInt(form.min_graded_activities) as unknown as string,
+        institution_name: form.institution_name.trim(),
+        nit: form.nit.trim(),
+        rector_name: form.rector_name.trim(),
+        rector_email: form.rector_email.trim(),
+        rector_phone: form.rector_phone || undefined,
+        city: form.city || undefined,
+        country: form.country,
+        logo_url: logoPreview || null,
+        primary_color: form.primary_color,
+        secondary_color: form.secondary_color,
+        grading_min: form.grading_min as unknown as string,
+        grading_max: form.grading_max as unknown as string,
+        period_mode: form.period_mode,
+        weeks_per_period: parseInt(form.weeks_per_period) as unknown as string,
+        min_graded_activities: parseInt(form.min_graded_activities) as unknown as string,
         activity_loss_threshold: parseInt(form.activity_loss_threshold) as unknown as string,
-        at_risk_threshold:       parseInt(form.at_risk_threshold) as unknown as string,
-        enable_parents:          form.enable_parents,
+        at_risk_threshold: parseInt(form.at_risk_threshold) as unknown as string,
+        enable_parents: form.enable_parents,
       })
       setSuccess(true)
-    } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } }
-      setError(e.response?.data?.error || 'Error al enviar la solicitud')
-    } finally { setLoading(false) }
+    } catch (err) {
+      const info = authErrorInfo(err, 'generic')
+      setError(info.key === 'network' ? ta('errors.network') : t('errors.submitFailed'))
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const validateStep1 = () => {
-    if (!form.institution_name.trim()) { setError('El nombre de la institución es obligatorio'); return false }
-    if (!form.nit.trim())              { setError('El NIT es obligatorio'); return false }
-    setError(''); return true
-  }
-  const validateStep2 = () => {
-    if (!form.rector_name.trim())  { setError('El nombre del rector es obligatorio'); return false }
-    if (!form.rector_email.trim()) { setError('El email del rector es obligatorio'); return false }
-    setError(''); return true
-  }
-  const validateStep3 = () => { setError(''); return true }
-  const validateStep4 = () => {
-    if (parseInt(form.min_graded_activities) < 1) { setError('El mínimo de actividades debe ser al menos 1'); return false }
-    if (parseInt(form.activity_loss_threshold) < 1) { setError('El umbral de pérdida debe ser al menos 1'); return false }
-    setError(''); return true
-  }
-
-  const nextStep = () => {
-    if (step === 1 && !validateStep1()) return
-    if (step === 2 && !validateStep2()) return
-    if (step === 3 && !validateStep3()) return
-    setStep(s => (s + 1) as Step)
-  }
+  const stepLabels = [
+    t('steps.institution'),
+    t('steps.rector'),
+    t('steps.visual'),
+    t('steps.academic'),
+  ]
+  const headings = [
+    t('institution.heading'),
+    t('rector.heading'),
+    t('visual.heading'),
+    t('academic.heading'),
+  ]
 
   if (success) {
     return (
-      <div style={{
-        minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: '#f0f7eb', fontFamily: 'Poppins, sans-serif',
-      }}>
-        <div style={{
-          background: '#fff', borderRadius: 24, padding: '48px 40px',
-          textAlign: 'center', maxWidth: 400, boxShadow: '0 8px 32px rgba(46,94,30,.12)',
-        }}>
-          <CheckCircle size={56} color="#22c55e" style={{ marginBottom: 16 }} />
-          <div style={{ fontSize: 22, fontWeight: 800, color: '#1d3528', marginBottom: 8 }}>
-            ¡Solicitud enviada!
-          </div>
-          <div style={{ fontSize: 13, color: '#6b8070', lineHeight: 1.6, marginBottom: 24 }}>
-            Revisaremos tu solicitud y te notificaremos al correo <strong>{form.rector_email}</strong> con las credenciales de acceso.
-          </div>
-          <a href="/login" style={{
-            display: 'inline-block', padding: '12px 32px', borderRadius: 30,
-            background: 'linear-gradient(135deg,#2E5E1E,#3d7a25)', color: '#fff',
-            fontWeight: 700, fontSize: 13, textDecoration: 'none',
-          }}>
-            Ir al login
-          </a>
+      <AuthShell image="/registro_imagen.png" imageAlt={t('imageAlt')} caption={t('caption')}>
+        <AuthLogo alt={ta('logoAlt')} />
+        <div className="flex flex-col items-center gap-4 text-center" role="status">
+          <span className="flex size-16 items-center justify-center rounded-lg bg-success/15 text-success">
+            <CheckCircle2 className="size-9" aria-hidden />
+          </span>
+          <h1 className="text-xl font-extrabold">{t('success.heading')}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t('success.body', { email: form.rector_email })}
+          </p>
+          <Button size="lg" className="w-full" render={<Link href="/login" />} nativeButton={false}>
+            {t('success.goLogin')}
+          </Button>
         </div>
-      </div>
+      </AuthShell>
     )
   }
 
   return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    <AuthShell image="/registro_imagen.png" imageAlt={t('imageAlt')} caption={t('caption')}>
+      <AuthLogo alt={ta('logoAlt')} />
+      <Stepper
+        steps={stepLabels}
+        current={step}
+        counter={t('stepCounter', { current: step, total: 4 })}
+      />
 
-        .reg-root {
-          font-family: 'Poppins', sans-serif;
-          min-height: 100vh; display: flex;
-          background: #f0f7eb;
-        }
+      <h1 className="mb-4 text-center text-lg font-extrabold">{headings[step - 1]}</h1>
 
-        .reg-left {
-          width: 50%; flex-shrink: 0;
-          position: sticky; top: 0;
-          height: 100vh; overflow: hidden;
-        }
-        .reg-left-img {
-          width: 100%; height: 100%;
-          object-fit: cover; object-position: center; display: block;
-        }
+      <div className="flex flex-col gap-4">
+        {step === 1 && (
+          <>
+            <AuthField
+              label={t('institution.name')}
+              icon={Building2}
+              placeholder={t('institution.namePlaceholder')}
+              value={form.institution_name}
+              onChange={(e) => set('institution_name', e.target.value)}
+              error={errors.institution_name}
+              autoComplete="organization"
+            />
+            <AuthField
+              label={t('institution.nit')}
+              placeholder={t('institution.nitPlaceholder')}
+              value={form.nit}
+              onChange={(e) => set('nit', e.target.value)}
+              error={errors.nit}
+            />
 
-        .reg-right {
-          width: 50%; flex-shrink: 0;
-          background: #f0f7eb;
-          display: flex; flex-direction: column;
-          align-items: center; justify-content: center;
-          padding: 32px 52px;
-          overflow-y: auto; min-height: 100vh;
-        }
-
-        .reg-logo { height: 160px; object-fit: contain; margin-bottom: 12px; }
-
-        /* Steps */
-        .reg-steps {
-          display: flex; align-items: center;
-          margin-bottom: 28px; width: 100%;
-        }
-        .reg-step-item {
-          display: flex; flex-direction: column; align-items: center; flex: 1;
-        }
-        .reg-step-circle {
-          width: 30px; height: 30px; border-radius: 50%;
-          display: flex; align-items: center; justify-content: center;
-          font-size: 11px; font-weight: 800; transition: all .2s;
-        }
-        .reg-step-circle.done    { background: #2E5E1E; color: #fff; }
-        .reg-step-circle.active  { background: #2E5E1E; color: #fff; box-shadow: 0 0 0 4px rgba(46,94,30,.18); }
-        .reg-step-circle.pending { background: #e5e7eb; color: #9ca3af; }
-        .reg-step-label  { font-size: 9px; font-weight: 600; color: #9aab9f; margin-top: 4px; }
-        .reg-step-label.active { color: #2E5E1E; }
-        .reg-step-line   { height: 2px; flex: 1; background: #e5e7eb; margin-bottom: 18px; transition: background .2s; }
-        .reg-step-line.done { background: #2E5E1E; }
-
-        /* Fields */
-        .reg-field { margin-bottom: 16px; width: 100%; }
-        .reg-label {
-          display: flex; align-items: center; gap: 6px;
-          font-size: 10px; font-weight: 700; color: #6b8070;
-          text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px;
-        }
-        .reg-input, .reg-select {
-          width: 100%; border: 1.5px solid #dde5da; border-radius: 11px;
-          padding: 11px 14px; font-size: 13px; color: #1d3528;
-          font-family: 'Poppins', sans-serif; outline: none;
-          background: #fff; transition: border-color .2s, box-shadow .2s;
-          appearance: none;
-        }
-        .reg-input:focus, .reg-select:focus {
-          border-color: #2E5E1E; box-shadow: 0 0 0 3px rgba(46,94,30,.1);
-        }
-        .reg-input::placeholder { color: #c5c5c5; }
-        .reg-select { cursor: pointer; padding-right: 36px; }
-        .reg-select-wrap { position: relative; }
-        .reg-select-wrap .chev {
-          position: absolute; right: 12px; top: 50%;
-          transform: translateY(-50%); pointer-events: none; color: #9aab9f;
-        }
-        .reg-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-
-        /* Logo */
-        .reg-logo-upload {
-          width: 100%; border: 2px dashed #c5d5bf; border-radius: 14px;
-          padding: 20px; display: flex; flex-direction: column;
-          align-items: center; gap: 8px; cursor: pointer;
-          background: #fff; transition: border-color .2s;
-          position: relative;
-        }
-        .reg-logo-upload:hover { border-color: #2E5E1E; }
-        .reg-logo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-        .reg-logo-upload-icon {
-          width: 44px; height: 44px; border-radius: 12px;
-          background: rgba(46,94,30,.08);
-          display: flex; align-items: center; justify-content: center;
-        }
-        .reg-logo-upload-text { font-size: 12px; color: #6b8070; font-weight: 600; }
-        .reg-logo-upload-sub  { font-size: 10px; color: #9aab9f; }
-
-        .reg-logo-preview {
-          width: 100%; border-radius: 14px; border: 1.5px solid #dde5da;
-          background: #fff; padding: 12px 16px;
-          display: flex; align-items: center; gap: 12px;
-        }
-        .reg-logo-preview img {
-          width: 56px; height: 56px; border-radius: 10px;
-          object-fit: contain; border: 1px solid #e5e7eb;
-        }
-        .reg-logo-preview-name { font-size: 12px; font-weight: 600; color: #1d3528; }
-        .reg-logo-preview-sub  { font-size: 10px; color: #9aab9f; margin-top: 2px; }
-        .reg-logo-remove {
-          margin-left: auto; width: 28px; height: 28px; border-radius: 50%;
-          border: none; background: #fef2f2; cursor: pointer;
-          display: flex; align-items: center; justify-content: center;
-          color: #ef4444;
-        }
-
-        /* Colors */
-        .reg-color-row { display: flex; align-items: center; gap: 10px; }
-        .reg-color-swatch {
-          width: 36px; height: 36px; border-radius: 9px; padding: 2px;
-          border: 1.5px solid #dde5da; cursor: pointer; background: #fff; overflow: hidden;
-        }
-        .reg-color-swatch::-webkit-color-swatch-wrapper { padding: 0; border-radius: 7px; }
-        .reg-color-swatch::-webkit-color-swatch { border: none; border-radius: 7px; }
-        .reg-color-val {
-          flex: 1; border: 1.5px solid #dde5da; border-radius: 11px;
-          padding: 10px 14px; font-size: 13px; color: #1d3528;
-          font-family: 'Poppins', sans-serif; outline: none;
-          background: #fff; font-family: monospace; transition: border-color .2s;
-        }
-        .reg-color-val:focus { border-color: #2E5E1E; }
-
-        /* Period */
-        .reg-period-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .reg-period-btn {
-          padding: 12px; border-radius: 11px; border: 1.5px solid #dde5da;
-          background: #fff; cursor: pointer; text-align: center;
-          font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
-          color: #6b8070; transition: all .15s;
-        }
-        .reg-period-btn.sel { border-color: #2E5E1E; background: rgba(46,94,30,.06); color: #2E5E1E; }
-
-        /* Config académica */
-        .reg-config-card {
-          background: #fff; border-radius: 14px;
-          border: 1.5px solid #dde5da;
-          padding: 16px 18px; margin-bottom: 14px; width: 100%;
-        }
-        .reg-config-card-title {
-          font-size: 11px; font-weight: 800; color: #1d3528;
-          margin-bottom: 4px; display: flex; align-items: center; gap: 7px;
-        }
-        .reg-config-card-desc {
-          font-size: 10px; color: #9aab9f; line-height: 1.5; margin-bottom: 12px;
-        }
-        .reg-config-input {
-          width: 100%; border: 1.5px solid #dde5da; border-radius: 10px;
-          padding: 10px 14px; font-size: 15px; font-weight: 700; color: #1d3528;
-          font-family: 'Poppins', sans-serif; outline: none; background: #fafafa;
-          text-align: center; transition: border-color .2s;
-        }
-        .reg-config-input:focus { border-color: #2E5E1E; background: #fff; }
-
-        .reg-config-hint {
-          display: flex; align-items: flex-start; gap: 8px;
-          background: #fdf8ee; border: 1px solid rgba(201,168,76,.25);
-          border-radius: 10px; padding: 10px 14px; margin-bottom: 14px;
-          font-size: 11px; color: #92731f; line-height: 1.5; width: 100%;
-        }
-
-        /* Buttons */
-        .reg-btn {
-          width: 100%; height: 48px; border-radius: 30px; border: none;
-          background: linear-gradient(135deg,#2E5E1E,#3d7a25);
-          color: #fff; font-family: 'Poppins', sans-serif;
-          font-size: 13px; font-weight: 700; letter-spacing: 1px;
-          cursor: pointer; display: flex; align-items: center;
-          justify-content: center; gap: 8px;
-          box-shadow: 0 6px 20px rgba(46,94,30,.3);
-          transition: opacity .2s, transform .2s; margin-top: 8px;
-        }
-        .reg-btn:hover:not(:disabled) { opacity: .92; transform: translateY(-1px); }
-        .reg-btn:disabled { opacity: .6; cursor: not-allowed; }
-        .reg-btn-back {
-          width: 100%; height: 40px; border-radius: 30px;
-          border: 1.5px solid #dde5da; background: #fff;
-          color: #6b8070; font-family: 'Poppins', sans-serif;
-          font-size: 12px; font-weight: 600; cursor: pointer;
-          margin-top: 8px; transition: border-color .15s;
-        }
-        .reg-btn-back:hover { border-color: #9aab9f; }
-
-        .reg-error {
-          background: #fef2f2; border: 1px solid #fecaca;
-          color: #ef4444; font-size: 12px;
-          padding: 10px 14px; border-radius: 10px;
-          margin-bottom: 14px; width: 100%;
-        }
-
-        .reg-login-link {
-          font-size: 12px; color: #9aab9f; margin-top: 16px; text-align: center;
-        }
-        .reg-login-link a { color: #2E5E1E; font-weight: 700; text-decoration: none; }
-
-        @keyframes spin   { to { transform: rotate(360deg); } }
-        @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
-        .spin     { animation: spin 1s linear infinite; }
-        .fade-up  { animation: fadeUp .3s ease both; }
-
-        /* ── MOBILE ── */
-        @media (max-width: 768px) {
-          .reg-root { flex-direction: column; min-height: 100vh; }
-
-          /* formulario ocupa todo el ancho y va arriba */
-          .reg-right {
-            width: 100%; order: 1;
-            min-height: 0; padding: 36px 24px 32px;
-          }
-
-          /* imagen sticky → franja decorativa abajo */
-          .reg-left {
-            width: 100%; order: 2;
-            position: relative; top: auto;
-            height: 260px; flex-shrink: 0;
-            overflow: hidden;
-          }
-
-          /* gradiente blanco→transparente */
-          .reg-left::before {
-            content: '';
-            position: absolute; top: 0; left: 0; right: 0;
-            height: 72px;
-            background: linear-gradient(to bottom, #f0f7eb 0%, transparent 100%);
-            z-index: 2; pointer-events: none;
-          }
-
-          /* tinte oscuro */
-          .reg-left::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: rgba(13,31,22,0.20);
-            z-index: 1; pointer-events: none;
-          }
-
-          .reg-left-img { object-position: top center; }
-
-          .reg-logo { height: 110px; }
-          .reg-grid2 { grid-template-columns: 1fr; }
-        }
-
-        @media (max-width: 420px) {
-          .reg-right { padding: 28px 16px 24px; }
-          .reg-left  { height: 200px; }
-        }
-
-        /* Toggle padres */
-        .reg-toggle-card {
-          width: 100%; background: #fff; border-radius: 14px;
-          border: 1.5px solid #dde5da; padding: 16px 18px;
-          margin-bottom: 14px; cursor: pointer;
-          display: flex; align-items: center; justify-content: space-between; gap: 14px;
-          transition: border-color .2s, background .2s;
-        }
-        .reg-toggle-card.on { border-color: #2E5E1E; background: rgba(46,94,30,.04); }
-        .reg-toggle-name { font-size: 12px; font-weight: 800; color: #1d3528; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
-        .reg-toggle-desc { font-size: 10px; color: #9aab9f; line-height: 1.5; }
-        .reg-toggle-pill {
-          width: 44px; height: 24px; border-radius: 12px;
-          background: #e5e7eb; position: relative;
-          transition: background .25s; flex-shrink: 0;
-        }
-        .reg-toggle-pill.on { background: #2E5E1E; }
-        .reg-toggle-knob {
-          position: absolute; top: 3px; left: 3px;
-          width: 18px; height: 18px; border-radius: 50%;
-          background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18);
-          transition: transform .25s;
-        }
-        .reg-toggle-pill.on .reg-toggle-knob { transform: translateX(20px); }
-
-      `}</style>
-
-      <div className="reg-root">
-
-        {/* Izquierdo */}
-        <div className="reg-left">
-          <img className="reg-left-img" src="/registro_imagen.png" alt="MINIMU" />
-        </div>
-
-        {/* Derecho */}
-        <div className="reg-right">
-          <img src="/logo.png" alt="MINIMU" className="reg-logo" />
-
-          {/* Steps */}
-          <div className="reg-steps">
-            {[
-              { num: 1, label: 'Institución' },
-              { num: 2, label: 'Rector' },
-              { num: 3, label: 'Visual' },
-              { num: 4, label: 'Académico' },
-            ].map((s, i, arr) => (
-              <div key={s.num} style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-                <div className="reg-step-item">
-                  <div className={`reg-step-circle ${step > s.num ? 'done' : step === s.num ? 'active' : 'pending'}`}>
-                    {step > s.num ? '✓' : s.num}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">{t('institution.logo')}</span>
+              {logoPreview ? (
+                <div className="glass-flat flex items-center gap-3 rounded-md p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logoPreview} alt="" className="size-12 rounded-sm bg-white object-contain" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">{t('institution.logoLoaded')}</p>
+                    <p className="text-xs text-muted-foreground">{t('institution.logoLoadedSub')}</p>
                   </div>
-                  <div className={`reg-step-label ${step === s.num ? 'active' : ''}`}>{s.label}</div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={removeLogo}
+                    aria-label={t('institution.logoRemove')}
+                  >
+                    <X />
+                  </Button>
                 </div>
-                {i < arr.length - 1 && (
-                  <div className={`reg-step-line ${step > s.num ? 'done' : ''}`} />
+              ) : (
+                <label className="glass-flat flex cursor-pointer flex-col items-center gap-1.5 rounded-md border-dashed px-4 py-6 text-center transition-colors hover:bg-white/60 focus-within:ring-2 focus-within:ring-ring dark:hover:bg-white/10">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                    onChange={handleLogoChange}
+                    className="sr-only"
+                  />
+                  <Upload className="size-6 text-primary" aria-hidden />
+                  <span className="text-sm font-semibold">{t('institution.logoUpload')}</span>
+                  <span className="text-xs text-muted-foreground">{t('institution.logoHint')}</span>
+                </label>
+              )}
+              {errors.logo && (
+                <p role="alert" className="text-sm font-medium text-destructive">
+                  {errors.logo}
+                </p>
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {countries.length > 0 ? (
+                <AuthSelect
+                  label={t('institution.country')}
+                  icon={MapPin}
+                  value={form.country}
+                  onChange={(e) => {
+                    set('country', e.target.value)
+                    void loadCities(e.target.value)
+                  }}
+                >
+                  <option value="">{t('select')}</option>
+                  {countries.map((c) => (
+                    <option key={c.code} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </AuthSelect>
+              ) : (
+                <AuthField
+                  label={t('institution.country')}
+                  icon={MapPin}
+                  value={form.country}
+                  onChange={(e) => set('country', e.target.value)}
+                />
+              )}
+              {cities.length > 0 || loadingCities ? (
+                <AuthSelect
+                  label={t('institution.city')}
+                  value={form.city}
+                  onChange={(e) => set('city', e.target.value)}
+                  disabled={loadingCities}
+                >
+                  <option value="">{loadingCities ? t('loadingList') : t('select')}</option>
+                  {cities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </AuthSelect>
+              ) : (
+                <AuthField
+                  label={t('institution.city')}
+                  value={form.city}
+                  onChange={(e) => set('city', e.target.value)}
+                  autoComplete="address-level2"
+                />
+              )}
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <AuthField
+              label={t('rector.name')}
+              icon={User}
+              placeholder={t('rector.namePlaceholder')}
+              value={form.rector_name}
+              onChange={(e) => set('rector_name', e.target.value)}
+              error={errors.rector_name}
+              autoComplete="name"
+            />
+            <AuthField
+              label={t('rector.email')}
+              icon={Mail}
+              type="email"
+              inputMode="email"
+              placeholder={t('rector.emailPlaceholder')}
+              value={form.rector_email}
+              onChange={(e) => set('rector_email', e.target.value)}
+              error={errors.rector_email}
+              autoComplete="email"
+            />
+            <AuthField
+              label={t('rector.phone')}
+              icon={Phone}
+              type="tel"
+              inputMode="tel"
+              placeholder={t('rector.phonePlaceholder')}
+              value={form.rector_phone}
+              onChange={(e) => set('rector_phone', e.target.value)}
+              autoComplete="tel"
+            />
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            {(['primary_color', 'secondary_color'] as const).map((k) => (
+              <div key={k} className="flex flex-col gap-1.5">
+                <label htmlFor={k} className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Palette className="size-4 text-muted-foreground" aria-hidden />
+                  {t(k === 'primary_color' ? 'visual.primary' : 'visual.secondary')}
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    aria-label={t(k === 'primary_color' ? 'visual.primary' : 'visual.secondary')}
+                    value={HEX_RE.test(form[k]) ? form[k] : '#000000'}
+                    onChange={(e) => set(k, e.target.value.toUpperCase())}
+                    className="size-12 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-1"
+                  />
+                  <input
+                    id={k}
+                    value={form[k]}
+                    maxLength={7}
+                    onChange={(e) => set(k, e.target.value)}
+                    aria-invalid={!HEX_RE.test(form[k]) || undefined}
+                    className="h-12 w-full rounded-md border border-input bg-white/60 px-4 font-mono text-base uppercase outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-destructive dark:bg-white/5"
+                  />
+                </div>
+              </div>
+            ))}
+
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                <BookOpen className="size-4 text-muted-foreground" aria-hidden />
+                {t('visual.scale')}
+              </legend>
+              <div className="grid grid-cols-2 gap-3">
+                <AuthField
+                  label={t('visual.min')}
+                  type="number"
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  value={form.grading_min}
+                  onChange={(e) => set('grading_min', e.target.value)}
+                />
+                <AuthField
+                  label={t('visual.max')}
+                  type="number"
+                  min={1}
+                  max={10}
+                  step={0.5}
+                  value={form.grading_max}
+                  onChange={(e) => set('grading_max', e.target.value)}
+                  error={errors.grading_max}
+                />
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-semibold">{t('visual.periodMode')}</legend>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup">
+                {PERIODS.map((p) => {
+                  const on = form.period_mode === p.val
+                  return (
+                    <button
+                      key={p.val}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => set('period_mode', p.val)}
+                      className={cn(
+                        'min-h-14 rounded-md border px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                        on
+                          ? 'border-primary bg-primary/10'
+                          : 'border-input bg-white/50 hover:bg-white/80 dark:bg-white/5 dark:hover:bg-white/10'
+                      )}
+                    >
+                      <span className="block text-sm font-bold">{t(`visual.${p.label}`)}</span>
+                      <span className="block text-xs text-muted-foreground">{t(`visual.${p.sub}`)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            <div className="glass-flat overflow-hidden rounded-md">
+              <div
+                className="flex items-center gap-3 px-4 py-3"
+                style={{ background: HEX_RE.test(form.primary_color) ? form.primary_color : '#2E5E1E' }}
+              >
+                {logoPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logoPreview} alt="" className="size-8 rounded-sm bg-white object-contain" />
+                ) : (
+                  <span
+                    className="flex size-8 items-center justify-center rounded-sm text-sm font-extrabold"
+                    style={{
+                      background: HEX_RE.test(form.secondary_color) ? form.secondary_color : '#C9A84C',
+                      color: HEX_RE.test(form.primary_color) ? form.primary_color : '#2E5E1E',
+                    }}
+                  >
+                    {(form.institution_name[0] ?? t('visual.previewName')[0]).toUpperCase()}
+                  </span>
+                )}
+                <span className="text-sm font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.35)]">
+                  {form.institution_name || t('visual.previewName')}
+                </span>
+              </div>
+              <p className="px-4 py-2 text-xs text-muted-foreground">{t('visual.previewSub')}</p>
+            </div>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <p className="flex items-start gap-2 rounded-md bg-info/10 px-3.5 py-3 text-sm font-medium text-info">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {t('academic.hint')}
+            </p>
+
+            {(
+              [
+                ['weeks_per_period', 'weeks', 'weeksDesc', Settings2, 4, 52, 'default'],
+                ['min_graded_activities', 'minActivities', 'minActivitiesDesc', BookOpen, 1, 20, 'default'],
+                ['activity_loss_threshold', 'loss', 'lossDesc', AlertTriangle, 1, 20, 'danger'],
+                ['at_risk_threshold', 'risk', 'riskDesc', AlertTriangle, 1, 20, 'warning'],
+              ] as const
+            ).map(([key, title, desc, Icon, min, max, tone]) => (
+              <div
+                key={key}
+                className={cn(
+                  'glass-flat flex flex-col gap-2 rounded-md p-4',
+                  tone === 'danger' && 'border-destructive/40',
+                  tone === 'warning' && 'border-warning/40'
+                )}
+              >
+                <label
+                  htmlFor={key}
+                  className={cn(
+                    'flex items-center gap-2 text-sm font-bold',
+                    tone === 'danger' && 'text-destructive',
+                    tone === 'warning' && 'text-warning'
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                  {t(`academic.${title}`)}
+                </label>
+                <p id={`${key}-d`} className="text-xs text-muted-foreground">
+                  {t(`academic.${desc}`)}
+                </p>
+                <input
+                  id={key}
+                  type="number"
+                  min={min}
+                  max={max}
+                  aria-describedby={`${key}-d`}
+                  aria-invalid={errors[key] ? true : undefined}
+                  value={form[key]}
+                  onChange={(e) => set(key, e.target.value)}
+                  className="h-11 w-28 rounded-md border border-input bg-white/60 px-3 text-base font-semibold outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-destructive dark:bg-white/5"
+                />
+                {errors[key] && (
+                  <p role="alert" className="text-sm font-medium text-destructive">
+                    {errors[key]}
+                  </p>
                 )}
               </div>
             ))}
-          </div>
 
-          {error && <div className="reg-error">{error}</div>}
-
-          {/* ── STEP 1: Institución ── */}
-          {step === 1 && (
-            <div className="fade-up" style={{ width: '100%' }}>
-              <div className="reg-field">
-                <label className="reg-label"><Building2 size={11} /> Nombre de la institución</label>
-                <input className="reg-input" placeholder="Ej: Colegio San José"
-                  value={form.institution_name} onChange={e => set('institution_name', e.target.value)} />
-              </div>
-
-              <div className="reg-field">
-                <label className="reg-label">NIT</label>
-                <input className="reg-input" placeholder="Ej: 900123456-1"
-                  value={form.nit} onChange={e => set('nit', e.target.value)} />
-              </div>
-
-              <div className="reg-field">
-                <label className="reg-label"><Upload size={11} /> Logo de la institución</label>
-                {logoPreview ? (
-                  <div className="reg-logo-preview">
-                    <img src={logoPreview} alt="Logo" />
-                    <div>
-                      <div className="reg-logo-preview-name">Logo cargado</div>
-                      <div className="reg-logo-preview-sub">Se enviará con la solicitud</div>
-                    </div>
-                    <button className="reg-logo-remove" onClick={removeLogo} type="button">
-                      <X size={13} />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="reg-logo-upload">
-                    <input ref={fileRef} type="file"
-                      accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                      onChange={handleLogoChange} />
-                    <div className="reg-logo-upload-icon">
-                      <Upload size={20} color="#2E5E1E" />
-                    </div>
-                    <div className="reg-logo-upload-text">Haz clic para subir el logo</div>
-                    <div className="reg-logo-upload-sub">PNG, JPG, SVG o WebP · Máx. 2MB · Opcional</div>
-                  </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={form.enable_parents}
+              onClick={() => set('enable_parents', !form.enable_parents)}
+              className={cn(
+                'glass-flat flex items-center gap-4 rounded-md p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                form.enable_parents && 'border-primary bg-primary/10'
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold">{t('academic.parents')}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{t('academic.parentsDesc')}</span>
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  'relative h-7 w-12 shrink-0 rounded-full transition-colors',
+                  form.enable_parents ? 'bg-primary' : 'bg-foreground/20'
                 )}
-              </div>
-
-              <div className="reg-grid2">
-                <div className="reg-field">
-                  <label className="reg-label"><MapPin size={11} /> País</label>
-                  <div className="reg-select-wrap">
-                    <select className="reg-select" value={form.country}
-                      onChange={e => { set('country', e.target.value); loadCities(e.target.value) }}>
-                      <option value="">Selecciona...</option>
-                      {countries.map(c => <option key={c.code} value={c.name}>{c.name}</option>)}
-                    </select>
-                    <ChevronDown size={13} className="chev" />
-                  </div>
-                </div>
-                <div className="reg-field">
-                  <label className="reg-label">Ciudad</label>
-                  <div className="reg-select-wrap">
-                    <select className="reg-select" value={form.city}
-                      onChange={e => set('city', e.target.value)}
-                      disabled={loadingCities || cities.length === 0}>
-                      <option value="">{loadingCities ? 'Cargando...' : 'Selecciona...'}</option>
-                      {cities.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    <ChevronDown size={13} className="chev" />
-                  </div>
-                </div>
-              </div>
-
-              <button className="reg-btn" onClick={nextStep}>Siguiente →</button>
-              <div className="reg-login-link">¿Ya tienes cuenta? <a href="/login">Iniciar sesión</a></div>
-            </div>
-          )}
-
-          {/* ── STEP 2: Rector ── */}
-          {step === 2 && (
-            <div className="fade-up" style={{ width: '100%' }}>
-              <div className="reg-field">
-                <label className="reg-label"><User size={11} /> Nombre completo del rector</label>
-                <input className="reg-input" placeholder="Ej: Carlos Andrés Pérez"
-                  value={form.rector_name} onChange={e => set('rector_name', e.target.value)} />
-              </div>
-              <div className="reg-field">
-                <label className="reg-label"><Mail size={11} /> Correo electrónico</label>
-                <input className="reg-input" type="email" placeholder="rector@colegio.edu.co"
-                  value={form.rector_email} onChange={e => set('rector_email', e.target.value)} />
-              </div>
-              <div className="reg-field">
-                <label className="reg-label"><Phone size={11} /> Teléfono</label>
-                <input className="reg-input" placeholder="3001234567 (opcional)"
-                  value={form.rector_phone} onChange={e => set('rector_phone', e.target.value)} />
-              </div>
-              <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-                <button className="reg-btn-back" onClick={() => setStep(1)}>← Volver</button>
-                <button className="reg-btn" style={{ flex: 1, marginTop: 0 }} onClick={nextStep}>Siguiente →</button>
-              </div>
-            </div>
-          )}
-
-          {/* ── STEP 3: Visual ── */}
-          {step === 3 && (
-            <div className="fade-up" style={{ width: '100%' }}>
-              <div className="reg-field">
-                <label className="reg-label"><Palette size={11} /> Color primario</label>
-                <div className="reg-color-row">
-                  <input type="color" className="reg-color-swatch"
-                    value={form.primary_color} onChange={e => set('primary_color', e.target.value)} />
-                  <input className="reg-color-val" value={form.primary_color}
-                    onChange={e => set('primary_color', e.target.value)} placeholder="#2E5E1E" />
-                  <div style={{ width: 36, height: 36, borderRadius: 9, background: form.primary_color,
-                    border: '1.5px solid rgba(0,0,0,.1)', flexShrink: 0 }} />
-                </div>
-              </div>
-
-              <div className="reg-field">
-                <label className="reg-label"><Palette size={11} /> Color secundario</label>
-                <div className="reg-color-row">
-                  <input type="color" className="reg-color-swatch"
-                    value={form.secondary_color} onChange={e => set('secondary_color', e.target.value)} />
-                  <input className="reg-color-val" value={form.secondary_color}
-                    onChange={e => set('secondary_color', e.target.value)} placeholder="#C9A84C" />
-                  <div style={{ width: 36, height: 36, borderRadius: 9, background: form.secondary_color,
-                    border: '1.5px solid rgba(0,0,0,.1)', flexShrink: 0 }} />
-                </div>
-              </div>
-
-              <div className="reg-field">
-                <label className="reg-label"><BookOpen size={11} /> Escala de calificación</label>
-                <div className="reg-grid2">
-                  <div>
-                    <label className="reg-label" style={{ fontSize: 9 }}>Mínima</label>
-                    <input className="reg-input" type="number" min="0" max="10" step="0.5"
-                      value={form.grading_min} onChange={e => set('grading_min', e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="reg-label" style={{ fontSize: 9 }}>Máxima</label>
-                    <input className="reg-input" type="number" min="1" max="10" step="0.5"
-                      value={form.grading_max} onChange={e => set('grading_max', e.target.value)} />
-                  </div>
-                </div>
-              </div>
-
-              <div className="reg-field">
-                <label className="reg-label">Modo de períodos</label>
-                <div className="reg-period-grid">
-                  {[
-                    { val: 'SEMESTER', label: 'Semestral',  sub: '2 por año' },
-                    { val: 'QUARTER',  label: 'Trimestral', sub: '4 por año' },
-                    { val: 'BIMESTER', label: 'Bimestral',  sub: '6 por año' },
-                    { val: 'ANNUAL',   label: 'Anual',      sub: '1 por año' },
-                  ].map(p => (
-                    <button key={p.val}
-                      className={`reg-period-btn ${form.period_mode === p.val ? 'sel' : ''}`}
-                      onClick={() => set('period_mode', p.val)} type="button">
-                      <div>{p.label}</div>
-                      <div style={{ fontSize: 10, fontWeight: 400, color: '#9aab9f', marginTop: 2 }}>{p.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Preview */}
-              <div style={{ borderRadius: 14, overflow: 'hidden', marginBottom: 16,
-                border: '1.5px solid #dde5da' }}>
-                <div style={{ background: form.primary_color, padding: '12px 16px',
-                  display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {logoPreview
-                    ? <img src={logoPreview} alt="logo" style={{ width: 32, height: 32,
-                        borderRadius: 8, objectFit: 'contain', background: '#fff' }} />
-                    : <div style={{ width: 32, height: 32, borderRadius: 8,
-                        background: form.secondary_color, display: 'flex', alignItems: 'center',
-                        justifyContent: 'center', fontWeight: 800,
-                        color: form.primary_color, fontSize: 14 }}>
-                        {form.institution_name[0] ?? 'I'}
-                      </div>
-                  }
-                  <span style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>
-                    {form.institution_name || 'Mi Institución'}
-                  </span>
-                </div>
-                <div style={{ padding: '8px 16px', background: '#fff',
-                  fontSize: 11, color: '#9aab9f' }}>
-                  Vista previa de tu marca institucional
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button className="reg-btn-back" onClick={() => setStep(2)}>← Volver</button>
-                <button className="reg-btn" style={{ flex: 1, marginTop: 0 }} onClick={nextStep}>Siguiente →</button>
-              </div>
-            </div>
-          )}
-
-          {/* ── STEP 4: Configuración académica ── */}
-          {step === 4 && (
-            <div className="fade-up" style={{ width: '100%' }}>
-
-              <div className="reg-config-hint">
-                <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-                <span>Esta configuración define las reglas académicas de tu institución. Podrás ajustarla después desde el panel del rector.</span>
-              </div>
-
-              {/* Semanas por período */}
-              <div className="reg-config-card">
-                <div className="reg-config-card-title">
-                  <Settings size={13} color="#1d3528" />
-                  Semanas por período
-                </div>
-                <div className="reg-config-card-desc">
-                  Duración de cada período académico en semanas. Por defecto 16 semanas (un semestre estándar).
-                </div>
-                <input className="reg-config-input" type="number" min="4" max="52"
-                  value={form.weeks_per_period}
-                  onChange={e => set('weeks_per_period', e.target.value)} />
-              </div>
-
-              {/* Mínimo de actividades */}
-              <div className="reg-config-card">
-                <div className="reg-config-card-title">
-                  <BookOpen size={13} color="#1d3528" />
-                  Mínimo de actividades calificadas
-                </div>
-                <div className="reg-config-card-desc">
-                  Número mínimo de actividades que debe tener calificación en el período para que el estudiante sea evaluado correctamente.
-                </div>
-                <input className="reg-config-input" type="number" min="1" max="20"
-                  value={form.min_graded_activities}
-                  onChange={e => set('min_graded_activities', e.target.value)} />
-              </div>
-
-              {/* Umbral de pérdida */}
-              <div className="reg-config-card" style={{ borderColor: '#fecaca' }}>
-                <div className="reg-config-card-title" style={{ color: '#ef4444' }}>
-                  <AlertTriangle size={13} color="#ef4444" />
-                  Actividades sin entregar que causan pérdida automática
-                </div>
-                <div className="reg-config-card-desc">
-                  Si un estudiante tiene este número o más de actividades entregadas en blanco o sin entregar, pierde automáticamente la materia.
-                </div>
-                <input className="reg-config-input" type="number" min="1" max="20"
-                  style={{ borderColor: '#fecaca', color: '#ef4444' }}
-                  value={form.activity_loss_threshold}
-                  onChange={e => set('activity_loss_threshold', e.target.value)} />
-              </div>
-
-              {/* Umbral de riesgo */}
-              <div className="reg-config-card" style={{ borderColor: '#fde68a' }}>
-                <div className="reg-config-card-title" style={{ color: '#d97706' }}>
-                  <AlertTriangle size={13} color="#d97706" />
-                  Actividades sin entregar para alerta de riesgo
-                </div>
-                <div className="reg-config-card-desc">
-                  Si un estudiante tiene este número de actividades sin entregar, se marca en riesgo académico y se notifica al docente y rector.
-                </div>
-                <input className="reg-config-input" type="number" min="1" max="20"
-                  style={{ borderColor: '#fde68a', color: '#d97706' }}
-                  value={form.at_risk_threshold}
-                  onChange={e => set('at_risk_threshold', e.target.value)} />
-              </div>
-
-              {/* Módulo de padres */}
-              <div
-                className={`reg-toggle-card${form.enable_parents ? ' on' : ''}`}
-                onClick={() => setForm(p => ({ ...p, enable_parents: !p.enable_parents }))}
               >
-                <div>
-                  <div className="reg-toggle-name">
-                    👨‍👩‍👧 Módulo de padres de familia
-                  </div>
-                  <div className="reg-toggle-desc">
-                    Permite que los padres inicien sesión para ver notas, actividades y calendario de sus hijos. Puedes cambiarlo después desde configuración.
-                  </div>
-                </div>
-                <div className={`reg-toggle-pill${form.enable_parents ? ' on' : ''}`}>
-                  <div className="reg-toggle-knob" />
-                </div>
-              </div>
+                <span
+                  className={cn(
+                    'absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform',
+                    form.enable_parents && 'translate-x-5'
+                  )}
+                />
+              </span>
+            </button>
+          </>
+        )}
 
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button className="reg-btn-back" onClick={() => setStep(3)}>← Volver</button>
-                <button className="reg-btn" style={{ flex: 1, marginTop: 0 }}
-                  disabled={loading} onClick={handleSubmit}>
-                  {loading
-                    ? <><Loader2 size={16} className="spin" /> Enviando...</>
-                    : 'Enviar solicitud ✓'
-                  }
-                </button>
-              </div>
-            </div>
+        <FormError>{error}</FormError>
+
+        <div className="flex gap-3">
+          {step > 1 && (
+            <Button type="button" variant="glass" size="lg" onClick={goBack}>
+              ← {t('back')}
+            </Button>
+          )}
+          {step < 4 ? (
+            <Button type="button" size="lg" className="flex-1" onClick={goNext}>
+              {t('next')} →
+            </Button>
+          ) : (
+            <SubmitButton
+              type="button"
+              className="flex-1"
+              loading={loading}
+              loadingLabel={t('submitting')}
+              onClick={handleSubmit}
+            >
+              {t('submit')}
+            </SubmitButton>
           )}
         </div>
+
+        <p className="text-center text-sm text-muted-foreground">
+          {t('haveAccount')}{' '}
+          <Link href="/login" className="font-bold text-primary underline-offset-4 hover:underline">
+            {t('login')}
+          </Link>
+        </p>
       </div>
-    </>
+    </AuthShell>
   )
 }

@@ -24,7 +24,7 @@ from .serializers import (
     ConversationSerializer, DirectMessageSerializer,
     ChannelSerializer, ChannelMessageSerializer,
 )
-from config.permissions import IsStaff, IsStaffOrStudent, IsTeacher
+from config.permissions import IsStaffOrStudent, IsTeacher
 
 
 # ── Conversaciones ────────────────────────────────────────────────────────────

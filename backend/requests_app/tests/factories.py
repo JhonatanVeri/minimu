@@ -1,4 +1,3 @@
-import uuid
 import factory
 from faker import Faker
 from requests_app.models import InstitutionRequest

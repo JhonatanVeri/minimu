@@ -1,0 +1,367 @@
+{
+  "@@locale": "pt",
+  "commonSave": "Salvar",
+  "commonCancel": "Cancelar",
+  "commonClose": "Fechar",
+  "commonLoading": "Carregando…",
+  "commonRetry": "Tentar novamente",
+  "prefsOpen": "Idioma e tema",
+  "prefsLanguage": "Idioma",
+  "prefsTheme": "Tema",
+  "prefsLight": "Claro",
+  "prefsDark": "Escuro",
+  "prefsSystem": "Sistema",
+  "prefsSaveError": "Não foi possível salvar sua preferência. Ela foi aplicada somente neste dispositivo.",
+  "authLogoAlt": "MINIMU",
+  "authImageAlt": "Ilustração do MINIMU",
+  "authTagline": "Plataforma acadêmica institucional",
+  "authBackToLogin": "Voltar ao login",
+  "authFieldsEmail": "E-mail",
+  "authFieldsEmailPlaceholder": "voce@escola.edu",
+  "authFieldsPassword": "Senha",
+  "authFieldsPasswordPlaceholder": "Sua senha",
+  "authFieldsShowPassword": "Mostrar senha",
+  "authFieldsHidePassword": "Ocultar senha",
+  "authLoginCaption": "Toda a gestão acadêmica da sua escola, em um só lugar.",
+  "authLoginHeading": "Bem-vindo de volta",
+  "authLoginSubheading": "Entre com sua conta institucional",
+  "authLoginSubmit": "Entrar",
+  "authLoginSubmitting": "Entrando…",
+  "authLoginForgot": "Esqueceu sua senha?",
+  "authLoginNewSchool": "Sua escola ainda não usa o MINIMU?",
+  "authLoginRegister": "Solicite acesso",
+  "authLoginFeatureMulti": "Multi-instituição",
+  "authLoginFeatureAcademic": "Gestão acadêmica",
+  "authLoginFeatureSecure": "Acesso seguro",
+  "authOtpHeading": "Verificação em duas etapas",
+  "authOtpHint": "Enviamos um código de 6 dígitos para",
+  "authOtpYourEmail": "seu e-mail",
+  "authOtpBoxLabel": "Dígito {n} de {total}",
+  "@authOtpBoxLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpVerify": "Verificar",
+  "authOtpVerifying": "Verificando…",
+  "authOtpRemaining": "Tempo restante",
+  "authOtpExpiring": "O código está prestes a expirar!",
+  "authOtpExpired": "O código expirou. Solicite um novo.",
+  "authOtpResend": "Reenviar código",
+  "authOtpResendIn": "Reenviar em {time}",
+  "@authOtpResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpResending": "Enviando…",
+  "authOtpResent": "Enviamos um novo código para você.",
+  "authOtpPaste": "Você pode colar o código completo.",
+  "authResetCaption": "Recupere o acesso à sua conta com segurança.",
+  "authResetRequestHeading": "Redefinir senha",
+  "authResetRequestIntro": "Digite seu e-mail e enviaremos um link para criar uma nova senha.",
+  "authResetSend": "Enviar link",
+  "authResetSending": "Enviando…",
+  "authResetSentHeading": "Confira sua caixa de entrada",
+  "authResetSentBody": "Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha. Verifique também a pasta de spam.",
+  "authResetNewHeading": "Crie sua nova senha",
+  "authResetNewIntro": "Escolha uma senha segura que você não use em outros lugares.",
+  "authResetNewPassword": "Nova senha",
+  "authResetConfirmPassword": "Confirmar senha",
+  "authResetChange": "Alterar senha",
+  "authResetChanging": "Salvando…",
+  "authResetRuleMin": "Pelo menos 8 caracteres",
+  "authResetRuleMix": "Letras e números",
+  "authResetRuleMatch": "As senhas coincidem",
+  "authResetStrength": "Segurança",
+  "authResetStrength0": "Muito fraca",
+  "authResetStrength1": "Fraca",
+  "authResetStrength2": "Razoável",
+  "authResetStrength3": "Boa",
+  "authResetStrength4": "Excelente",
+  "authResetSuccessHeading": "Tudo pronto!",
+  "authResetSuccessBody": "Sua senha foi atualizada com sucesso. Levaremos você ao login em alguns segundos.",
+  "authResetGoLogin": "Ir para o login",
+  "authErrorsGeneric": "Ocorreu um erro inesperado. Tente novamente.",
+  "authErrorsNetwork": "Não conseguimos conectar ao servidor. Verifique sua conexão e tente novamente.",
+  "authErrorsInvalidCredentials": "E-mail ou senha incorretos.",
+  "authErrorsAttemptsLeft": "E-mail ou senha incorretos. Restam {count} tentativas antes de sua conta ser bloqueada.",
+  "@authErrorsAttemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorsAttemptsLeftOne": "E-mail ou senha incorretos. Resta 1 tentativa antes de sua conta ser bloqueada.",
+  "authErrorsLocked": "Sua conta está bloqueada por {minutes} minutos devido a muitas tentativas malsucedidas.",
+  "@authErrorsLocked": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorsLockedUntil": "Sua conta está temporariamente bloqueada. Você poderá tentar novamente em {time}.",
+  "@authErrorsLockedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authErrorsLockedTitle": "Conta temporariamente bloqueada",
+  "authErrorsInactive": "Sua conta está inativa. Entre em contato com o administrador da sua instituição.",
+  "authErrorsInvalidOtp": "O código está incorreto ou expirou.",
+  "authErrorsEmailRequired": "Digite seu e-mail.",
+  "authErrorsEmailInvalid": "Digite um e-mail válido, por exemplo nome@escola.edu.",
+  "authErrorsPasswordRequired": "Digite sua senha.",
+  "authErrorsPasswordMin": "A senha deve ter pelo menos 8 caracteres.",
+  "authErrorsPasswordsMismatch": "As senhas não coincidem.",
+  "authErrorsResetSend": "Não conseguimos enviar o e-mail. Tente novamente mais tarde.",
+  "authErrorsResetInvalid": "O link é inválido ou expirou. Solicite um novo.",
+  "authErrorsResendFailed": "Não conseguimos reenviar o código. Tente novamente.",
+  "navDashboard": "Painel",
+  "navStudents": "Estudantes",
+  "navTeachers": "Professores",
+  "navAcademic": "Acadêmico",
+  "navGrades": "Notas",
+  "navChat": "Chat",
+  "navCalendar": "Calendário",
+  "navSettings": "Configurações",
+  "navAnalytics": "Análises",
+  "navCourses": "Meus cursos",
+  "navActivities": "Atividades",
+  "navGradebook": "Avaliações",
+  "navMyGrades": "Minhas notas",
+  "navInstitutions": "Instituições",
+  "navRequests": "Solicitações",
+  "navUsers": "Usuários",
+  "navStaff": "Equipe",
+  "navHome": "Início",
+  "navProfile": "Perfil",
+  "navForum": "Fórum",
+  "navSupport": "Suporte",
+  "navMore": "Mais",
+  "rolesSUPERADMIN": "Superadministrador",
+  "rolesRECTOR": "Diretor",
+  "rolesADMIN": "Administrador",
+  "rolesDIRECTOR": "Diretor acadêmico",
+  "rolesTEACHER": "Professor",
+  "rolesSTUDENT": "Estudante",
+  "rolesPARENT": "Responsável",
+  "shellSkipToContent": "Ir para o conteúdo",
+  "shellMenuLabel": "Menu principal",
+  "shellOpenMenu": "Abrir menu",
+  "shellCloseMenu": "Fechar menu",
+  "shellCollapse": "Recolher menu lateral",
+  "shellExpand": "Expandir menu lateral",
+  "shellBreadcrumbs": "Trilha de navegação",
+  "shellNotifications": "Notificações",
+  "shellNotificationsEmpty": "Você não tem notificações",
+  "shellNotificationsError": "Não foi possível carregar as notificações.",
+  "shellNotificationsNew": "{count} novas",
+  "@shellNotificationsNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellNotificationUSER_CREATED": "Sua conta foi criada",
+  "shellNotificationCREDENTIALS_SENT": "Enviamos suas credenciais",
+  "shellNotificationGRADE_PUBLISHED": "Uma nota foi publicada",
+  "shellNotificationOther": "Nova notificação",
+  "shellUserMenu": "Menu do usuário",
+  "shellLogout": "Sair",
+  "shellDefaultInstitution": "Minha instituição",
+  "shellParentNoChildren": "Sem filhos vinculados",
+  "shellParentContact": "Fale com o diretor",
+  "shellParentNoGrade": "Sem série",
+  "shellParentPick": "Escolher filho",
+  "shellParentBlockedTitle": "Acesso indisponível",
+  "shellParentBlockedBody": "O módulo de pais não está habilitado para esta instituição. Fale com o diretor se achar que isso é um engano.",
+  "shellLogoutConfirm": "Tem certeza de que deseja sair?",
+  "shellMoreSections": "Mais seções",
+  "dashboardLoadError": "Não foi possível carregar os dados.",
+  "dashboardGoodMorning": "Bom dia,",
+  "dashboardGoodAfternoon": "Boa tarde,",
+  "dashboardGoodEvening": "Boa noite,",
+  "dashboardViewAll": "Ver todas",
+  "dashboardView": "Ver",
+  "dashboardQuickActions": "Ações rápidas",
+  "dashboardNotices": "Avisos",
+  "dashboardNoticesEmpty": "Sem avisos pendentes",
+  "dashboardRectorSubtitle": "Resumo da sua instituição",
+  "dashboardRectorStudents": "Estudantes",
+  "dashboardRectorStudentsHint": "matriculados",
+  "dashboardRectorTeachers": "Professores",
+  "dashboardRectorTeachersHint": "ativos",
+  "dashboardRectorSubjects": "Disciplinas",
+  "dashboardRectorSubjectsHint": "cadastradas",
+  "dashboardRectorGroups": "Turmas",
+  "dashboardRectorGroupsHint": "ativas",
+  "dashboardRectorActivePeriod": "Período acadêmico ativo",
+  "dashboardRectorInProgress": "Em andamento",
+  "dashboardRectorNoPeriod": "Nenhum período definido",
+  "dashboardRectorQaEnroll": "Matricular estudante",
+  "dashboardRectorQaTeacher": "Cadastrar professor",
+  "dashboardRectorQaSubjects": "Gerenciar disciplinas",
+  "dashboardRectorQaGrades": "Ver notas",
+  "dashboardRectorSummary": "Resumo institucional",
+  "dashboardRectorTotalPeriods": "Total de períodos",
+  "dashboardTeacherSubtitle": "Seus cursos e atividades",
+  "dashboardTeacherActiveCourses": "Cursos ativos",
+  "dashboardTeacherThisPeriod": "neste período",
+  "dashboardTeacherTotalCourses": "Total de cursos",
+  "dashboardTeacherAssigned": "atribuídos",
+  "dashboardTeacherGroups": "Turmas",
+  "dashboardTeacherGroupsHint": "sob sua responsabilidade",
+  "dashboardTeacherMyActive": "Meus cursos ativos",
+  "dashboardTeacherCount": "{count, plural, one {# curso} other {# cursos}}",
+  "dashboardTeacherNoActive": "Você não tem cursos ativos neste período",
+  "dashboardTeacherGroup": "Turma {name}",
+  "@dashboardTeacherGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardTeacherQaCourses": "Ver meus cursos",
+  "dashboardTeacherQaActivity": "Criar atividade",
+  "dashboardTeacherQaGrade": "Lançar nota",
+  "dashboardTeacherSummary": "Resumo",
+  "dashboardStudentSubtitle": "Seu progresso acadêmico",
+  "dashboardStudentAverage": "Média geral",
+  "dashboardStudentRecorded": "Notas registradas",
+  "dashboardStudentGrade": "Série",
+  "dashboardStudentGroup": "Turma",
+  "dashboardStudentLatest": "Últimas notas",
+  "dashboardStudentNoGrades": "Ainda sem notas",
+  "dashboardStudentSubjectFallback": "Disciplina",
+  "dashboardStudentInfo": "Minhas informações",
+  "dashboardStudentDocument": "Documento",
+  "dashboardStudentEnrolled": "Matriculado em",
+  "dashboardStudentInstitution": "Instituição",
+  "dashboardStudentCalendar": "Calendário acadêmico",
+  "dashboardStudentCalendarHint": "Consulte eventos e datas importantes",
+  "dashboardParentViewing": "Vendo {name}",
+  "@dashboardParentViewing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardAdminSubtitle": "Painel de administração global",
+  "dashboardAdminInstitutions": "Instituições ativas",
+  "dashboardAdminInstitutionsHint": "{count} cadastradas · {suspended} suspensas",
+  "@dashboardAdminInstitutionsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "suspended": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardAdminPending": "Solicitações pendentes",
+  "dashboardAdminPendingHint": "aguardando revisão",
+  "dashboardAdminApproved": "Solicitações aprovadas",
+  "dashboardAdminApprovedHint": "{count} rejeitadas",
+  "@dashboardAdminApprovedHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardAdminUsers": "Total de usuários",
+  "dashboardAdminUsersHint": "{count} ativos",
+  "@dashboardAdminUsersHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardAdminRequestsPanel": "Solicitações de acesso",
+  "dashboardAdminRejected": "Rejeitadas",
+  "dashboardAdminUsersByRole": "Usuários por perfil",
+  "dashboardAdminOthers": "Outros",
+  "dashboardAdminRecentInstitutions": "Últimas instituições",
+  "dashboardAdminNoInstitutions": "Ainda não há instituições",
+  "dashboardAdminStatusActive": "Ativa",
+  "dashboardAdminStatusSuspended": "Suspensa",
+  "dashboardAdminRecentActivity": "Atividade recente",
+  "dashboardAdminNoActivity": "Sem atividade recente",
+  "dashboardAdminDelivered": "Entregue",
+  "dashboardAdminFailed": "Falha no envio",
+  "dashboardAppSummary": "Resumo",
+  "dashboardAppMyPerformance": "Meu desempenho",
+  "dashboardAppMyChildren": "Meus filhos",
+  "dashboardAppSystemSummary": "Resumo do sistema",
+  "dashboardAppPeriods": "Períodos acadêmicos",
+  "dashboardAppAnalyticsStat": "Análises",
+  "dashboardAppAnalyticsView": "Ver",
+  "dashboardAppMyCourses": "Meus cursos",
+  "dashboardAppStudentsStat": "Estudantes",
+  "dashboardAppPendingActivities": "Atividades pendentes de entrega",
+  "dashboardAppInstitutionsStat": "Instituições",
+  "dashboardAppPendingRequests": "Solicitações pendentes",
+  "dashboardAppRegisteredUsers": "Usuários cadastrados",
+  "dashboardAppContactAdmin": "Fale com o administrador para vincular a conta do seu filho",
+  "dashboardAppRStaff": "Corpo docente",
+  "dashboardAppRStaffSub": "Gerenciar professores e administrativos",
+  "dashboardAppRAcademic": "Gestão acadêmica",
+  "dashboardAppRAcademicSub": "Períodos, séries e cursos",
+  "dashboardAppRGrades": "Notas",
+  "dashboardAppRGradesSub": "Revisar notas e desempenho",
+  "dashboardAppRAnalytics": "Análises institucionais",
+  "dashboardAppRAnalyticsSub": "Estatísticas e relatórios de desempenho",
+  "dashboardAppRCalendar": "Calendário institucional",
+  "dashboardAppRCalendarSub": "Eventos e datas importantes",
+  "dashboardAppTCourses": "Meus cursos",
+  "dashboardAppTCoursesSub": "Ver e gerenciar suas turmas",
+  "dashboardAppTActivities": "Atividades",
+  "dashboardAppTActivitiesSub": "Tarefas, fóruns e avaliações",
+  "dashboardAppTGrades": "Avaliações",
+  "dashboardAppTGradesSub": "Lançar e revisar notas",
+  "dashboardAppTForum": "Fórum",
+  "dashboardAppTForumSub": "Discussão com estudantes",
+  "dashboardAppTCalendar": "Calendário",
+  "dashboardAppTCalendarSub": "Eventos e datas acadêmicas",
+  "dashboardAppEGrades": "Minhas notas",
+  "dashboardAppEGradesSub": "Ver notas por disciplina",
+  "dashboardAppEActivities": "Atividades",
+  "dashboardAppEActivitiesSub": "Tarefas e entregas pendentes",
+  "dashboardAppEForum": "Fórum",
+  "dashboardAppEForumSub": "Discussão dos cursos",
+  "dashboardAppECalendar": "Calendário",
+  "dashboardAppECalendarSub": "Eventos e datas acadêmicas",
+  "dashboardAppPGrades": "Ver notas",
+  "dashboardAppPGradesSub": "Notas e desempenho dos seus filhos",
+  "dashboardAppPActivities": "Atividades",
+  "dashboardAppPActivitiesSub": "Tarefas e avaliações dos seus filhos",
+  "dashboardAppPCalendar": "Calendário escolar",
+  "dashboardAppPCalendarSub": "Eventos, avaliações e datas",
+  "dashboardAppPChat": "Chat",
+  "dashboardAppPChatSub": "Comunicação com professores",
+  "dashboardAppSInstitutions": "Instituições",
+  "dashboardAppSInstitutionsSub": "Gerenciar todas as instituições cadastradas",
+  "dashboardAppSRequests": "Solicitações",
+  "dashboardAppSRequestsSub": "Aprovar ou rejeitar solicitações de novas instituições",
+  "dashboardAppSUsers": "Usuários",
+  "dashboardAppSUsersSub": "Ver e criar contas de usuário",
+  "dashboardAppSSettings": "Configurações",
+  "dashboardAppSSettingsSub": "Ajustes do sistema e do perfil"
+}

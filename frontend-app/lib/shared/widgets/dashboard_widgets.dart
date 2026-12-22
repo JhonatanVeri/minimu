@@ -1,18 +1,18 @@
 // =============================================================================
 // Archivo      : lib/shared/widgets/dashboard_widgets.dart
-// Descripción  : Widgets reutilizables para los dashboards de todos los roles:
-//                StatCard (tarjeta de métrica), QuickTile (acceso rápido),
-//                SectionHeader y friendlyError (conversión de errores Dio a
-//                mensajes legibles para el usuario).
-// Autor        : Jhonatan Vera
-// Creado       : 2026-05-25
-// Modificado   : 2026-05-25
-// Dependencias : dio, app_theme
+// Descripción  : Piezas de los dashboards (Glass Design Pro) para todos los
+//                roles: DashboardPage, WelcomeBanner, StatCard/StatGrid (con
+//                esqueleto), QuickTile, SectionHeader, DashboardErrorCard (con
+//                reintento) y friendlyError (errores Dio → mensaje legible).
 // =============================================================================
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme.dart';
+
+import '../../core/theme/app_tokens.dart';
+import '../../core/theme/glass_theme.dart';
+import '../../l10n/app_localizations.dart';
+import 'glass/glass.dart';
 
 /// Convierte cualquier excepción a un mensaje corto y legible para el usuario.
 String friendlyError(Object e) {
@@ -32,165 +32,147 @@ String friendlyError(Object e) {
   return 'Error inesperado.';
 }
 
-// ── Welcome Banner ────────────────────────────────────────────────────────────
-
-class WelcomeBanner extends StatelessWidget {
-  final String userName;
-  final String? institutionName;
-  final String roleLabel;
-  final List<Color> gradientColors;
-
-  const WelcomeBanner({
-    super.key,
-    required this.userName,
-    this.institutionName,
-    required this.roleLabel,
-    required this.gradientColors,
-  });
-
-  String _greeting() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Buenos días,';
-    if (h < 18) return 'Buenas tardes,';
-    return 'Buenas noches,';
-  }
+/// Contenedor de un dashboard: pull-to-refresh, ancho máximo y márgenes.
+/// Es transparente: el fondo mesh lo pone el shell.
+class DashboardPage extends StatelessWidget {
+  final Future<void> Function() onRefresh;
+  final List<Widget> children;
+  const DashboardPage({super.key, required this.onRefresh, required this.children});
 
   @override
   Widget build(BuildContext context) {
-    final initial   = userName.isNotEmpty ? userName[0].toUpperCase() : '?';
-    final firstName = userName.split(' ').first;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxl),
+            children: children,
+          ),
         ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: gradientColors.first.withAlpha(80),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Decorative circles
-          Positioned(
-            right: -14,
-            top: -28,
-            child: Container(
-              width: 110, height: 110,
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withAlpha(15)),
-            ),
-          ),
-          Positioned(
-            right: 28,
-            bottom: -36,
-            child: Container(
-              width: 72, height: 72,
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withAlpha(10)),
-            ),
-          ),
-          // Content
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _greeting(),
-                      style: TextStyle(
-                        color: Colors.white.withAlpha(170),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      firstName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
-                      ),
-                    ),
-                    if (institutionName != null && institutionName!.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        institutionName!,
-                        style: TextStyle(
-                            color: Colors.white.withAlpha(160), fontSize: 12),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withAlpha(22),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white.withAlpha(45)),
-                      ),
-                      child: Text(
-                        roleLabel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              // Avatar
-              Container(
-                width: 54, height: 54,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withAlpha(22),
-                  border: Border.all(color: Colors.white.withAlpha(60), width: 2),
-                ),
-                child: Center(
-                  child: Text(
-                    initial,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
 }
 
-// ── Stat Card ─────────────────────────────────────────────────────────────────
+// ── Saludo ────────────────────────────────────────────────────────────────────
+
+class WelcomeBanner extends StatelessWidget {
+  final String userName;
+  final String? institutionName;
+  final String roleLabel;
+
+  const WelcomeBanner({
+    super.key,
+    required this.userName,
+    required this.roleLabel,
+    this.institutionName,
+  });
+
+  String _greeting(AppLocalizations l) {
+    final h = DateTime.now().hour;
+    if (h < 12) return l.dashboardGoodMorning;
+    if (h < 19) return l.dashboardGoodAfternoon;
+    return l.dashboardGoodEvening;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
+    final first = userName.trim().split(RegExp(r'\s+')).first;
+    final initial = userName.isNotEmpty ? userName[0].toUpperCase() : '?';
+
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1D3528), Color(0xFF2E5E1E)],
+          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          boxShadow: [BoxShadow(color: g.shadow, blurRadius: 32, offset: const Offset(0, 8))],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_greeting(l10n),
+                      style: TextStyle(
+                          fontSize: 13, color: Colors.white.withValues(alpha: 0.8))),
+                  const SizedBox(height: 2),
+                  Text(first,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white)),
+                  if (institutionName != null) ...[
+                    const SizedBox(height: 2),
+                    Text(institutionName!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13, color: Colors.white.withValues(alpha: 0.75))),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: g.accent.withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: g.accent.withValues(alpha: 0.5)),
+                    ),
+                    child: Text(roleLabel.toUpperCase(),
+                        style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            color: Colors.white)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            ExcludeSemantics(
+              child: Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.16),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 2),
+                ),
+                child: Text(initial,
+                    style: const TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Métricas ──────────────────────────────────────────────────────────────────
 
 class StatCard extends StatelessWidget {
   final String label;
   final String value;
+  final String? hint;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
@@ -202,27 +184,21 @@ class StatCard extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.onTap,
+    this.hint,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE5EDE5)),
-          boxShadow: [
-            BoxShadow(
-              color: color.withAlpha(20),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+    final g = GlassTheme.of(context);
+    return Semantics(
+      button: true,
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: GlassCard(
+        blur: false,
+        onTap: onTap,
+        radius: AppRadius.lg,
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -230,36 +206,36 @@ class StatCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  width: 36, height: 36,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: color.withAlpha(20),
-                    borderRadius: BorderRadius.circular(10),
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Icon(icon, color: color, size: 18),
+                  child: Icon(icon, size: 22, color: color),
                 ),
-                Icon(Icons.arrow_forward_ios,
-                    size: 10, color: Colors.grey.shade300),
+                Icon(Icons.chevron_right, size: 20, color: g.mutedForeground),
               ],
             ),
-            const SizedBox(height: 14),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: AppColors.darkGreen,
-                height: 1.0,
-              ),
+            const SizedBox(height: AppSpacing.lg),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value,
+                  style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      color: g.foreground)),
             ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 11,
-                height: 1.3,
-              ),
-            ),
+            const SizedBox(height: 2),
+            Text(label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700, color: g.foreground)),
+            if (hint != null)
+              Text(hint!,
+                  style: TextStyle(fontSize: 12, color: g.mutedForeground)),
           ],
         ),
       ),
@@ -267,12 +243,87 @@ class StatCard extends StatelessWidget {
   }
 }
 
-// ── Quick Tile ────────────────────────────────────────────────────────────────
+/// Rejilla responsiva de tarjetas: 2 columnas en móvil, 4 en pantallas anchas.
+class StatGrid extends StatelessWidget {
+  final List<Widget> children;
+  const StatGrid({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final cols = c.maxWidth >= 720 ? 4 : 2;
+      const gap = AppSpacing.md;
+      final w = (c.maxWidth - gap * (cols - 1)) / cols;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [for (final ch in children) SizedBox(width: w, child: ch)],
+      );
+    });
+  }
+}
+
+/// Esqueleto de carga con la forma de [StatGrid].
+class StatGridSkeleton extends StatelessWidget {
+  final int count;
+  const StatGridSkeleton({super.key, this.count = 4});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = GlassTheme.of(context);
+    return Semantics(
+      label: AppLocalizations.of(context).commonLoading,
+      child: ExcludeSemantics(
+        child: StatGrid(
+          children: [
+            for (var i = 0; i < count; i++)
+              GlassCard(
+                blur: false,
+                radius: AppRadius.lg,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: SizedBox(
+                  height: 120,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Bone(44, 44, g, radius: AppRadius.md),
+                      const Spacer(),
+                      _Bone(56, 26, g),
+                      const SizedBox(height: 6),
+                      _Bone(90, 12, g),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Bone extends StatelessWidget {
+  final double w, h, radius;
+  final GlassTheme g;
+  const _Bone(this.w, this.h, this.g, {this.radius = 8});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: g.mutedForeground.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      );
+}
+
+// ── Acceso rápido / títulos / error ──────────────────────────────────────────
 
 class QuickTile extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String? subtitle;
+  final String subtitle;
   final Color accentColor;
   final VoidCallback onTap;
 
@@ -280,75 +331,63 @@ class QuickTile extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
-    this.subtitle,
+    required this.subtitle,
     required this.accentColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8EEE8)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(6),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 38, height: 38,
-                decoration: BoxDecoration(
-                  color: accentColor.withAlpha(18),
-                  borderRadius: BorderRadius.circular(10),
+    final g = GlassTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Semantics(
+        button: true,
+        label: '$label. $subtitle',
+        excludeSemantics: true,
+        child: GlassCard(
+          blur: false,
+          onTap: onTap,
+          radius: AppRadius.md,
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Icon(icon, size: 20, color: accentColor),
                 ),
-                child: Icon(icon, color: accentColor, size: 18),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
-                        color: AppColors.darkGreen,
-                      ),
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        style: const TextStyle(
-                            fontSize: 11, color: AppColors.textMuted),
-                      ),
-                  ],
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label,
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: g.foreground)),
+                      Text(subtitle,
+                          style: TextStyle(fontSize: 12, color: g.mutedForeground)),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.arrow_forward_ios,
-                  size: 12, color: Colors.grey.shade300),
-            ],
+                Icon(Icons.chevron_right, size: 20, color: g.mutedForeground),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-
-// ── Section Header ────────────────────────────────────────────────────────────
 
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -356,53 +395,75 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 3, height: 16,
-          decoration: BoxDecoration(
-            color: AppColors.mediumGreen,
-            borderRadius: BorderRadius.circular(2),
+    final g = GlassTheme.of(context);
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 18,
+            decoration: BoxDecoration(
+              color: g.accent,
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.darkGreen,
-          ),
-        ),
-      ],
+          const SizedBox(width: AppSpacing.sm),
+          Text(title,
+              style: TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w800, color: g.foreground)),
+        ],
+      ),
     );
   }
 }
 
-// ── Dashboard Error Card ──────────────────────────────────────────────────────
-
+/// Error de carga con botón de reintento.
 class DashboardErrorCard extends StatelessWidget {
-  final String message;
-  const DashboardErrorCard({super.key, required this.message});
+  final String? message;
+  final VoidCallback? onRetry;
+  const DashboardErrorCard({super.key, this.message, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade200),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline, color: Colors.red.shade400, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(message,
-                style: TextStyle(color: Colors.red.shade700, fontSize: 12)),
-          ),
-        ],
+    final l10n = AppLocalizations.of(context);
+    final g = GlassTheme.of(context);
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: GlassCard(
+        radius: AppRadius.lg,
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: g.danger.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Icon(Icons.error_outline, size: 28, color: g.danger),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(message ?? l10n.dashboardLoadError,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w700, color: g.foreground)),
+            if (onRetry != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              SizedBox(
+                width: 180,
+                child: GlassButton(
+                  variant: GlassButtonVariant.glass,
+                  label: l10n.commonRetry,
+                  icon: Icons.refresh,
+                  onPressed: onRetry,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
