@@ -25,6 +25,7 @@ from .serializers import ParentSerializer, StudentSerializer, StudentImportSeria
 from accounts.models import User
 from institutions.models import Institution, StaffMembership
 from institutions.serializers import InstitutionSerializer
+from config.passwords import generate_temp_password
 from config.permissions import IsStaff, IsAdmin, IsStaffOrParent, IsStudent
 import bcrypt as bcrypt_lib
 
@@ -135,7 +136,7 @@ class StudentListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        temp_password = f"Student{email.split('@')[0]}123!"
+        temp_password = generate_temp_password()
         hashed = bcrypt_lib.hashpw(
             temp_password.encode('utf-8'),
             bcrypt_lib.gensalt(12)
@@ -155,7 +156,7 @@ class StudentListView(APIView):
             parent = Parent.objects.get(user=parent_user)
         except (User.DoesNotExist, Parent.DoesNotExist):
             p_hashed = bcrypt_lib.hashpw(
-                b"Parent123!",
+                generate_temp_password().encode('utf-8'),
                 bcrypt_lib.gensalt(12)
             ).decode('utf-8')
 
@@ -409,7 +410,7 @@ class StudentParentLinkView(APIView):
         try:
             parent_user = User.objects.get(email=parent_email)
         except User.DoesNotExist:
-            temp_password = f"Parent{parent_email.split('@')[0]}123!"
+            temp_password = generate_temp_password()
             hashed = bcrypt_lib.hashpw(
                 temp_password.encode('utf-8'),
                 bcrypt_lib.gensalt(12)

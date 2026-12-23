@@ -21,6 +21,7 @@ import bcrypt as bcrypt_lib
 
 from .models import InstitutionRequest
 from .serializers import InstitutionRequestSerializer, InstitutionRequestReviewSerializer
+from config.passwords import generate_temp_password
 from config.permissions import IsSuperAdmin
 
 
@@ -112,7 +113,7 @@ class InstitutionRequestReviewView(APIView):
         from institutions.models import StaffMembership
 
         # Contraseña temporal
-        temp_password = f"Minimu{inst_request.nit.replace('-', '')}!"
+        temp_password = generate_temp_password()
         hashed = bcrypt_lib.hashpw(
             temp_password.encode('utf-8'),
             bcrypt_lib.gensalt(12)

@@ -21,6 +21,7 @@ from .serializers import (
     StaffMembershipSerializer,
     AcademicConfigSerializer,
 )
+from config.passwords import generate_temp_password
 from config.permissions import IsSuperAdmin, IsRector, IsAdmin, IsStaff
 
 logger = logging.getLogger(__name__)
@@ -334,7 +335,7 @@ class TeacherCreateView(APIView):
             return Response({'error': 'Ya existe un usuario con ese email'}, status=status.HTTP_400_BAD_REQUEST)
 
         # 🔐 contraseña temporal
-        temp_password = f"Teacher{email.split('@')[0]}123!"
+        temp_password = generate_temp_password()
         hashed = bcrypt_lib.hashpw(
             temp_password.encode('utf-8'),
             bcrypt_lib.gensalt(12)

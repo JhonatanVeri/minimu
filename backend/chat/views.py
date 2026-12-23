@@ -18,13 +18,30 @@ from drf_spectacular.types import OpenApiTypes
 
 from .models import (
     Conversation, DirectMessage, Channel, ChannelMessage,
-    MessageReadDirect, MessageReadChannel, MessageEditHistory,
+    MessageReadDirect, MessageReadChannel, MessageEditHistory, ChannelMember,
 )
 from .serializers import (
     ConversationSerializer, DirectMessageSerializer,
     ChannelSerializer, ChannelMessageSerializer,
 )
 from config.permissions import IsStaffOrStudent, IsTeacher
+
+
+def _conversation_of(user, conversation_id):
+    """Devuelve la conversación solo si el usuario participa en ella; si no, None."""
+    return Conversation.objects.filter(
+        Q(user_a=user) | Q(user_b=user), pk=conversation_id
+    ).first()
+
+
+def _is_channel_member(user, channel_id):
+    """Indica si el usuario es miembro del canal."""
+    return ChannelMember.objects.filter(channel_id=channel_id, user=user).exists()
+
+
+def _not_found(what):
+    """Respuesta 404; se usa también sin permiso, para no revelar que el recurso existe."""
+    return Response({'error': f'{what} no encontrado'}, status=status.HTTP_404_NOT_FOUND)
 
 
 # ── Conversaciones ────────────────────────────────────────────────────────────
@@ -58,6 +75,12 @@ class ConversationListView(APIView):
         user_a_id      = request.data.get('user_a')
         user_b_id      = request.data.get('user_b')
         institution_id = request.data.get('institution')
+
+        if str(request.user.id) not in (str(user_a_id), str(user_b_id)):
+            return Response(
+                {'error': 'Solo puedes crear conversaciones en las que participes.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         if user_a_id and user_b_id:
             a, b = sorted([str(user_a_id), str(user_b_id)])
             # Return existing conversation instead of failing with 400
@@ -91,9 +114,10 @@ class DirectMessageListView(APIView):
     )
     def get(self, request, conversation_id):
         """
-        Lista los mensajes no eliminados de la conversación, en orden de envío. No comprueba que el
-        usuario sea participante.
+        Lista los mensajes no eliminados de la conversación, en orden de envío. Solo para participantes.
         """
+        if not _conversation_of(request.user, conversation_id):
+            return _not_found('Conversación')
         qs = DirectMessage.objects.filter(
             conversation_id=conversation_id, is_deleted=False
         ).select_related('sender').order_by('sent_at')
@@ -107,6 +131,8 @@ class DirectMessageListView(APIView):
     )
     def post(self, request, conversation_id):
         """Envía un mensaje como el usuario autenticado y actualiza la fecha de la conversación."""
+        if not _conversation_of(request.user, conversation_id):
+            return _not_found('Conversación')
         data = {**request.data, 'conversation': str(conversation_id), 'sender': str(request.user.id)}
         serializer = DirectMessageSerializer(data=data)
         if serializer.is_valid():
@@ -201,6 +227,8 @@ class DirectMessageReadView(APIView):
             msg = DirectMessage.objects.get(pk=pk, is_deleted=False)
         except DirectMessage.DoesNotExist:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        if not _conversation_of(request.user, msg.conversation_id):
+            return _not_found('Mensaje')
         _, created = MessageReadDirect.objects.get_or_create(message=msg, user=request.user)
         return Response({'read': True}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
@@ -262,6 +290,8 @@ class ChannelMessageListView(APIView):
     )
     def get(self, request, channel_id):
         """Lista los mensajes no eliminados del canal."""
+        if not _is_channel_member(request.user, channel_id):
+            return _not_found('Canal')
         qs = ChannelMessage.objects.filter(
             channel_id=channel_id, is_deleted=False
         ).select_related('sender').order_by('sent_at')
@@ -275,6 +305,8 @@ class ChannelMessageListView(APIView):
     )
     def post(self, request, channel_id):
         """Publica un mensaje en el canal como el usuario autenticado."""
+        if not _is_channel_member(request.user, channel_id):
+            return _not_found('Canal')
         data = {**request.data, 'channel': str(channel_id), 'sender': str(request.user.id)}
         serializer = ChannelMessageSerializer(data=data)
         if serializer.is_valid():
@@ -365,5 +397,7 @@ class ChannelMessageReadView(APIView):
             msg = ChannelMessage.objects.get(pk=pk, is_deleted=False)
         except ChannelMessage.DoesNotExist:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        if not _is_channel_member(request.user, msg.channel_id):
+            return _not_found('Mensaje')
         _, created = MessageReadChannel.objects.get_or_create(message=msg, user=request.user)
         return Response({'read': True}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
