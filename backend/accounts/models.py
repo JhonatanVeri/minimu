@@ -9,6 +9,8 @@ Dependencias : django, uuid
 """
 
 import uuid
+
+import bcrypt
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 
@@ -58,6 +60,16 @@ class User(AbstractBaseUser):
     avatar   = models.TextField(null=True, blank=True)
     language = models.CharField(max_length=5, default='es')
     theme    = models.CharField(max_length=10, default='system')
+
+    # Las vistas verifican con bcrypt directo: el modelo debe guardar el mismo formato
+    def set_password(self, raw_password):
+        self.password = bcrypt.hashpw(raw_password.encode('utf-8'), bcrypt.gensalt(12)).decode('utf-8')
+
+    def check_password(self, raw_password):
+        try:
+            return bcrypt.checkpw(raw_password.encode('utf-8'), self.password.encode('utf-8'))
+        except ValueError:
+            return False
 
     objects = UserManager()
 
