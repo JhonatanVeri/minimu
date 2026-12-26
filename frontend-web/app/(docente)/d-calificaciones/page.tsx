@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
+import { toast } from 'sonner'
 import {
   Search, Plus, X, Loader2, GraduationCap,
   ChevronDown,
@@ -114,6 +115,7 @@ export default function CalificacionesDocentePage() {
         score,
         notes: form.notes || null,
       })
+      toast.success('Calificación guardada')
       setShowModal(false)
       setForm({ student_id:'', subject_id:'', period_id:'', score:'', notes:'' })
       load()
