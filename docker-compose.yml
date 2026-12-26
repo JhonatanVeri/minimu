@@ -1,0 +1,49 @@
+# Entorno local. Las claves por defecto solo sirven en tu equipo: no lo uses en producción.
+name: minimu
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: minimu_db
+      POSTGRES_USER: minimu_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-minimu-local}
+    volumes:
+      - datos:/var/lib/postgresql/data
+      # El esquema se carga solo la primera vez, con el volumen vacío
+      - ./backend/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U minimu_user -d minimu_db"]
+      interval: 3s
+      retries: 30
+
+  api:
+    build: ./backend
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-clave-solo-para-desarrollo-local-cambiala}
+      DEBUG: "False"
+      DB_NAME: minimu_db
+      DB_USER: minimu_user
+      DB_PASSWORD: ${DB_PASSWORD:-minimu-local}
+      DB_HOST: db
+      FRONTEND_URL: http://localhost:${WEB_PORT:-3100}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-sin-correo@localhost}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-8100}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend-web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-8100}/api
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3100}:3000"
+    depends_on:
+      - api
+
+volumes:
+  datos:

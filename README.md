@@ -399,6 +399,19 @@ erDiagram
 
 </details>
 
+## Inicio rápido con Docker
+
+```bash
+docker compose up --build -d
+docker compose exec api python manage.py createsuperuser --role SUPERADMIN
+```
+
+Web en <http://localhost:3100> y documentación de la API en <http://localhost:8100/api/docs/>.
+
+- La base de datos se crea sola a partir de `backend/schema.sql`. Para empezar de cero: `docker compose down -v`.
+- Para enviar correos (códigos de verificación), define `EMAIL_HOST_USER` y `EMAIL_HOST_PASSWORD` antes de levantar.
+- La app Flutter no va en Docker.
+
 ## Inicio rápido
 
 ### Backend
