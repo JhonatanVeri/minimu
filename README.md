@@ -409,7 +409,7 @@ docker compose exec api python manage.py createsuperuser --role SUPERADMIN
 Web en <http://localhost:3100> y documentación de la API en <http://localhost:8100/api/docs/>.
 
 - La base de datos se crea sola a partir de `backend/schema.sql`. Para empezar de cero: `docker compose down -v`.
-- Para enviar correos (códigos de verificación), define `EMAIL_HOST_USER` y `EMAIL_HOST_PASSWORD` antes de levantar.
+- El código de verificación del inicio de sesión aparece en `docker compose logs api`. Para enviarlo por correo, define `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST_USER` y `EMAIL_HOST_PASSWORD`.
 - La app Flutter no va en Docker.
 
 ## Inicio rápido
