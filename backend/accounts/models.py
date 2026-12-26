@@ -35,6 +35,7 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, name, password, **extra):
+        extra.pop('role', None)  # createsuperuser lo envía por estar en REQUIRED_FIELDS
         return self.create_user(email, name, password, UserRole.SUPERADMIN, **extra)
 
 
