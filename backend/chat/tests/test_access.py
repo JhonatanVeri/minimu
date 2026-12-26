@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 
 from academic.models import AcademicPeriod, Course, Grade, Group, Subject
 from accounts.tests.factories import UserFactory
-from chat.models import Channel, Conversation
+from chat.models import Channel, Conversation, DirectMessage, MessageEditHistory
 from config.passwords import generate_temp_password
 from conftest import make_jwt
 from institutions.models import Institution, StaffMembership
@@ -111,3 +111,29 @@ def test_contrasenas_temporales_distintas_y_largas():
     passwords = {generate_temp_password() for _ in range(50)}
     assert len(passwords) == 50
     assert all(len(p) >= 16 for p in passwords)
+
+
+def _mensaje(chat):
+    _, ana, _, _, conversation = chat
+    return DirectMessage.objects.create(conversation=conversation, sender=ana, body='hola')
+
+
+def test_personal_de_otra_institucion_no_puede_borrar(chat):
+    mensaje = _mensaje(chat)
+    otra = Institution.objects.create(name='Otro colegio', nit='900-chat-2')
+    ajeno = UserFactory()
+    StaffMembership.objects.create(user=ajeno, institution=otra, role='TEACHER')
+    assert _client(ajeno).delete(f'/api/chat/messages/{mensaje.id}/').status_code == 403
+
+
+def test_el_autor_puede_borrar_su_mensaje(chat):
+    mensaje = _mensaje(chat)
+    assert _client(chat[1]).delete(f'/api/chat/messages/{mensaje.id}/').status_code == 204
+
+
+def test_un_borrado_que_la_base_rechaza_no_queda_en_el_historial(chat):
+    mensaje = _mensaje(chat)
+    colega = chat[3]
+    # La base solo deja borrar un mensaje directo a su autor.
+    assert _client(colega).delete(f'/api/chat/messages/{mensaje.id}/').status_code == 400
+    assert not MessageEditHistory.objects.filter(message_id=mensaje.id).exists()

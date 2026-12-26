@@ -9,6 +9,7 @@ Dependencias : djangorestframework, config.permissions, chat.models
 """
 
 from django.utils import timezone
+from django.db import transaction
 from django.db.models import Q
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -25,6 +26,7 @@ from .serializers import (
     ChannelSerializer, ChannelMessageSerializer,
 )
 from config.permissions import IsStaffOrStudent, IsTeacher
+from institutions.models import StaffMembership
 
 
 def _conversation_of(user, conversation_id):
@@ -37,6 +39,15 @@ def _conversation_of(user, conversation_id):
 def _is_channel_member(user, channel_id):
     """Indica si el usuario es miembro del canal."""
     return ChannelMember.objects.filter(channel_id=channel_id, user=user).exists()
+
+
+def _can_moderate(user, institution_id):
+    """El personal solo modera mensajes de su propia institución; el superadministrador, de todas."""
+    if user.role == 'SUPERADMIN':
+        return True
+    return user.role in ('RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER') and StaffMembership.objects.filter(
+        user=user, institution_id=institution_id, is_active=True
+    ).exists()
 
 
 def _not_found(what):
@@ -163,6 +174,7 @@ class DirectMessageDetailView(APIView):
         responses={200: DirectMessageSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
         tags=['chat'],
     )
+    @transaction.atomic
     def patch(self, request, pk):
         """Edita el mensaje; solo su autor puede hacerlo."""
         msg = self._get(pk)
@@ -192,14 +204,14 @@ class DirectMessageDetailView(APIView):
         responses={204: None, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
         tags=['chat'],
     )
+    @transaction.atomic
     def delete(self, request, pk):
-        """Borrado lógico por el autor o el personal, dejando copia en el historial."""
+        """Borrado lógico por el autor o el personal de su institución, dejando copia en el historial."""
         msg = self._get(pk)
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         is_author  = str(msg.sender_id) == str(request.user.id)
-        is_staff   = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
-        if not (is_author or is_staff):
+        if not (is_author or _can_moderate(request.user, msg.conversation.institution_id)):
             return Response({'error': 'Sin permiso para eliminar este mensaje.'}, status=status.HTTP_403_FORBIDDEN)
 
         MessageEditHistory.objects.create(
@@ -333,6 +345,7 @@ class ChannelMessageDetailView(APIView):
         responses={200: ChannelMessageSerializer, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
         tags=['chat'],
     )
+    @transaction.atomic
     def patch(self, request, pk):
         """Edita el mensaje; solo su autor puede hacerlo."""
         msg = self._get(pk)
@@ -362,14 +375,14 @@ class ChannelMessageDetailView(APIView):
         responses={204: None, 403: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
         tags=['chat'],
     )
+    @transaction.atomic
     def delete(self, request, pk):
-        """Borrado lógico por el autor o el personal, dejando copia en el historial."""
+        """Borrado lógico por el autor o el personal de su institución, dejando copia en el historial."""
         msg = self._get(pk)
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         is_author = str(msg.sender_id) == str(request.user.id)
-        is_staff  = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
-        if not (is_author or is_staff):
+        if not (is_author or _can_moderate(request.user, msg.channel.institution_id)):
             return Response({'error': 'Sin permiso para eliminar este mensaje.'}, status=status.HTTP_403_FORBIDDEN)
 
         MessageEditHistory.objects.create(

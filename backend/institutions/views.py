@@ -359,6 +359,7 @@ class TeacherCreateView(APIView):
         )
 
         # 📧 enviar correo
+        email_sent = False
         try:
             send_mail(
                 subject='Tus credenciales de acceso a MINIMU',
@@ -381,6 +382,7 @@ Equipo MINIMU
                 recipient_list=[email],
                 fail_silently=False,
             )
+            email_sent = True
         except Exception as e:
             logger.error('Error enviando correo a docente %s: %s', email, str(e))
 
@@ -389,5 +391,5 @@ Equipo MINIMU
             'name': teacher.name,
             'email': teacher.email,
             'temp_password': temp_password,
-            'email_sent': True,
+            'email_sent': email_sent,
         }, status=status.HTTP_201_CREATED)

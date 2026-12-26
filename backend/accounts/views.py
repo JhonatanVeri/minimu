@@ -16,10 +16,9 @@ from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema
 from drf_spectacular.types import OpenApiTypes
 import bcrypt as bcrypt_lib
-import random
+import secrets
 import string
 import math
-import secrets
 import logging
 from datetime import timedelta
 
@@ -49,7 +48,7 @@ def _build_tokens(user):
 
 def _generate_otp():
     """Devuelve un código numérico de 6 dígitos para la verificación en dos pasos."""
-    return ''.join(random.choices(string.digits, k=6))
+    return ''.join(secrets.choice(string.digits) for _ in range(6))
 
 
 MAX_FAILED_ATTEMPTS = 5

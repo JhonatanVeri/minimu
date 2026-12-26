@@ -434,6 +434,7 @@ class StudentParentLinkView(APIView):
 
         Student.objects.filter(pk=pk).update(parent=parent)
 
+        email_sent = False
         if parent_created and temp_password:
             try:
                 send_mail(
@@ -459,6 +460,7 @@ Equipo MINIMU
                     recipient_list=[parent_email],
                     fail_silently=False,
                 )
+                email_sent = True
             except Exception as e:
                 logger.error('Error enviando correo a padre %s: %s', parent_email, str(e))
 
@@ -466,7 +468,7 @@ Equipo MINIMU
             'message': 'Padre vinculado correctamente.',
             'parent_email': parent_email,
             'parent_name': parent_name,
-            'email_sent': parent_created,
+            'email_sent': email_sent,
         })
 
 
