@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
+import { toast } from 'sonner'
 import {
   Search, Plus, X, Loader2, ClipboardList,
   ChevronDown, FileText,
@@ -123,6 +124,7 @@ export default function ActividadesPage() {
         instructions:  form.instructions || null,
       })
 
+      toast.success('Actividad creada')
       setShowModal(false)
       setForm({
         title:'', type:'PDF', is_graded:true,
@@ -318,6 +320,9 @@ export default function ActividadesPage() {
           background:#fff; transition:transform .2s;
         }
         .act-toggle.on::after { transform:translateX(16px); }
+        .act-toggle::after { transition:transform .3s cubic-bezier(.34,1.4,.64,1), width .15s; }
+        .act-toggle-row:active .act-toggle::after { width:17px; }
+        .act-toggle-row.on:active .act-toggle.on::after { transform:translateX(13px); }
 
         .act-error {
           background:#fef2f2; border:1px solid #fecaca;

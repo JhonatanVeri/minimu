@@ -305,3 +305,9 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* Check que se dibuja al confirmar una acción (la regla de movimiento reducido lo desactiva) */
+.draw-check { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.draw-check * { stroke-dasharray: 1; animation: draw-stroke 0.35s ease-out both; }
+.draw-check path { animation-delay: 0.25s; }
+@keyframes draw-stroke { from { stroke-dashoffset: 1; } }

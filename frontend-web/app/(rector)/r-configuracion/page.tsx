@@ -208,6 +208,9 @@ export default function ConfiguracionPage() {
           transition:transform .25s;
         }
         .cfg-toggle-pill.on .cfg-toggle-knob { transform:translateX(22px); }
+        .cfg-toggle-knob { transition:transform .3s cubic-bezier(.34,1.4,.64,1), width .15s; }
+        .cfg-toggle-pill:active .cfg-toggle-knob { width:23px; }
+        .cfg-toggle-pill.on:active .cfg-toggle-knob { transform:translateX(19px); }
 
         /* Preview */
         .cfg-preview-bar {
@@ -406,7 +409,10 @@ export default function ConfiguracionPage() {
           <button className="cfg-btn-save" disabled={saving || !institution?.id} onClick={handleSave}>
             {saving ? <><Loader2 size={14} className="spin" /> Guardando...</> : <><Save size={14} /> Guardar cambios</>}
           </button>
-          {success && <div className="cfg-success">✓ Cambios guardados correctamente</div>}
+          {success && <div className="cfg-success" role="status">
+            <svg className="draw-check inline size-4 mr-2 align-[-3px]" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="10" pathLength="1" /><path d="M7 12.5l3.2 3.2L17 9" pathLength="1" /></svg>
+            Cambios guardados correctamente
+          </div>}
           {error   && <div className="cfg-error">{error}</div>}
         </div>
       </div>

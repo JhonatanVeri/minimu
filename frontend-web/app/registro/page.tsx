@@ -583,7 +583,7 @@ export default function RegistroPage() {
               aria-checked={form.enable_parents}
               onClick={() => set('enable_parents', !form.enable_parents)}
               className={cn(
-                'glass-flat flex items-center gap-4 rounded-md p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                'group glass-flat flex items-center gap-4 rounded-md p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring',
                 form.enable_parents && 'border-primary bg-primary/10'
               )}
             >
@@ -600,8 +600,8 @@ export default function RegistroPage() {
               >
                 <span
                   className={cn(
-                    'absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform',
-                    form.enable_parents && 'translate-x-5'
+                    'absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 group-active:w-6',
+                    form.enable_parents && 'translate-x-5 group-active:translate-x-4'
                   )}
                 />
               </span>
