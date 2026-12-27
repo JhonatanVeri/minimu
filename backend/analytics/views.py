@@ -19,6 +19,8 @@ from .serializers import (
     TeacherAvgSerializer, StudentRankingSerializer
 )
 from config.permissions import IsStaff, IsStaffOrParent
+from config.tenancy import scope
+from students.models import Student
 
 
 class StudentAvgView(APIView):
@@ -43,7 +45,10 @@ class StudentAvgView(APIView):
         student_id     = request.query_params.get('student_id')
         period_id      = request.query_params.get('period_id')
 
-        qs = StudentAvg.objects.all()
+        qs = scope(StudentAvg.objects.all(), request.user)
+        if request.user.role == 'PARENT':
+            children = Student.objects.filter(parent_id=request.user.pk).values_list('user_id', flat=True)
+            qs = qs.filter(student_id__in=list(children))
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         if student_id:
@@ -76,7 +81,7 @@ class GroupAvgView(APIView):
         group_id       = request.query_params.get('group_id')
         period_id      = request.query_params.get('period_id')
 
-        qs = GroupAvg.objects.all()
+        qs = scope(GroupAvg.objects.all(), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         if group_id:
@@ -109,7 +114,7 @@ class TeacherAvgView(APIView):
         teacher_id     = request.query_params.get('teacher_id')
         period_id      = request.query_params.get('period_id')
 
-        qs = TeacherAvg.objects.all()
+        qs = scope(TeacherAvg.objects.all(), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         if teacher_id:
@@ -142,7 +147,7 @@ class StudentRankingView(APIView):
         period_id      = request.query_params.get('period_id')
         grade_id       = request.query_params.get('grade_id')
 
-        qs = StudentRanking.objects.all()
+        qs = scope(StudentRanking.objects.all(), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         if period_id:

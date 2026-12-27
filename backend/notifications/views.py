@@ -17,6 +17,7 @@ from drf_spectacular.types import OpenApiTypes
 from .models import NotificationLog
 from .serializers import NotificationLogSerializer
 from config.permissions import IsStaff, IsStaffOrStudent
+from config.tenancy import belongs_to, check_tenant, scope
 
 
 class NotificationLogListView(APIView):
@@ -50,7 +51,7 @@ class NotificationLogListView(APIView):
         is_staff = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
 
         if is_staff and recipient_id:
-            qs = NotificationLog.objects.filter(recipient_id=recipient_id)
+            qs = scope(NotificationLog.objects.filter(recipient_id=recipient_id), request.user)
         else:
             qs = NotificationLog.objects.filter(recipient=request.user)
 
@@ -76,6 +77,10 @@ class NotificationLogListView(APIView):
         """Registra una notificación."""
         serializer = NotificationLogSerializer(data=request.data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
+            institution = serializer.validated_data['institution']
+            if not belongs_to(serializer.validated_data['recipient'], institution.pk):
+                return Response({'recipient': 'No pertenece a la institución.'}, status=status.HTTP_400_BAD_REQUEST)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

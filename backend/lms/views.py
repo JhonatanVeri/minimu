@@ -27,6 +27,55 @@ from .serializers import (
     StudentCourseStatusSerializer,
 )
 from config.permissions import IsTeacher, IsStaff, IsStaffOrStudent
+from config.tenancy import check_tenant, first_or_none, scope
+from students.models import Student
+
+
+def _by_course(qs, user):
+    """Recorta a la institución del usuario; un estudiante solo ve los cursos de su grupo."""
+    qs = scope(qs, user)
+    if user.role == 'STUDENT':
+        group = Student.objects.filter(user_id=user.pk).values('group_id')
+        qs = qs.filter(course__group_id__in=group)
+    return qs
+
+
+def _weeks(user):
+    """Semanas visibles para el usuario."""
+    return _by_course(CourseWeek.objects.all(), user)
+
+
+def _activities(user):
+    """Actividades visibles para el usuario."""
+    return _by_course(Activity.objects.prefetch_related('resources'), user)
+
+
+def _forms(user):
+    """Formularios de las actividades visibles."""
+    return Form.objects.filter(activity__in=_activities(user))
+
+
+def _questions(user):
+    """Preguntas de los formularios visibles."""
+    return FormQuestion.objects.filter(form__in=_forms(user))
+
+
+def _options(user):
+    """Opciones de las preguntas visibles."""
+    return FormOption.objects.filter(question__in=_questions(user))
+
+
+def _forums(user):
+    """Foros de las actividades visibles."""
+    return Forum.objects.filter(activity__in=_activities(user))
+
+
+def _submissions(user):
+    """Entregas de la institución; un estudiante solo las suyas."""
+    qs = scope(Submission.objects.select_related('student__user', 'activity', 'graded_by'), user)
+    if user.role == 'STUDENT':
+        qs = qs.filter(student_id=user.pk)
+    return qs
 
 
 class CourseWeekListView(APIView):
@@ -49,7 +98,7 @@ class CourseWeekListView(APIView):
     def get(self, request):
         """Lista las semanas, con filtro por curso."""
         course_id = request.query_params.get('course_id')
-        qs = CourseWeek.objects.all()
+        qs = _weeks(request.user)
         if course_id:
             qs = qs.filter(course_id=course_id)
         return Response(CourseWeekSerializer(qs, many=True).data)
@@ -64,6 +113,7 @@ class CourseWeekListView(APIView):
         """Crea una semana."""
         serializer = CourseWeekSerializer(data=request.data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -81,7 +131,7 @@ class CourseWeekDetailView(APIView):
     def _get(self, pk):
         """Devuelve la semana o None."""
         try:
-            return CourseWeek.objects.get(pk=pk)
+            return _weeks(self.request.user).get(pk=pk)
         except CourseWeek.DoesNotExist:
             return None
 
@@ -101,6 +151,7 @@ class CourseWeekDetailView(APIView):
             return Response({'error': 'Semana no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         serializer = CourseWeekSerializer(week, data=request.data, partial=True)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data, week)
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -127,7 +178,7 @@ class ActivityDetailView(APIView):
     def _get(self, pk):
         """Devuelve la actividad con sus recursos, o None."""
         try:
-            return Activity.objects.prefetch_related('resources').get(pk=pk)
+            return _activities(self.request.user).get(pk=pk)
         except Activity.DoesNotExist:
             return None
 
@@ -147,6 +198,7 @@ class ActivityDetailView(APIView):
             return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         serializer = ActivitySerializer(activity, data=request.data, partial=True)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data, activity)
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -185,7 +237,7 @@ class ActivityListView(APIView):
         course_id = request.query_params.get('course_id')
         week_id   = request.query_params.get('week_id')
         group_id  = request.query_params.get('group_id')
-        qs = Activity.objects.prefetch_related('resources').all()
+        qs = _activities(request.user)
         if course_id:
             qs = qs.filter(course_id=course_id)
         if week_id:
@@ -212,7 +264,7 @@ class ActivityListView(APIView):
         if not data.get('course_week') and data.get('course'):
             try:
                 from academic.models import Course as AcademicCourse
-                course_obj = AcademicCourse.objects.get(pk=data['course'])
+                course_obj = scope(AcademicCourse.objects, request.user).get(pk=data['course'])
                 week = CourseWeek.objects.filter(course=course_obj).order_by('week_number').first()
                 if not week:
                     week = CourseWeek.objects.create(
@@ -228,6 +280,7 @@ class ActivityListView(APIView):
 
         serializer = ActivitySerializer(data=data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save(created_by=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -245,7 +298,7 @@ class FormDetailView(APIView):
     def get(self, request, activity_id):
         """Devuelve el formulario completo de una actividad para el docente."""
         try:
-            form = Form.objects.prefetch_related('questions__options').get(activity_id=activity_id)
+            form = _forms(request.user).prefetch_related('questions__options').get(activity_id=activity_id)
         except Form.DoesNotExist:
             return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         return Response(FormSerializer(form).data)
@@ -273,7 +326,7 @@ class FormStudentView(APIView):
         else:
             student_id = str(request.query_params.get('student_id', ''))
         try:
-            form = Form.objects.prefetch_related('questions__options').get(activity_id=activity_id)
+            form = _forms(request.user).prefetch_related('questions__options').get(activity_id=activity_id)
         except Form.DoesNotExist:
             return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         serializer = FormStudentSerializer(form, context={'student_id': student_id})
@@ -292,7 +345,7 @@ class FormQuestionListView(APIView):
     def get(self, request, activity_id):
         """Lista las preguntas del formulario."""
         try:
-            form = Form.objects.get(activity_id=activity_id)
+            form = _forms(request.user).get(activity_id=activity_id)
         except Form.DoesNotExist:
             return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         qs = form.questions.prefetch_related('options').order_by('order_index')
@@ -308,7 +361,7 @@ class FormQuestionListView(APIView):
     def post(self, request, activity_id):
         """Agrega una pregunta al formulario."""
         try:
-            form = Form.objects.get(activity_id=activity_id)
+            form = _forms(request.user).get(activity_id=activity_id)
         except Form.DoesNotExist:
             return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         serializer = FormQuestionSerializer(data=request.data)
@@ -332,7 +385,7 @@ class FormQuestionDetailView(APIView):
     def patch(self, request, question_id):
         """Actualiza parcialmente una pregunta."""
         try:
-            question = FormQuestion.objects.prefetch_related('options').get(pk=question_id)
+            question = _questions(request.user).prefetch_related('options').get(pk=question_id)
         except FormQuestion.DoesNotExist:
             return Response({'error': 'Pregunta no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         serializer = FormQuestionSerializer(question, data=request.data, partial=True)
@@ -349,7 +402,7 @@ class FormQuestionDetailView(APIView):
     def delete(self, request, question_id):
         """Elimina una pregunta."""
         try:
-            question = FormQuestion.objects.get(pk=question_id)
+            question = _questions(request.user).get(pk=question_id)
         except FormQuestion.DoesNotExist:
             return Response({'error': 'Pregunta no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         question.delete()
@@ -368,7 +421,7 @@ class FormOptionListView(APIView):
     def get(self, request, question_id):
         """Lista las opciones de una pregunta."""
         try:
-            question = FormQuestion.objects.get(pk=question_id)
+            question = _questions(request.user).get(pk=question_id)
         except FormQuestion.DoesNotExist:
             return Response({'error': 'Pregunta no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         qs = question.options.order_by('order_index')
@@ -383,7 +436,7 @@ class FormOptionListView(APIView):
     def post(self, request, question_id):
         """Agrega una opción al banco de la pregunta."""
         try:
-            question = FormQuestion.objects.get(pk=question_id)
+            question = _questions(request.user).get(pk=question_id)
         except FormQuestion.DoesNotExist:
             return Response({'error': 'Pregunta no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         serializer = FormOptionSerializer(data=request.data)
@@ -407,7 +460,7 @@ class FormOptionDetailView(APIView):
     def patch(self, request, option_id):
         """Actualiza parcialmente una opción."""
         try:
-            option = FormOption.objects.get(pk=option_id)
+            option = _options(request.user).get(pk=option_id)
         except FormOption.DoesNotExist:
             return Response({'error': 'Opción no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         serializer = FormOptionSerializer(option, data=request.data, partial=True)
@@ -424,7 +477,7 @@ class FormOptionDetailView(APIView):
     def delete(self, request, option_id):
         """Elimina una opción."""
         try:
-            option = FormOption.objects.get(pk=option_id)
+            option = _options(request.user).get(pk=option_id)
         except FormOption.DoesNotExist:
             return Response({'error': 'Opción no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         option.delete()
@@ -444,7 +497,7 @@ class ForumDetailView(APIView):
     def get(self, request, activity_id):
         """Devuelve el foro con sus publicaciones."""
         try:
-            forum = Forum.objects.prefetch_related('posts__author').get(activity_id=activity_id)
+            forum = _forums(request.user).prefetch_related('posts__author').get(activity_id=activity_id)
         except Forum.DoesNotExist:
             return Response({'error': 'Foro no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         return Response(ForumSerializer(forum).data)
@@ -458,12 +511,15 @@ class ForumDetailView(APIView):
     def post(self, request, activity_id):
         """Publica en el foro."""
         try:
-            forum = Forum.objects.get(activity_id=activity_id)
+            forum = _forums(request.user).get(activity_id=activity_id)
         except Forum.DoesNotExist:
             return Response({'error': 'Foro no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         data = {**request.data, 'forum': str(forum.id), 'author': str(request.user.id)}
         serializer = ForumPostSerializer(data=data)
         if serializer.is_valid():
+            parent = serializer.validated_data.get('parent')
+            if parent and parent.forum_id != forum.id:
+                return Response({'parent': 'La respuesta debe ser del mismo foro.'}, status=status.HTTP_400_BAD_REQUEST)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -487,13 +543,10 @@ class SubmissionListView(APIView):
         """Lista entregas. Un estudiante solo ve las suyas."""
         activity_id = request.query_params.get('activity_id')
         student_id  = request.query_params.get('student_id')
-        qs = Submission.objects.select_related('student__user', 'activity').all()
-        # Estudiante solo ve sus propias entregas
-        if request.user.role == 'STUDENT':
-            qs = qs.filter(student_id=request.user.id)
-        else:
-            if student_id:
-                qs = qs.filter(student_id=student_id)
+        # _submissions ya limita a un estudiante a sus propias entregas
+        qs = _submissions(request.user)
+        if student_id and request.user.role != 'STUDENT':
+            qs = qs.filter(student_id=student_id)
         if activity_id:
             qs = qs.filter(activity_id=activity_id)
         return Response(SubmissionSerializer(qs, many=True).data)
@@ -518,13 +571,13 @@ class SubmissionListView(APIView):
         # Auto-inject institution from the activity to avoid requiring it from the client
         activity_id = data.get('activity')
         if activity_id:
-            try:
-                activity_obj = Activity.objects.get(pk=activity_id)
-                data['institution'] = str(activity_obj.institution_id)
-            except Activity.DoesNotExist:
-                pass
+            activity_obj = first_or_none(_activities(request.user), activity_id)
+            if activity_obj is None:
+                return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+            data['institution'] = str(activity_obj.institution_id)
         serializer = SubmissionSerializer(data=data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -542,7 +595,7 @@ class SubmissionDetailView(APIView):
     def _get(self, pk):
         """Devuelve la entrega con sus relaciones, o None."""
         try:
-            return Submission.objects.select_related('student__user', 'activity', 'graded_by').get(pk=pk)
+            return scope(Submission.objects.select_related('student__user', 'activity', 'graded_by'), self.request.user).get(pk=pk)
         except Submission.DoesNotExist:
             return None
 
@@ -576,6 +629,7 @@ class SubmissionDetailView(APIView):
         data['status']    = 'GRADED'
         serializer = SubmissionSerializer(submission, data=data, partial=True)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data, submission)
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -594,7 +648,7 @@ class ForumPostDeleteView(APIView):
     def delete(self, request, pk):
         """Borrado lógico de una publicación, por su autor o el personal."""
         try:
-            post = ForumPost.objects.get(pk=pk)
+            post = ForumPost.objects.filter(forum__in=_forums(request.user)).get(pk=pk)
         except ForumPost.DoesNotExist:
             return Response({'error': 'Post no encontrado'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -622,20 +676,19 @@ class FormResponseCreateView(APIView):
     )
     def post(self, request):
         """Registra una respuesta; un estudiante solo puede responder en sus propias entregas."""
-        # Estudiante solo puede responder en sus propias entregas
-        if request.user.role == 'STUDENT':
-            submission_id = request.data.get('submission')
-            if submission_id:
-                owns = Submission.objects.filter(
-                    id=submission_id, student_id=request.user.id
-                ).exists()
-                if not owns:
-                    return Response(
-                        {'error': 'No tienes permiso para responder en esta entrega.'},
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
+        # Un estudiante solo responde en sus entregas; el personal, en las de su institución
+        submission_id = request.data.get('submission')
+        if submission_id and first_or_none(_submissions(request.user), submission_id) is None:
+            return Response(
+                {'error': 'No tienes permiso para responder en esta entrega.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = FormResponseSerializer(data=request.data)
         if serializer.is_valid():
+            submission = serializer.validated_data.get('submission')
+            question = serializer.validated_data.get('question')
+            if submission and question and question.form.activity_id != submission.activity_id:
+                return Response({'question': 'La pregunta no es de esta actividad.'}, status=status.HTTP_400_BAD_REQUEST)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -667,6 +720,7 @@ class StudentCourseStatusListView(APIView):
         qs = StudentCourseStatus.objects.select_related(
             'student__user', 'course__subject'
         ).all()
+        qs = scope(qs, request.user)
 
         if student_id:
             qs = qs.filter(student_id=student_id)

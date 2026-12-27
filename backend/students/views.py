@@ -28,8 +28,18 @@ from institutions.serializers import InstitutionSerializer
 from config.passwords import generate_temp_password
 from config.permissions import IsStaff, IsAdmin, IsStaffOrParent, IsStudent
 import bcrypt as bcrypt_lib
+from academic.models import Grade as AcademicGrade, Group as AcademicGroup
+from config.tenancy import first_or_none, require_institution, scope
 
 logger = logging.getLogger(__name__)
+
+
+def _placement_is_valid(institution, grade_id, group_id):
+    """El grado y el grupo (si se indican) deben ser de la institución."""
+    for model, pk in ((AcademicGrade, grade_id), (AcademicGroup, group_id)):
+        if pk and first_or_none(model.objects.filter(institution=institution), pk) is None:
+            return False
+    return True
 
 
 class ParentListView(APIView):
@@ -48,9 +58,10 @@ class ParentListView(APIView):
     def get(self, request):
         """Lista los padres, con filtro opcional por institución de sus hijos."""
         institution_id = request.query_params.get('institution_id')
-        qs = Parent.objects.select_related('user').all()
+        qs = scope(Parent.objects.select_related('user'), request.user, 'student__institution_id')
         if institution_id:
-            qs = qs.filter(user__student__institution_id=institution_id)
+            qs = qs.filter(student__institution_id=institution_id)
+        qs = qs.distinct()
         return Response(ParentSerializer(qs, many=True).data)
 
 
@@ -79,6 +90,7 @@ class StudentListView(APIView):
         qs = Student.objects.select_related(
             'user', 'parent__user', 'group', 'grade', 'institution'
         ).all()
+        qs = scope(qs, request.user)
 
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
@@ -122,12 +134,19 @@ class StudentListView(APIView):
                 )
             institution_id = membership.institution_id
 
+        require_institution(request.user, institution_id)
         try:
             institution = Institution.objects.get(pk=institution_id)
         except Institution.DoesNotExist:
             return Response(
                 {'error': 'Institución no encontrada'},
                 status=status.HTTP_404_NOT_FOUND
+            )
+
+        if not _placement_is_valid(institution, grade_id, group_id):
+            return Response(
+                {'error': 'El grado o el grupo no pertenecen a la institución'},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         if User.objects.filter(email=email).exists():
@@ -223,10 +242,11 @@ class StudentDetailView(APIView):
     )
     def get(self, request, pk):
         """Devuelve los datos de un estudiante."""
+        students = scope(Student.objects.select_related('user', 'parent__user', 'group', 'grade'), request.user)
+        if request.user.role == 'PARENT':
+            students = students.filter(parent_id=request.user.pk)
         try:
-            student = Student.objects.select_related(
-                'user', 'parent__user', 'group', 'grade'
-            ).get(pk=pk)
+            student = students.get(pk=pk)
         except Student.DoesNotExist:
             return Response(
                 {'error': 'Estudiante no encontrado'},
@@ -264,6 +284,7 @@ class StudentImportView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        require_institution(request.user, institution_id)
         try:
             institution = Institution.objects.get(pk=institution_id)
         except Institution.DoesNotExist:
@@ -302,6 +323,10 @@ class StudentImportView(APIView):
                         parent = Parent.objects.get(user=parent_user)
                     except (User.DoesNotExist, Parent.DoesNotExist):
                         errors.append({'row': i, 'error': f'Padre no encontrado: {parent_email}'})
+                        continue
+
+                    if not _placement_is_valid(institution, grade_id, group_id):
+                        errors.append({'row': i, 'error': 'El grado o el grupo no pertenecen a la institución'})
                         continue
 
                     if User.objects.filter(email=email).exists():
@@ -370,7 +395,7 @@ class StudentImportListView(APIView):
     def get(self, request):
         """Lista las importaciones, de la más reciente a la más antigua."""
         institution_id = request.query_params.get('institution_id')
-        qs = StudentImport.objects.all().order_by('-created_at')
+        qs = scope(StudentImport.objects.all(), request.user).order_by('-created_at')
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         return Response(StudentImportSerializer(qs, many=True).data)
@@ -397,7 +422,7 @@ class StudentParentLinkView(APIView):
             )
 
         try:
-            student = Student.objects.select_related('user').get(pk=pk)
+            student = scope(Student.objects.select_related('user'), request.user).get(pk=pk)
         except Student.DoesNotExist:
             return Response(
                 {'error': 'Estudiante no encontrado'},
@@ -425,6 +450,12 @@ class StudentParentLinkView(APIView):
             )
             Parent.objects.create(user=parent_user, phone=parent_phone or None)
             parent_created = True
+
+        if parent_user.role != 'PARENT':
+            return Response(
+                {'error': 'Ese correo pertenece a un usuario que no es padre de familia'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         try:
             parent = Parent.objects.get(user=parent_user)

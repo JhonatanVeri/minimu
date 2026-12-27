@@ -17,6 +17,25 @@ from drf_spectacular.types import OpenApiTypes
 from .models import CalendarEvent
 from .serializers import CalendarEventSerializer
 from config.permissions import IsStaff, IsStaffOrStudent
+from django.db.models import Q
+from config.tenancy import check_tenant, scope
+from students.models import Student
+
+
+def _events(user):
+    """Eventos de la institución; un estudiante solo los que van dirigidos a él."""
+    qs = scope(CalendarEvent.objects.select_related('created_by'), user)
+    if user.role == 'STUDENT':
+        student = Student.objects.filter(user_id=user.pk).first()
+        if student is None:
+            return qs.none()
+        qs = qs.filter(
+            Q(audience='ALL')
+            | Q(audience='GRADE', audience_grade_id=student.grade_id)
+            | Q(audience='GROUP', audience_group_id=student.group_id)
+            | Q(audience='ROLE', audience_role__iexact='STUDENT')
+        )
+    return qs
 
 
 class CalendarEventListView(APIView):
@@ -44,7 +63,7 @@ class CalendarEventListView(APIView):
         from_date      = request.query_params.get('from_date')
         to_date        = request.query_params.get('to_date')
 
-        qs = CalendarEvent.objects.select_related('created_by').all()
+        qs = _events(request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         if from_date:
@@ -64,6 +83,7 @@ class CalendarEventListView(APIView):
         """Crea un evento a nombre del usuario autenticado."""
         serializer = CalendarEventSerializer(data=request.data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save(created_by=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -81,7 +101,7 @@ class CalendarEventDetailView(APIView):
     def _get_event(self, pk):
         """Devuelve el evento o None si no existe."""
         try:
-            return CalendarEvent.objects.get(pk=pk)
+            return _events(self.request.user).get(pk=pk)
         except CalendarEvent.DoesNotExist:
             return None
 
@@ -110,6 +130,7 @@ class CalendarEventDetailView(APIView):
             return Response({'error': 'Evento no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         serializer = CalendarEventSerializer(event, data=request.data, partial=True)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data, event)
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
