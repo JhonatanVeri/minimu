@@ -17,6 +17,20 @@ from drf_spectacular.types import OpenApiTypes
 from .models import GradeRecord
 from .serializers import GradeRecordSerializer
 from config.permissions import IsTeacher, IsStaffOrParent, IsStaffOrStudent
+from config.tenancy import check_tenant, scope
+
+
+def _records(user):
+    """Notas visibles: las de la institución; un estudiante las suyas y un padre las de sus hijos."""
+    qs = scope(
+        GradeRecord.objects.select_related('student__user', 'course__subject', 'academic_period', 'created_by'),
+        user,
+    )
+    if user.role == 'STUDENT':
+        qs = qs.filter(student_id=user.pk)
+    elif user.role == 'PARENT':
+        qs = qs.filter(student__parent_id=user.pk)
+    return qs
 
 
 class GradeRecordListView(APIView):
@@ -50,15 +64,10 @@ class GradeRecordListView(APIView):
         course_id      = request.query_params.get('course_id')
         period_id      = request.query_params.get('period_id')
 
-        qs = GradeRecord.objects.select_related(
-            'student__user', 'course__subject',
-            'academic_period', 'created_by'
-        ).all()
+        qs = _records(request.user)
 
         # Students only see their own grades regardless of query params
-        if request.user.role == 'STUDENT':
-            qs = qs.filter(student_id=request.user.id)
-        else:
+        if request.user.role != 'STUDENT':
             if institution_id:
                 qs = qs.filter(institution_id=institution_id)
             if student_id:
@@ -82,6 +91,7 @@ class GradeRecordListView(APIView):
         """Registra una nota a nombre del usuario autenticado."""
         serializer = GradeRecordSerializer(data=request.data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save(created_by=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -104,9 +114,7 @@ class GradeRecordDetailView(APIView):
     def get(self, request, pk):
         """Devuelve el detalle de la nota."""
         try:
-            record = GradeRecord.objects.select_related(
-                'student__user', 'course__subject', 'academic_period', 'created_by'
-            ).get(pk=pk)
+            record = _records(request.user).get(pk=pk)
         except GradeRecord.DoesNotExist:
             return Response({'error': 'Nota no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         return Response(GradeRecordSerializer(record).data)
@@ -120,11 +128,12 @@ class GradeRecordDetailView(APIView):
     def patch(self, request, pk):
         """Actualiza parcialmente la nota."""
         try:
-            record = GradeRecord.objects.get(pk=pk)
+            record = _records(request.user).get(pk=pk)
         except GradeRecord.DoesNotExist:
             return Response({'error': 'Nota no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         serializer = GradeRecordSerializer(record, data=request.data, partial=True)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data, record)
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -137,7 +146,7 @@ class GradeRecordDetailView(APIView):
     def delete(self, request, pk):
         """Elimina la nota."""
         try:
-            record = GradeRecord.objects.get(pk=pk)
+            record = _records(request.user).get(pk=pk)
         except GradeRecord.DoesNotExist:
             return Response({'error': 'Nota no encontrada'}, status=status.HTTP_404_NOT_FOUND)
         record.delete()

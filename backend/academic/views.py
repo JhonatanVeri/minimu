@@ -21,9 +21,22 @@ from .serializers import (
 )
 from students.models import Student
 from config.permissions import IsStaff, IsDirector, IsStaffOrStudent
+from rest_framework.exceptions import ValidationError
+from accounts.models import User
+from config.tenancy import belongs_to, check_tenant, first_or_none, require_institution, scope
 
 
 # ── Generic detail mixin ──────────────────────────────────────────────────────
+
+def _check_refs(user, data, instance=None):
+    """`check_tenant`, resolviendo además el `grade_id` suelto de las materias."""
+    refs = dict(data)
+    if refs.get('grade_id'):
+        refs['grade_id'] = Grade.objects.filter(pk=refs['grade_id']).first()
+        if refs['grade_id'] is None:
+            raise ValidationError({'grade_id': 'Grado no encontrado.'})
+    check_tenant(user, refs, instance)
+
 
 class _DetailMixin:
     """Provides GET, PATCH, DELETE for a single object."""
@@ -41,7 +54,7 @@ class _DetailMixin:
     def _get_obj(self, pk):
         """Devuelve el objeto del modelo o None si no existe."""
         try:
-            return self.model.objects.get(pk=pk)
+            return scope(self.model.objects, self.request.user).get(pk=pk)
         except self.model.DoesNotExist:
             return None
 
@@ -59,6 +72,7 @@ class _DetailMixin:
             return Response({'error': 'No encontrado'}, status=status.HTTP_404_NOT_FOUND)
         s = self.serializer(obj, data=request.data, partial=True)
         if s.is_valid():
+            _check_refs(request.user, s.validated_data, obj)
             s.save()
             return Response(s.data)
         return Response(s.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -98,7 +112,7 @@ class AcademicPeriodListView(APIView):
     def get(self, request):
         """Lista los períodos académicos."""
         institution_id = request.query_params.get('institution_id')
-        qs = AcademicPeriod.objects.all()
+        qs = scope(AcademicPeriod.objects.all(), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         return Response(AcademicPeriodSerializer(qs, many=True).data)
@@ -113,6 +127,7 @@ class AcademicPeriodListView(APIView):
         """Crea un período académico."""
         serializer = AcademicPeriodSerializer(data=request.data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -138,7 +153,7 @@ class GradeListView(APIView):
     def get(self, request):
         """Lista los grados."""
         institution_id = request.query_params.get('institution_id')
-        qs = Grade.objects.all()
+        qs = scope(Grade.objects.all(), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         return Response(GradeSerializer(qs, many=True).data)
@@ -153,6 +168,7 @@ class GradeListView(APIView):
         """Crea un grado."""
         serializer = GradeSerializer(data=request.data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -180,7 +196,7 @@ class GroupListView(APIView):
         """Lista los grupos, filtrando por institución o grado."""
         institution_id = request.query_params.get('institution_id')
         grade_id       = request.query_params.get('grade_id')
-        qs = Group.objects.select_related('grade').all()
+        qs = scope(Group.objects.select_related('grade'), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         if grade_id:
@@ -197,6 +213,7 @@ class GroupListView(APIView):
         """Crea un grupo."""
         serializer = GroupSerializer(data=request.data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -224,7 +241,7 @@ class SubjectListView(APIView):
         """Lista las materias, filtrando por institución o grado."""
         institution_id = request.query_params.get('institution_id')
         grade_id       = request.query_params.get('grade_id')
-        qs = Subject.objects.select_related('grade').all()
+        qs = scope(Subject.objects.select_related('grade'), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         if grade_id:
@@ -241,6 +258,7 @@ class SubjectListView(APIView):
         """Crea una materia."""
         serializer = SubjectSerializer(data=request.data)
         if serializer.is_valid():
+            _check_refs(request.user, serializer.validated_data)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -285,6 +303,7 @@ class CourseListView(APIView):
                 return Response([], status=200)
             return Response(CourseSerializer(qs, many=True).data)
 
+        qs = scope(qs, request.user)
         institution_id = request.query_params.get('institution_id')
         group_id       = request.query_params.get('group_id')
         teacher_id     = request.query_params.get('teacher_id')
@@ -319,12 +338,22 @@ class CourseListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        require_institution(request.user, institution_id)
         try:
             grade = Grade.objects.get(pk=grade_id, institution_id=institution_id)
         except Grade.DoesNotExist:
             return Response({'error': 'Grado no encontrado'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Buscar o crear Subject
+        # Período y docente se validan antes de crear materia o grupo
+        period = first_or_none(AcademicPeriod.objects, data.get('academic_period'))
+        if data.get('academic_period') and (period is None or str(period.institution_id) != str(grade.institution_id)):
+            return Response({'error': 'Período no encontrado'}, status=status.HTTP_400_BAD_REQUEST)
+        if data.get('teacher'):
+            teacher = first_or_none(User.objects, data['teacher'])
+            if teacher is None or not belongs_to(teacher, grade.institution_id):
+                return Response({'error': 'Docente no encontrado'}, status=status.HTTP_400_BAD_REQUEST)
+
         subject = Subject.objects.filter(
             grade=grade, institution_id=institution_id, name__iexact=subject_name
         ).first()

@@ -27,6 +27,7 @@ from .serializers import (
 )
 from config.permissions import IsStaffOrStudent, IsTeacher
 from institutions.models import StaffMembership
+from config.tenancy import check_tenant
 
 
 def _conversation_of(user, conversation_id):
@@ -282,6 +283,7 @@ class ChannelListView(APIView):
         """Crea un canal a nombre del usuario autenticado."""
         serializer = ChannelSerializer(data=request.data)
         if serializer.is_valid():
+            check_tenant(request.user, serializer.validated_data)
             serializer.save(created_by=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

@@ -23,6 +23,7 @@ from .serializers import (
 )
 from config.passwords import generate_temp_password
 from config.permissions import IsSuperAdmin, IsRector, IsAdmin, IsStaff
+from config.tenancy import require_institution, scope
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +85,7 @@ class InstitutionDetailView(APIView):
     def _get_institution(self, pk):
         """Devuelve la institución o None si no existe."""
         try:
-            return Institution.objects.get(pk=pk)
+            return scope(Institution.objects, self.request.user, 'id').get(pk=pk)
         except Institution.DoesNotExist:
             return None
 
@@ -126,6 +127,11 @@ class AcademicConfigView(APIView):
         if self.request.method == 'GET':
             return [IsStaff()]
         return [IsRector()]
+
+    def initial(self, request, *args, **kwargs):
+        """Tras autenticar y comprobar el rol, exige pertenecer a la institución de la URL."""
+        super().initial(request, *args, **kwargs)
+        require_institution(request.user, kwargs['pk'])
 
     def _get_or_none(self, institution_id):
         """Devuelve la configuración académica de la institución o None."""
@@ -199,7 +205,7 @@ class StaffMembershipListView(APIView):
     def get(self, request):
         """Lista las membresías de personal, con filtro opcional por institución."""
         institution_id = request.query_params.get('institution_id')
-        qs = StaffMembership.objects.select_related('user').all()
+        qs = scope(StaffMembership.objects.select_related('user'), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
         return Response(StaffMembershipSerializer(qs, many=True).data)
@@ -230,6 +236,7 @@ class StaffMembershipListView(APIView):
         if not institution_id:
             return Response({'error': 'El campo institution es obligatorio.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        require_institution(request.user, institution_id)
         try:
             institution = Institution.objects.get(pk=institution_id)
         except Institution.DoesNotExist:
@@ -326,6 +333,7 @@ class TeacherCreateView(APIView):
                 return Response({'error': 'Sin institución asociada'}, status=status.HTTP_400_BAD_REQUEST)
             institution_id = membership.institution_id
 
+        require_institution(request.user, institution_id)
         try:
             institution = Institution.objects.get(pk=institution_id)
         except Institution.DoesNotExist:
