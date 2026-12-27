@@ -3,22 +3,14 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
+import { gradeScale, toGrades, type GradeItem } from '@/lib/api/shapes'
 import { GraduationCap, ChevronDown, Search } from 'lucide-react'
-
-interface GradeRecord {
-  id:              string
-  course:          { id: string; subject: { id: string; name: string } }
-  academic_period: { id: string; name: string }
-  score:           number
-  notes?:          string
-  created_at:      string
-}
 
 interface Period { id: string; name: string; is_active: boolean }
 
 export default function EstudianteNotas() {
   const { user, institution } = useAuthStore()
-  const [grades,   setGrades]   = useState<GradeRecord[]>([])
+  const [grades,   setGrades]   = useState<GradeItem[]>([])
   const [periods,  setPeriods]  = useState<Period[]>([])
   const [loading,  setLoading]  = useState(true)
   const [search,   setSearch]   = useState('')
@@ -34,7 +26,7 @@ export default function EstudianteNotas() {
           apiClient.get(`/grades/?student_id=${user.id}&institution_id=${institution.id}`).catch(() => ({ data: [] })),
           apiClient.get(`/academic/periods/?institution_id=${institution.id}`).catch(() => ({ data: [] })),
         ])
-        const grList = Array.isArray(grRes.data) ? grRes.data : (grRes.data as { value: GradeRecord[] }).value ?? []
+        const grList = toGrades(grRes.data)
         const perList = Array.isArray(perRes.data) ? perRes.data : (perRes.data as { value: Period[] }).value ?? []
         setGrades(grList)
         setPeriods(perList)
@@ -46,8 +38,8 @@ export default function EstudianteNotas() {
   }, [user, institution])
 
   const filtered = grades.filter(g => {
-    const matchSearch = g.course?.subject?.name?.toLowerCase().includes(search.toLowerCase())
-    const matchPeriod = !filterPeriod || g.academic_period?.id === filterPeriod
+    const matchSearch = g.course_name.toLowerCase().includes(search.toLowerCase())
+    const matchPeriod = !filterPeriod || g.academic_period === filterPeriod
     return matchSearch && matchPeriod
   })
 
@@ -55,14 +47,17 @@ export default function EstudianteNotas() {
     ? (filtered.reduce((a, g) => a + g.score, 0) / filtered.length).toFixed(1)
     : '—'
 
-  const getScoreStyle = (score: number) => {
+  const scale = gradeScale(institution)
+  const getScoreStyle = (value: number) => {
+    const score = (value / scale.max) * 5
     if (score >= 4.5) return { color: '#22c55e', bg: '#f0fdf4' }
     if (score >= 3.5) return { color: '#3b82f6', bg: '#eff6ff' }
     if (score >= 3.0) return { color: '#f59e0b', bg: '#fffbeb' }
     return { color: '#ef4444', bg: '#fef2f2' }
   }
 
-  const getLabel = (score: number) => {
+  const getLabel = (value: number) => {
+    const score = (value / scale.max) * 5
     if (score >= 4.5) return 'Excelente'
     if (score >= 3.5) return 'Bueno'
     if (score >= 3.0) return 'Aceptable'
@@ -185,7 +180,7 @@ export default function EstudianteNotas() {
           </div>
           <div className="en-stat">
             <div className="en-stat-val" style={{ color: secondary }}>
-              {loading ? '...' : filtered.filter(g => g.score >= 3.0).length}
+              {loading ? '...' : filtered.filter(g => g.score >= scale.pass).length}
             </div>
             <div className="en-stat-label">Materias aprobadas</div>
           </div>
@@ -235,14 +230,14 @@ export default function EstudianteNotas() {
               <tbody>
                 {filtered.map(g => {
                   const sc = getScoreStyle(g.score)
-                  const pct = Math.min((g.score / 5) * 100, 100)
+                  const pct = Math.min((g.score / scale.max) * 100, 100)
                   return (
                     <tr key={g.id}>
                       <td style={{ fontWeight: 700 }}>
-                        {g.course?.subject?.name ?? 'Materia'}
+                        {g.course_name}
                       </td>
                       <td style={{ color: '#6b8070', fontSize: 12 }}>
-                        {g.academic_period?.name ?? '—'}
+                        {g.period_name}
                       </td>
                       <td>
                         <span className="en-score" style={{ color: sc.color, background: sc.bg }}>

@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
+import { asList } from '@/lib/dashboard/helpers'
 
 export interface ChildInfo {
   id:     string
@@ -33,11 +34,10 @@ export function PadreProvider({ children: reactChildren }: { children: React.Rea
     const load = async () => {
       try {
         const res = await apiClient.get('/students/my-children/')
-        const list = Array.isArray(res.data)
-          ? res.data
-          : (res.data as { value: ChildInfo[] }).value ?? []
-        setChildren(list as ChildInfo[])
-        if (list.length > 0) setActive(list[0] as ChildInfo)
+        const list = asList<{ user: string; name: string; grade_name?: string; group_name?: string }>(res.data)
+          .map((c) => ({ id: c.user, name: c.name, grade: c.grade_name, group: c.group_name }))
+        setChildren(list)
+        if (list.length > 0) setActive(list[0])
       } catch { } finally { setLoading(false) }
     }
     load()

@@ -9,8 +9,9 @@ import { useLocale, useTranslations } from 'next-intl'
 import { BookOpen, Calendar, ClipboardList, GraduationCap, TrendingUp } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
+import { toGrades } from '@/lib/api/shapes'
 import { useAsync } from '@/lib/hooks/use-async'
-import { asList, average, scoreTone } from '@/lib/dashboard/helpers'
+import { average, scoreTone } from '@/lib/dashboard/helpers'
 import {
   EmptyState,
   ErrorState,
@@ -29,13 +30,6 @@ interface StudentInfo {
   document_number?: string
   enrolled_at?: string
 }
-interface GradeRecord {
-  id: string
-  course?: { subject?: { name?: string } }
-  academic_period?: { name?: string }
-  score: number
-}
-
 const TONE_CLASS = {
   success: 'bg-success/15 text-success',
   info: 'bg-info/15 text-info',
@@ -68,7 +62,7 @@ export function StudentOverview({
       if (info.status === 'rejected' && grades.status === 'rejected') throw new Error('student-overview')
       return {
         info: info.status === 'fulfilled' ? (info.value.data as StudentInfo | null) : null,
-        grades: grades.status === 'fulfilled' ? asList<GradeRecord>(grades.value.data) : [],
+        grades: grades.status === 'fulfilled' ? toGrades(grades.value.data) : [],
       }
     },
     [studentId, instId],
@@ -103,9 +97,9 @@ export function StudentOverview({
                 <li key={g.id} className="glass-flat flex min-h-14 items-center justify-between gap-3 rounded-md px-4 py-2.5">
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-bold text-foreground">
-                      {g.course?.subject?.name ?? ts('subjectFallback')}
+                      {g.course_name || ts('subjectFallback')}
                     </span>
-                    <span className="block text-xs text-muted-foreground">{g.academic_period?.name ?? dash}</span>
+                    <span className="block text-xs text-muted-foreground">{g.period_name || dash}</span>
                   </span>
                   <span className={cn('rounded-full px-3 py-1 text-sm font-extrabold', TONE_CLASS[scoreTone(g.score, max)])}>
                     {g.score.toFixed(1)}

@@ -2,29 +2,20 @@
 
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
+import { useAuthStore } from '@/stores/auth.store'
+import { asList } from '@/lib/dashboard/helpers'
+import { errorMessage, gradeScale, toGrades, type CourseItem, type GradeItem, type StudentItem } from '@/lib/api/shapes'
 import {
   Search, Plus, X, Loader2, ClipboardList,
   ChevronDown, 
 } from 'lucide-react'
 
-interface Subject  { id: string; name: string }
-interface Student  { id: string; user: { id: string; name: string } }
-interface Period   { id: string; name: string; is_active: boolean }
-
-interface GradeEntry {
-  id:          string
-  student:     { id: string; user: { name: string } }
-  subject:     { id: string; name: string }
-  period:      { id: string; name: string }
-  score:       number
-  notes?:      string
-  created_at:  string
-}
+interface Period { id: string; name: string; is_active: boolean }
 
 export default function NotasPage() {
-  const [grades,    setGrades]    = useState<GradeEntry[]>([])
-  const [students,  setStudents]  = useState<Student[]>([])
-  const [subjects,  setSubjects]  = useState<Subject[]>([])
+  const [grades,    setGrades]    = useState<GradeItem[]>([])
+  const [students,  setStudents]  = useState<StudentItem[]>([])
+  const [courses,   setCourses]   = useState<CourseItem[]>([])
   const [periods,   setPeriods]   = useState<Period[]>([])
   const [loading,   setLoading]   = useState(true)
   const [search,    setSearch]    = useState('')
@@ -37,23 +28,24 @@ export default function NotasPage() {
   const [filterPeriod,  setFilterPeriod]  = useState('')
 
   const [form, setForm] = useState({
-    student_id: '', subject_id: '', period_id: '',
+    student: '', course: '',
     score: '', notes: '',
   })
   const set = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
+  const scale = gradeScale(useAuthStore(s => s.institution))
 
   const load = async () => {
     setLoading(true)
     try {
-      const [grRes, stRes, subRes, perRes] = await Promise.all([
+      const [grRes, stRes, cRes, perRes] = await Promise.all([
         apiClient.get('/grades/').catch(() => ({ data: [] })),
         apiClient.get('/students/').catch(() => ({ data: [] })),
-        apiClient.get('/academic/subjects/').catch(() => ({ data: [] })),
+        apiClient.get('/academic/courses/').catch(() => ({ data: [] })),
         apiClient.get('/academic/periods/').catch(() => ({ data: [] })),
       ])
-      setGrades(grRes.data as GradeEntry[])
-      setStudents(stRes.data as Student[])
-      setSubjects(subRes.data as Subject[])
+      setGrades(toGrades(grRes.data))
+      setStudents(asList<StudentItem>(stRes.data))
+      setCourses(asList<CourseItem>(cRes.data))
       setPeriods(perRes.data as Period[])
 
       // Preseleccionar período activo
@@ -65,21 +57,23 @@ export default function NotasPage() {
   useEffect(() => { load() }, [])
 
   const filtered = grades.filter(g => {
-    const matchSearch  = g.student.user.name.toLowerCase().includes(search.toLowerCase()) ||
-                         g.subject.name.toLowerCase().includes(search.toLowerCase())
-    const matchSubject = !filterSubject || g.subject.id === filterSubject
-    const matchPeriod  = !filterPeriod  || g.period.id  === filterPeriod
+    const matchSearch  = g.student_name.toLowerCase().includes(search.toLowerCase()) ||
+                         g.course_name.toLowerCase().includes(search.toLowerCase())
+    const matchSubject = !filterSubject || g.course_name === filterSubject
+    const matchPeriod  = !filterPeriod || g.academic_period === filterPeriod
     return matchSearch && matchSubject && matchPeriod
   })
 
-  const getScoreColor = (score: number) => {
+  const getScoreColor = (value: number) => {
+    const score = (value / scale.max) * 5
     if (score >= 4.5) return { color: '#22c55e', bg: '#f0fdf4' }
     if (score >= 3.5) return { color: '#3b82f6', bg: '#eff6ff' }
     if (score >= 3.0) return { color: '#f59e0b', bg: '#fffbeb' }
     return { color: '#ef4444', bg: '#fef2f2' }
   }
 
-  const getScoreLabel = (score: number) => {
+  const getScoreLabel = (value: number) => {
+    const score = (value / scale.max) * 5
     if (score >= 4.5) return 'Excelente'
     if (score >= 3.5) return 'Bueno'
     if (score >= 3.0) return 'Aceptable'
@@ -90,29 +84,34 @@ export default function NotasPage() {
     ? (filtered.reduce((a, g) => a + g.score, 0) / filtered.length).toFixed(1)
     : '—'
 
+  // Solo cursos del grupo del estudiante en un período abierto
+  const chosen = students.find(s => s.user === form.student)
+  const options = courses.filter(c => c.period_is_active && c.group === chosen?.group)
+
   const handleSave = async () => {
-    if (!form.student_id || !form.subject_id || !form.period_id || !form.score) {
-      setError('Todos los campos son obligatorios'); return
+    const course = options.find(c => c.id === form.course)
+    if (!form.student || !course || !form.score) {
+      setError('Estudiante, curso y nota son obligatorios'); return
     }
     const score = parseFloat(form.score)
-    if (isNaN(score) || score < 0 || score > 10) {
-      setError('La nota debe estar entre 0 y 10'); return
+    if (isNaN(score) || score < scale.min || score > scale.max) {
+      setError(`La nota debe estar entre ${scale.min} y ${scale.max}`); return
     }
     setSaving(true); setError('')
     try {
       await apiClient.post('/grades/', {
-        student_id: form.student_id,
-        subject_id: form.subject_id,
-        period_id:  form.period_id,
+        student:         form.student,
+        course:          course.id,
+        academic_period: course.academic_period,
+        institution:     course.institution,
         score,
-        notes: form.notes || null,
+        notes: form.notes,
       })
       setShowModal(false)
-      setForm({ student_id:'', subject_id:'', period_id:'', score:'', notes:'' })
+      setForm({ student:'', course:'', score:'', notes:'' })
       load()
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } }
-      setError(e.response?.data?.error || 'Error al guardar')
+      setError(errorMessage(err))
     } finally { setSaving(false) }
   }
 
@@ -375,7 +374,7 @@ export default function NotasPage() {
             <select className="nt-filter" value={filterSubject}
               onChange={e => setFilterSubject(e.target.value)}>
               <option value="">Todas las materias</option>
-              {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              {[...new Set(courses.map(c => c.subject_name))].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
             <ChevronDown size={13} className="chev" />
           </div>
@@ -412,12 +411,12 @@ export default function NotasPage() {
                     <tr key={g.id}>
                       <td>
                         <div style={{ display:'flex', alignItems:'center', gap:9 }}>
-                          <div className="nt-av">{g.student.user.name[0]}</div>
-                          <span style={{ fontWeight:600 }}>{g.student.user.name}</span>
+                          <div className="nt-av">{g.student_name[0]}</div>
+                          <span style={{ fontWeight:600 }}>{g.student_name}</span>
                         </div>
                       </td>
-                      <td style={{ color:'#6b8070' }}>{g.subject.name}</td>
-                      <td style={{ color:'#6b8070', fontSize:12 }}>{g.period.name}</td>
+                      <td style={{ color:'#6b8070' }}>{g.course_name}</td>
+                      <td style={{ color:'#6b8070', fontSize:12 }}>{g.period_name}</td>
                       <td>
                         <span className="nt-score" style={{ color:sc.color, background:sc.bg }}>
                           {g.score.toFixed(1)}
@@ -456,51 +455,38 @@ export default function NotasPage() {
               <div className="nt-field">
                 <label className="nt-label">Estudiante</label>
                 <div className="nt-select-wrap">
-                  <select className="nt-select" value={form.student_id}
-                    onChange={e => set('student_id', e.target.value)}>
+                  <select className="nt-select" value={form.student}
+                    onChange={e => setForm(p => ({ ...p, student: e.target.value, course: '' }))}>
                     <option value="">Selecciona un estudiante...</option>
                     {students.map(s => (
-                      <option key={s.id} value={s.id}>{s.user.name}</option>
+                      <option key={s.user} value={s.user}>{s.name}</option>
                     ))}
                   </select>
                   <ChevronDown size={13} className="chev" />
                 </div>
               </div>
 
-              <div className="nt-grid2">
-                <div className="nt-field">
-                  <label className="nt-label">Materia</label>
-                  <div className="nt-select-wrap">
-                    <select className="nt-select" value={form.subject_id}
-                      onChange={e => set('subject_id', e.target.value)}>
-                      <option value="">Selecciona...</option>
-                      {subjects.map(s => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
-                    <ChevronDown size={13} className="chev" />
-                  </div>
-                </div>
-                <div className="nt-field">
-                  <label className="nt-label">Período</label>
-                  <div className="nt-select-wrap">
-                    <select className="nt-select" value={form.period_id}
-                      onChange={e => set('period_id', e.target.value)}>
-                      <option value="">Selecciona...</option>
-                      {periods.map(p => (
-                        <option key={p.id} value={p.id}>{p.name}</option>
-                      ))}
-                    </select>
-                    <ChevronDown size={13} className="chev" />
-                  </div>
+              <div className="nt-field">
+                <label className="nt-label">Curso</label>
+                <div className="nt-select-wrap">
+                  <select className="nt-select" value={form.course} disabled={!chosen}
+                    onChange={e => set('course', e.target.value)}>
+                    <option value="">
+                      {!chosen ? 'Elige primero un estudiante' : options.length ? 'Selecciona...' : 'Sin cursos en un período activo'}
+                    </option>
+                    {options.map(c => (
+                      <option key={c.id} value={c.id}>{c.subject_name} — {c.period_name}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={13} className="chev" />
                 </div>
               </div>
 
               <div className="nt-field">
-                <label className="nt-label">Nota (0 — 10)</label>
+                <label className="nt-label">Nota ({scale.min} — {scale.max})</label>
                 <input
                   className="nt-input"
-                  type="number" min="0" max="10" step="0.1"
+                  type="number" min={scale.min} max={scale.max} step="0.1"
                   placeholder="Ej: 4.5"
                   value={form.score}
                   onChange={e => set('score', e.target.value)}

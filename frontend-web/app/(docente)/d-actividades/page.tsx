@@ -2,21 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
+import { asList } from '@/lib/dashboard/helpers'
+import { errorMessage, type CourseItem } from '@/lib/api/shapes'
 import {
   Search, Plus, X, Loader2, ClipboardList,
   ChevronDown, FileText,
 } from 'lucide-react'
 
-interface Course {
-  id:      string
-  subject: { id: string; name: string }
-  group:   { id: string; name: string }
-  academic_period: { id: string; name: string; is_active: boolean }
-}
-
 interface CourseWeek {
   id:          string
-  course_id:   string
   week_number: number
   title:       string
   is_enabled:  boolean
@@ -29,7 +23,8 @@ interface Activity {
   is_graded:     boolean
   opens_at:      string
   closes_at:     string
-  course_week:   { id: string; week_number: number; course_id: string }
+  course:        string
+  week_number:   number | null
   created_at:    string
 }
 
@@ -41,7 +36,7 @@ const TYPE_COLORS = {
 }
 
 export default function ActividadesPage() {
-  const [courses,    setCourses]    = useState<Course[]>([])
+  const [courses,    setCourses]    = useState<CourseItem[]>([])
   const [weeks,      setWeeks]      = useState<CourseWeek[]>([])
   const [activities, setActivities] = useState<Activity[]>([])
   const [loading,    setLoading]    = useState(true)
@@ -71,7 +66,7 @@ export default function ActividadesPage() {
         apiClient.get('/academic/courses/').catch(() => ({ data: [] })),
         apiClient.get('/lms/activities/').catch(() => ({ data: [] })),
       ])
-      setCourses(cRes.data as Course[])
+      setCourses(asList<CourseItem>(cRes.data))
       setActivities(aRes.data as Activity[])
     } catch { } finally { setLoading(false) }
   }
@@ -88,7 +83,7 @@ export default function ActividadesPage() {
 
   const filtered = activities.filter(a => {
     const matchSearch = a.title.toLowerCase().includes(search.toLowerCase())
-    const matchCourse = !filterCourse || a.course_week?.course_id === filterCourse
+    const matchCourse = !filterCourse || a.course === filterCourse
     return matchSearch && matchCourse
   })
 
@@ -96,6 +91,9 @@ export default function ActividadesPage() {
     if (!form.title || !form.course_id || !form.opens_at || !form.closes_at) {
       setError('Título, curso y fechas son obligatorios'); return
     }
+    const course = courses.find(c => c.id === form.course_id)
+    if (!course) return
+    const ids = { course: course.id, institution: course.institution }
     setSaving(true); setError('')
     try {
       // Primero obtener o crear la semana
@@ -105,7 +103,7 @@ export default function ActividadesPage() {
         weekId = existingWeek.id
       } else {
         const wRes = await apiClient.post('/lms/weeks/', {
-          course_id:   form.course_id,
+          ...ids,
           week_number: parseInt(form.week_number),
           title:       `Semana ${form.week_number}`,
           is_enabled:  true,
@@ -114,12 +112,13 @@ export default function ActividadesPage() {
       }
 
       await apiClient.post('/lms/activities/', {
+        ...ids,
         title:         form.title,
         type:          form.type,
         is_graded:     form.is_graded,
         opens_at:      new Date(form.opens_at).toISOString(),
         closes_at:     new Date(form.closes_at).toISOString(),
-        course_week_id: weekId,
+        course_week:    weekId,
         instructions:  form.instructions || null,
       })
 
@@ -131,12 +130,11 @@ export default function ActividadesPage() {
       })
       load()
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } }
-      setError(e.response?.data?.error || 'Error al guardar')
+      setError(errorMessage(err))
     } finally { setSaving(false) }
   }
 
-  const activeCourses = courses.filter(c => c.academic_period?.is_active)
+  const activeCourses = courses.filter(c => c.period_is_active)
 
   return (
     <>
@@ -374,7 +372,7 @@ export default function ActividadesPage() {
               onChange={e => setFilterCourse(e.target.value)}>
               <option value="">Todos los cursos</option>
               {courses.map(c => (
-                <option key={c.id} value={c.id}>{c.subject?.name} — {c.group?.name}</option>
+                <option key={c.id} value={c.id}>{c.subject_name} — {c.group_name}</option>
               ))}
             </select>
             <ChevronDown size={13} className="chev" />
@@ -416,7 +414,7 @@ export default function ActividadesPage() {
                         </span>
                       </td>
                       <td style={{ color:'#5a7a9a' }}>
-                        Semana {a.course_week?.week_number ?? '—'}
+                        Semana {a.week_number ?? '—'}
                       </td>
                       <td style={{ color:'#5a7a9a', fontSize:12 }}>
                         {new Date(a.opens_at).toLocaleDateString('es-CO')}
@@ -470,7 +468,7 @@ export default function ActividadesPage() {
                     <option value="">Selecciona un curso...</option>
                     {activeCourses.map(c => (
                       <option key={c.id} value={c.id}>
-                        {c.subject?.name} — Grupo {c.group?.name}
+                        {c.subject_name} — Grupo {c.group_name}
                       </option>
                     ))}
                   </select>

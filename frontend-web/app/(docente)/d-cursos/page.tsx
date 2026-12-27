@@ -3,21 +3,15 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { apiClient } from '@/lib/api/client'
+import { asList } from '@/lib/dashboard/helpers'
+import type { CourseItem } from '@/lib/api/shapes'
 import {
   BookOpen, Users, Calendar, ChevronRight, Search,
 } from 'lucide-react'
 
-interface Course {
-  id:              string
-  subject:         { id: string; name: string }
-  group:           { id: string; name: string }
-  academic_period: { id: string; name: string; is_active: boolean }
-  institution:     { id: string; name: string }
-}
-
 export default function CursosPage() {
   const router = useRouter()
-  const [courses, setCourses] = useState<Course[]>([])
+  const [courses, setCourses] = useState<CourseItem[]>([])
   const [loading, setLoading] = useState(true)
   const [search,  setSearch]  = useState('')
   const [tab,     setTab]     = useState<'active' | 'all'>('active')
@@ -27,18 +21,18 @@ export default function CursosPage() {
       setLoading(true)
       try {
         const res = await apiClient.get('/academic/courses/').catch(() => ({ data: [] }))
-        setCourses(res.data as Course[])
+        setCourses(asList<CourseItem>(res.data))
       } catch { } finally { setLoading(false) }
     }
     load()
   }, [])
 
   const filtered = courses
-    .filter(c => tab === 'active' ? c.academic_period?.is_active : true)
+    .filter(c => tab === 'active' ? c.period_is_active : true)
     .filter(c =>
-      c.subject?.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.group?.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.academic_period?.name.toLowerCase().includes(search.toLowerCase())
+      c.subject_name.toLowerCase().includes(search.toLowerCase()) ||
+      c.group_name.toLowerCase().includes(search.toLowerCase()) ||
+      c.period_name.toLowerCase().includes(search.toLowerCase())
     )
 
   return (
@@ -203,24 +197,24 @@ export default function CursosPage() {
                   <div className="dc-card-ico">
                     <BookOpen size={20} color="#3b82f6" strokeWidth={2} />
                   </div>
-                  <span className={c.academic_period?.is_active ? 'dc-badge-active' : 'dc-badge-inactive'}>
-                    {c.academic_period?.is_active ? 'Activo' : 'Inactivo'}
+                  <span className={c.period_is_active ? 'dc-badge-active' : 'dc-badge-inactive'}>
+                    {c.period_is_active ? 'Activo' : 'Inactivo'}
                   </span>
                 </div>
 
                 <div>
-                  <div className="dc-card-name">{c.subject?.name}</div>
-                  <div className="dc-card-period">{c.academic_period?.name}</div>
+                  <div className="dc-card-name">{c.subject_name}</div>
+                  <div className="dc-card-period">{c.period_name}</div>
                 </div>
 
                 <div className="dc-card-info">
                   <div className="dc-card-info-row">
                     <Users size={13} color="#9ab0c4" />
-                    Grupo {c.group?.name}
+                    Grupo {c.group_name}
                   </div>
                   <div className="dc-card-info-row">
                     <Calendar size={13} color="#9ab0c4" />
-                    {c.academic_period?.name}
+                    {c.period_name}
                   </div>
                 </div>
 
