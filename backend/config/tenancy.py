@@ -12,11 +12,13 @@ SUPERADMIN no tiene restricción de institución.
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from academic.models import Course
 from institutions.models import Institution, StaffMembership
 from students.models import Student
 
 SUPERADMIN = 'SUPERADMIN'
 _DENIED = {'error': 'No tienes acceso a esta institución.'}
+_NOT_YOUR_COURSE = {'error': 'Solo puedes trabajar con los cursos que dictas.'}
 
 
 def institution_ids(user):
@@ -57,6 +59,20 @@ def scope(qs, user, field='institution_id'):
     return qs.filter(**{f'{field}__in': ids})
 
 
+def taught_only(qs, user, course=''):
+    """Si es docente, deja solo lo de sus cursos; `course` es la ruta hasta el curso (p. ej. 'course__')."""
+    if user.role == 'TEACHER':
+        qs = qs.filter(**{f'{course}teacher_id': user.pk})
+    return qs
+
+
+def taught_students(qs, user):
+    """Si es docente, deja solo los estudiantes de los grupos donde dicta."""
+    if user.role == 'TEACHER':
+        qs = qs.filter(group_id__in=Course.objects.filter(teacher_id=user.pk).values('group_id'))
+    return qs
+
+
 def first_or_none(qs, pk):
     """El objeto con ese ID dentro del queryset, o None si no existe o el ID está mal formado."""
     try:
@@ -68,11 +84,16 @@ def first_or_none(qs, pk):
 def check_tenant(user, data, instance=None):
     """
     Exige que todo lo que se va a guardar sea de una sola institución, y que sea del usuario.
+    A un docente le exige además que los cursos referidos sean suyos.
 
     `data` es normalmente `serializer.validated_data` e `instance` el objeto que se edita.
     """
     found = set()
     for value in [instance, *data.values()]:
+        if user.role == 'TEACHER':
+            course = value if isinstance(value, Course) else getattr(value, 'course', None)
+            if course is not None and course.teacher_id != user.pk:
+                raise PermissionDenied(_NOT_YOUR_COURSE)
         if isinstance(value, Institution):
             found.add(str(value.pk))
         elif getattr(value, 'institution_id', None):

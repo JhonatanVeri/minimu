@@ -66,7 +66,7 @@ Permission classes (`IsSuperAdmin`, `IsRector`, `IsAdmin`, `IsDirector`, `IsTeac
 
 ### Multi-Tenancy
 
-Every resource model carries an `institution` FK. Data isolation is enforced at the view layer, not at the DB level, through `config/tenancy.py`: every view that reads or writes school data must use `scope(qs, user)` for querysets, `require_institution(user, id)` for an institution taken from the URL or body, and `check_tenant(user, serializer.validated_data, instance)` before saving. SUPERADMIN is unrestricted. Staff belong through active `StaffMembership`, students through `Student`, parents through their children. New endpoints need a case in `institutions/test_tenant_isolation.py`.
+Every resource model carries an `institution` FK. Data isolation is enforced at the view layer, not at the DB level, through `config/tenancy.py`: every view that reads or writes school data must use `scope(qs, user)` for querysets, `require_institution(user, id)` for an institution taken from the URL or body, and `check_tenant(user, serializer.validated_data, instance)` before saving. SUPERADMIN is unrestricted. Staff belong through active `StaffMembership`, students through `Student`, parents through their children. Teachers are further limited to the courses they teach (`taught_only`, `taught_students`). New endpoints need a case in `institutions/test_tenant_isolation.py`.
 
 ### Institution Onboarding Flow
 

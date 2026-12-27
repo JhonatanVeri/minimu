@@ -155,4 +155,4 @@ class StudentRankingView(APIView):
         if grade_id:
             qs = qs.filter(grade_id=grade_id)
 
-        return Response(StudentRankingSerializer(qs.order_by('ranking'), many=True).data)
+        return Response(StudentRankingSerializer(qs.order_by('rank'), many=True).data)

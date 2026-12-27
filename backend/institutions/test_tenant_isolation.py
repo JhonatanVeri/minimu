@@ -132,18 +132,12 @@ def test_cada_usuario_si_abre_lo_de_su_colegio(schools):
         assert rector.get(url).status_code == 200, url
 
 
-# Responden 500 también sin este cambio: el serializer de materias pide columnas que no existen y las
-# vistas de promedios no tienen columna `id`. strict=True avisa cuando se arreglen.
-def _broken(url):
-    return pytest.param(url, marks=pytest.mark.xfail(reason='500 previo, ajeno al aislamiento', strict=True))
-
-
 LISTS = [
     '/api/institutions/', '/api/institutions/staff/', '/api/academic/periods/', '/api/academic/grades/',
-    '/api/academic/groups/', _broken('/api/academic/subjects/'), '/api/academic/courses/', '/api/students/',
+    '/api/academic/groups/', '/api/academic/subjects/', '/api/academic/courses/', '/api/students/',
     '/api/students/parents/', '/api/students/imports/', '/api/grades/', '/api/calendar/', '/api/lms/weeks/',
     '/api/lms/activities/', '/api/lms/submissions/', '/api/lms/course-status/',
-    _broken('/api/analytics/student-avg/'), _broken('/api/analytics/group-avg/'), _broken('/api/analytics/teacher-avg/'),
+    '/api/analytics/student-avg/', '/api/analytics/group-avg/', '/api/analytics/teacher-avg/', '/api/analytics/ranking/',
 ]
 
 
@@ -271,3 +265,75 @@ def test_vincular_padre_exige_estudiante_propio_y_cuenta_de_padre(schools):
     data['parent_email'] = b.rector.email
     assert rector.post(f'/api/students/{a.student.user_id}/parent/', data, format='json').status_code == 400
     assert not Parent.objects.filter(user=b.rector).exists()
+
+
+@pytest.mark.parametrize('url', [
+    '/api/academic/subjects/', '/api/analytics/student-avg/', '/api/analytics/group-avg/',
+    '/api/analytics/teacher-avg/', '/api/analytics/ranking/',
+])
+def test_materias_y_promedios_responden_con_datos(schools, url):
+    a, _ = schools
+    response = _client(a.rector).get(url)
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
+def test_crear_materia_con_grade_o_grade_id(schools):
+    a, _ = schools
+    rector = _client(a.rector)
+    for field, name in (('grade', 'Arte'), ('grade_id', 'Música')):
+        data = {field: str(a.grade.id), 'institution': str(a.institution.id), 'name': name}
+        response = rector.post('/api/academic/subjects/', data, format='json')
+        assert response.status_code == 201, response.content
+        assert str(response.json()['grade']) == str(a.grade.id)
+    data = {'institution': str(a.institution.id), 'name': 'Sin grado'}
+    assert rector.post('/api/academic/subjects/', data, format='json').status_code == 400
+
+
+def _colleague(school):
+    teacher = UserFactory(role='TEACHER')
+    StaffMembership.objects.create(user=teacher, institution=school.institution, role='TEACHER')
+    return _client(teacher)
+
+
+def _course_urls(school):
+    skip = ('/api/institutions/', '/api/academic/', '/api/calendar/')
+    return [url for url in _foreign_urls(school) if not url.startswith(skip)]
+
+
+def test_un_docente_no_abre_los_cursos_de_un_colega(schools):
+    a, _ = schools
+    colleague = _colleague(a)
+    for url in _course_urls(a):
+        assert colleague.get(url).status_code == 404, url
+    for url in ('/api/academic/courses/', '/api/students/', '/api/grades/', '/api/lms/weeks/',
+                '/api/lms/activities/', '/api/lms/submissions/', '/api/lms/course-status/'):
+        assert colleague.get(url).json() == [], url
+
+
+def test_el_docente_si_abre_sus_cursos(schools):
+    a, _ = schools
+    teacher = _client(a.teacher)
+    for url in _course_urls(a):
+        assert teacher.get(url).status_code == 200, url
+    for url in ('/api/academic/courses/', '/api/students/', '/api/grades/', '/api/lms/activities/'):
+        assert len(teacher.get(url).json()) >= 1, url
+    assert teacher.patch(f'/api/grades/{a.record.id}/', {'score': 3}, format='json').status_code == 200
+
+
+def test_un_docente_no_escribe_en_los_cursos_de_un_colega(schools):
+    a, _ = schools
+    colleague = _colleague(a)
+    now = timezone.now()
+    response = colleague.patch(f'/api/grades/{a.record.id}/', {'score': 1}, format='json')
+    assert response.status_code == 404
+    posts = [
+        ('/api/lms/weeks/', {'course': str(a.course.id), 'institution': str(a.institution.id), 'week_number': 8}),
+        ('/api/lms/activities/', {
+            'course': str(a.course.id), 'institution': str(a.institution.id), 'title': 'x', 'type': 'PDF',
+            'opens_at': now.isoformat(), 'closes_at': (now + timedelta(days=1)).isoformat(),
+        }),
+    ]
+    for url, data in posts:
+        assert colleague.post(url, data, format='json').status_code == 403, url
+    assert CourseWeek.objects.filter(course=a.course).count() == 1

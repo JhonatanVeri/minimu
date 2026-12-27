@@ -21,22 +21,11 @@ from .serializers import (
 )
 from students.models import Student
 from config.permissions import IsStaff, IsDirector, IsStaffOrStudent
-from rest_framework.exceptions import ValidationError
 from accounts.models import User
-from config.tenancy import belongs_to, check_tenant, first_or_none, require_institution, scope
+from config.tenancy import belongs_to, check_tenant, first_or_none, require_institution, scope, taught_only
 
 
 # ── Generic detail mixin ──────────────────────────────────────────────────────
-
-def _check_refs(user, data, instance=None):
-    """`check_tenant`, resolviendo además el `grade_id` suelto de las materias."""
-    refs = dict(data)
-    if refs.get('grade_id'):
-        refs['grade_id'] = Grade.objects.filter(pk=refs['grade_id']).first()
-        if refs['grade_id'] is None:
-            raise ValidationError({'grade_id': 'Grado no encontrado.'})
-    check_tenant(user, refs, instance)
-
 
 class _DetailMixin:
     """Provides GET, PATCH, DELETE for a single object."""
@@ -72,7 +61,7 @@ class _DetailMixin:
             return Response({'error': 'No encontrado'}, status=status.HTTP_404_NOT_FOUND)
         s = self.serializer(obj, data=request.data, partial=True)
         if s.is_valid():
-            _check_refs(request.user, s.validated_data, obj)
+            check_tenant(request.user, s.validated_data, obj)
             s.save()
             return Response(s.data)
         return Response(s.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -258,7 +247,7 @@ class SubjectListView(APIView):
         """Crea una materia."""
         serializer = SubjectSerializer(data=request.data)
         if serializer.is_valid():
-            _check_refs(request.user, serializer.validated_data)
+            check_tenant(request.user, serializer.validated_data)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -303,7 +292,7 @@ class CourseListView(APIView):
                 return Response([], status=200)
             return Response(CourseSerializer(qs, many=True).data)
 
-        qs = scope(qs, request.user)
+        qs = taught_only(scope(qs, request.user), request.user)
         institution_id = request.query_params.get('institution_id')
         group_id       = request.query_params.get('group_id')
         teacher_id     = request.query_params.get('teacher_id')

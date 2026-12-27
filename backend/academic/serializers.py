@@ -41,26 +41,17 @@ class GroupSerializer(serializers.ModelSerializer):
 
 class SubjectSerializer(serializers.ModelSerializer):
     grade_name = serializers.CharField(source='grade.name', read_only=True)
-    grade_id   = serializers.UUIDField(write_only=True, required=False, allow_null=True)
 
     class Meta:
         model  = Subject
-        fields = ['id', 'grade', 'grade_name', 'grade_id', 'institution', 'name', 'code', 'description', 'created_at']
-        read_only_fields = ['id', 'grade', 'created_at']
+        fields = ['id', 'grade', 'grade_name', 'institution', 'name', 'created_at']
+        read_only_fields = ['id', 'created_at']
 
-    def create(self, validated_data):
-        from .models import Grade
-        grade_id = validated_data.pop('grade_id', None)
-        if grade_id:
-            validated_data['grade'] = Grade.objects.get(pk=grade_id)
-        return super().create(validated_data)
-
-    def update(self, instance, validated_data):
-        from .models import Grade
-        grade_id = validated_data.pop('grade_id', None)
-        if grade_id:
-            validated_data['grade'] = Grade.objects.get(pk=grade_id)
-        return super().update(instance, validated_data)
+    def to_internal_value(self, data):
+        """Admite `grade_id` como alias de `grade`."""
+        if data.get('grade_id') and not data.get('grade'):
+            data = {**data, 'grade': data['grade_id']}
+        return super().to_internal_value(data)
 
 
 class CourseSerializer(serializers.ModelSerializer):
