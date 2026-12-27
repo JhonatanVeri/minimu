@@ -16,6 +16,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'core/network/dio_client.dart';
 import 'core/preferences/preferences_cubit.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -28,6 +29,7 @@ void main() async {
   FlutterNativeSplash.preserve(widgetsBinding: binding);
   await initializeDateFormatting();
   final authCubit = AuthCubit(AuthRepository());
+  onSessionExpired = authCubit.sessionExpired;
   final prefsCubit = await PreferencesCubit.load();
   runApp(
     MultiBlocProvider(

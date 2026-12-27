@@ -69,6 +69,9 @@ class AuthCubit extends Cubit<AuthState> {
     _init();
   }
 
+  /// La sesión venció en el servidor: el router devuelve al inicio.
+  void sessionExpired() => emit(const AuthUnauthenticated());
+
   Future<void> _init() async {
     try {
       final userJson = await SecureStorage.getUserJson();
