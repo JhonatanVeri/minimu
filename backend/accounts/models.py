@@ -27,6 +27,11 @@ class UserRole(models.TextChoices):
 
 class UserManager(BaseUserManager):
 
+    def find_by_email(self, email):
+        """Busca sin distinguir mayúsculas; si hay varias cuentas, gana la escrita en minúsculas."""
+        email = (email or '').strip().lower()
+        return self.filter(email=email).first() or self.filter(email__iexact=email).order_by('created_at').first()
+
     def create_user(self, email, name, password, role, **extra):
         if not email:
             raise ValueError('Email obligatorio')
@@ -79,6 +84,12 @@ class User(AbstractBaseUser):
     class Meta:
         db_table = 'user'
         managed  = False
+
+    def save(self, *args, **kwargs):
+        """El correo se guarda en minúsculas, igual que se busca al iniciar sesión."""
+        if self.email:
+            self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.name} [{self.role}]'

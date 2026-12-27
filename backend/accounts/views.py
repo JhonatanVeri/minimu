@@ -8,7 +8,8 @@ Dependencias : djangorestframework, simplejwt, bcrypt, drf-spectacular
 """
 
 from django.utils import timezone
-from django.db import connection, ProgrammingError, OperationalError
+from django.db import connection, transaction, ProgrammingError, OperationalError
+from django.utils.crypto import constant_time_compare
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -55,6 +56,47 @@ MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_MINUTES     = 15
 
 
+def _is_locked(user):
+    """Indica si la cuenta tiene un bloqueo vigente."""
+    return bool(user.locked_until and user.locked_until > timezone.now())
+
+
+def _locked_response(user):
+    """403 con el tiempo que falta para que termine el bloqueo."""
+    return Response(
+        {
+            'error': 'Cuenta bloqueada temporalmente',
+            'code': 'ACCOUNT_LOCKED',
+            'locked_until': user.locked_until.isoformat(),
+            'retry_after': max(1, math.ceil((user.locked_until - timezone.now()).total_seconds())),
+        },
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
+
+def _register_failure(user):
+    """
+    Suma un intento fallido, bloquea la cuenta al llegar al máximo y devuelve lo que se le informa
+    al cliente. Un bloqueo ya vencido reinicia la cuenta.
+    """
+    attempts = 1 if user.locked_until else user.failed_attempts + 1
+    locked_until = None
+    if attempts >= MAX_FAILED_ATTEMPTS:
+        locked_until = timezone.now() + timedelta(minutes=LOCKOUT_MINUTES)
+    User.objects.filter(pk=user.pk).update(failed_attempts=attempts, locked_until=locked_until)
+    result = {'attempts_left': max(0, MAX_FAILED_ATTEMPTS - attempts)}
+    if locked_until:
+        result['lockout_minutes'] = LOCKOUT_MINUTES
+        result['locked_until'] = locked_until.isoformat()
+    return result
+
+
+def _discard_codes(user_id):
+    """Invalida los códigos pendientes del usuario."""
+    with connection.cursor() as cursor:
+        cursor.execute("UPDATE email_otp SET used = TRUE WHERE user_id = %s AND used = FALSE", [str(user_id)])
+
+
 class LoginView(APIView):
     """Inicio de sesión con correo y contraseña, con bloqueo por intentos fallidos y código por correo."""
 
@@ -79,9 +121,8 @@ class LoginView(APIView):
         email    = serializer.validated_data['email']
         password = serializer.validated_data['password']
 
-        try:
-            user = User.objects.get(email=email)
-        except User.DoesNotExist:
+        user = User.objects.find_by_email(email)
+        if user is None:
             return Response(
                 {'error': 'Credenciales inválidas', 'code': 'INVALID_CREDENTIALS'},
                 status=status.HTTP_401_UNAUTHORIZED,
@@ -93,38 +134,16 @@ class LoginView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        if user.locked_until and user.locked_until > timezone.now():
-            return Response(
-                {
-                    'error': 'Cuenta bloqueada temporalmente',
-                    'code': 'ACCOUNT_LOCKED',
-                    'locked_until': user.locked_until.isoformat(),
-                    'retry_after': max(1, math.ceil((user.locked_until - timezone.now()).total_seconds())),
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        if _is_locked(user):
+            return _locked_response(user)
 
         if not bcrypt_lib.checkpw(password.encode('utf-8'), user.password.encode('utf-8')):
-            new_attempts = user.failed_attempts + 1
-            locked_until = None
-            if new_attempts >= MAX_FAILED_ATTEMPTS:
-                locked_until = timezone.now() + timedelta(minutes=LOCKOUT_MINUTES)
-            User.objects.filter(pk=user.pk).update(
-                failed_attempts=new_attempts, locked_until=locked_until
-            )
-            payload = {
-                'error': 'Credenciales inválidas',
-                'code': 'INVALID_CREDENTIALS',
-                'attempts_left': max(0, MAX_FAILED_ATTEMPTS - new_attempts),
-            }
-            if locked_until:
-                payload['lockout_minutes'] = LOCKOUT_MINUTES
-                payload['locked_until'] = locked_until.isoformat()
+            payload = {'error': 'Credenciales inválidas', 'code': 'INVALID_CREDENTIALS', **_register_failure(user)}
             return Response(payload, status=status.HTTP_401_UNAUTHORIZED)
 
-        User.objects.filter(pk=user.pk).update(
-            failed_attempts=0, locked_until=None, last_login=timezone.now()
-        )
+        # El contador de fallos solo vuelve a cero al confirmar el código: si bastara con la
+        # contraseña, quien la conozca podría probar códigos sin límite.
+        User.objects.filter(pk=user.pk).update(last_login=timezone.now())
 
         # 2FA is mandatory for all users
         with connection.cursor() as cursor:
@@ -230,30 +249,42 @@ class TOTPVerifyView(APIView):
         user_id = serializer.validated_data['user_id']
         code    = serializer.validated_data['code']
 
-        try:
-            user = User.objects.get(pk=user_id)
-        except User.DoesNotExist:
-            return Response({'error': 'Usuario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        # La fila del usuario queda bloqueada para que los intentos simultáneos se cuenten de uno en uno
+        with transaction.atomic():
+            user = User.objects.select_for_update().filter(pk=user_id).first()
+            if user is None:
+                return Response({'error': 'Usuario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+            if not user.is_active:
+                return Response(
+                    {'error': 'Usuario inactivo', 'code': 'ACCOUNT_INACTIVE'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if _is_locked(user):
+                return _locked_response(user)
 
-        with connection.cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT id FROM email_otp
-                WHERE user_id = %s AND code = %s AND used = FALSE AND expires_at > NOW()
-                ORDER BY created_at DESC LIMIT 1
-                """,
-                [str(user_id), code]
-            )
-            row = cursor.fetchone()
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT id, code FROM email_otp
+                    WHERE user_id = %s AND used = FALSE AND expires_at > NOW()
+                    ORDER BY created_at DESC LIMIT 1
+                    """,
+                    [str(user_id)]
+                )
+                row = cursor.fetchone()
 
-        if not row:
-            return Response(
-                {'error': 'Código inválido o expirado', 'code': 'INVALID_OTP'},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            if not row or not constant_time_compare(row[1], code):
+                payload = {'error': 'Código inválido o expirado', 'code': 'INVALID_OTP'}
+                # Sin un código vigente no hay nada que adivinar, así que no cuenta como intento
+                if row:
+                    failure = _register_failure(user)
+                    payload.update(failure)
+                    if 'locked_until' in failure:
+                        _discard_codes(user_id)
+                return Response(payload, status=status.HTTP_401_UNAUTHORIZED)
 
-        with connection.cursor() as cursor:
-            cursor.execute("UPDATE email_otp SET used = TRUE WHERE id = %s", [str(row[0])])
+            _discard_codes(user_id)
+            User.objects.filter(pk=user.pk).update(failed_attempts=0, locked_until=None)
 
         return Response({
             **_build_tokens(user),
@@ -312,7 +343,7 @@ class UserListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if User.objects.filter(email=email).exists():
+        if User.objects.find_by_email(email):
             return Response(
                 {'error': 'Ya existe un usuario registrado con ese correo'},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -492,9 +523,8 @@ class PasswordResetRequestView(APIView):
         if not email:
             return Response({'error': 'Email requerido'}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            user = User.objects.get(email=email)
-        except User.DoesNotExist:
+        user = User.objects.find_by_email(email)
+        if user is None:
             # No revelar si el email existe o no
             return Response(_RESET_GENERIC_MSG)
 

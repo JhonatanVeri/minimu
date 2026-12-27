@@ -90,3 +90,36 @@ class TestTOTPVerifyView:
             row = cur.fetchone()
         assert row is not None
         assert row[0] is True  # marcado como usado
+
+    def _guess(self, user, code):
+        return self.client.post(URL, {'user_id': str(user.id), 'code': code}, format='json')
+
+    def test_cinco_codigos_errados_bloquean_y_anulan_el_codigo(self):
+        user = UserFactory()
+        _insert_otp(str(user.id), '123456')
+        for left in (4, 3, 2, 1, 0):
+            assert self._guess(user, '000000').json()['attempts_left'] == left
+        resp = self._guess(user, '123456')
+        assert resp.status_code == 403
+        assert resp.json()['code'] == 'ACCOUNT_LOCKED'
+        type(user).objects.filter(pk=user.pk).update(locked_until=timezone.now() - timedelta(seconds=1))
+        assert self._guess(user, '123456').status_code == 401
+
+    def test_sin_codigo_vigente_no_se_cuentan_intentos(self):
+        user = UserFactory()
+        for _ in range(8):
+            assert self._guess(user, '000000').status_code == 401
+        user.refresh_from_db()
+        assert user.failed_attempts == 0
+
+    def test_al_verificar_se_reinician_los_intentos(self):
+        user = UserFactory(failed_attempts=4)
+        _insert_otp(str(user.id), '123456')
+        assert self._guess(user, '123456').status_code == 200
+        user.refresh_from_db()
+        assert user.failed_attempts == 0
+
+    def test_usuario_inactivo_no_obtiene_tokens(self):
+        user = UserFactory(is_active=False)
+        _insert_otp(str(user.id), '123456')
+        assert self._guess(user, '123456').status_code == 403

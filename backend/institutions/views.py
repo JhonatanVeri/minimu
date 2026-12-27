@@ -262,7 +262,7 @@ class StaffMembershipListView(APIView):
                     {'error': 'La contraseña debe tener al menos 8 caracteres.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            if User.objects.filter(email=email).exists():
+            if User.objects.find_by_email(email):
                 return Response({'error': 'Ya existe un usuario con ese correo.'}, status=status.HTTP_400_BAD_REQUEST)
 
             hashed = bcrypt_lib.hashpw(password.encode('utf-8'), bcrypt_lib.gensalt(12)).decode('utf-8')
@@ -339,7 +339,7 @@ class TeacherCreateView(APIView):
         except Institution.DoesNotExist:
             return Response({'error': 'Institución no encontrada'}, status=status.HTTP_404_NOT_FOUND)
 
-        if User.objects.filter(email=email).exists():
+        if User.objects.find_by_email(email):
             return Response({'error': 'Ya existe un usuario con ese email'}, status=status.HTTP_400_BAD_REQUEST)
 
         # 🔐 contraseña temporal
