@@ -29,7 +29,7 @@ from config.passwords import generate_temp_password
 from config.permissions import IsStaff, IsAdmin, IsStaffOrParent, IsStudent
 import bcrypt as bcrypt_lib
 from academic.models import Grade as AcademicGrade, Group as AcademicGroup
-from config.tenancy import first_or_none, require_institution, scope
+from config.tenancy import first_or_none, require_institution, scope, taught_students
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ class StudentListView(APIView):
         qs = Student.objects.select_related(
             'user', 'parent__user', 'group', 'grade', 'institution'
         ).all()
-        qs = scope(qs, request.user)
+        qs = taught_students(scope(qs, request.user), request.user)
 
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
@@ -243,6 +243,7 @@ class StudentDetailView(APIView):
     def get(self, request, pk):
         """Devuelve los datos de un estudiante."""
         students = scope(Student.objects.select_related('user', 'parent__user', 'group', 'grade'), request.user)
+        students = taught_students(students, request.user)
         if request.user.role == 'PARENT':
             students = students.filter(parent_id=request.user.pk)
         try:

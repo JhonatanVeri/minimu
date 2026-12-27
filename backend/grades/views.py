@@ -17,7 +17,7 @@ from drf_spectacular.types import OpenApiTypes
 from .models import GradeRecord
 from .serializers import GradeRecordSerializer
 from config.permissions import IsTeacher, IsStaffOrParent, IsStaffOrStudent
-from config.tenancy import check_tenant, scope
+from config.tenancy import check_tenant, scope, taught_only
 
 
 def _records(user):
@@ -26,6 +26,7 @@ def _records(user):
         GradeRecord.objects.select_related('student__user', 'course__subject', 'academic_period', 'created_by'),
         user,
     )
+    qs = taught_only(qs, user, 'course__')
     if user.role == 'STUDENT':
         qs = qs.filter(student_id=user.pk)
     elif user.role == 'PARENT':

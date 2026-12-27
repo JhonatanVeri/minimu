@@ -2,7 +2,7 @@ from django.db import models
 
 
 class StudentAvg(models.Model):
-    student_id        = models.UUIDField()
+    student_id        = models.UUIDField(primary_key=True)
     academic_period_id = models.UUIDField()
     institution_id    = models.UUIDField()
     average           = models.DecimalField(max_digits=5, decimal_places=2)
@@ -18,7 +18,7 @@ class StudentAvg(models.Model):
 
 
 class GroupAvg(models.Model):
-    group_id          = models.UUIDField()
+    group_id          = models.UUIDField(primary_key=True)
     academic_period_id = models.UUIDField()
     institution_id    = models.UUIDField()
     average           = models.DecimalField(max_digits=5, decimal_places=2)
@@ -31,7 +31,7 @@ class GroupAvg(models.Model):
 
 
 class TeacherAvg(models.Model):
-    teacher_id        = models.UUIDField()
+    teacher_id        = models.UUIDField(primary_key=True)
     academic_period_id = models.UUIDField()
     institution_id    = models.UUIDField()
     average           = models.DecimalField(max_digits=5, decimal_places=2)
@@ -45,7 +45,7 @@ class TeacherAvg(models.Model):
 class StudentRanking(models.Model):
     institution_id    = models.UUIDField()
     academic_period_id = models.UUIDField()
-    student_id        = models.UUIDField()
+    student_id        = models.UUIDField(primary_key=True)
     student_name      = models.CharField(max_length=200)
     average           = models.DecimalField(max_digits=5, decimal_places=2)
     rank              = models.IntegerField()

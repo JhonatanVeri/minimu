@@ -27,13 +27,13 @@ from .serializers import (
     StudentCourseStatusSerializer,
 )
 from config.permissions import IsTeacher, IsStaff, IsStaffOrStudent
-from config.tenancy import check_tenant, first_or_none, scope
+from config.tenancy import check_tenant, first_or_none, scope, taught_only
 from students.models import Student
 
 
 def _by_course(qs, user):
     """Recorta a la institución del usuario; un estudiante solo ve los cursos de su grupo."""
-    qs = scope(qs, user)
+    qs = taught_only(scope(qs, user), user, 'course__')
     if user.role == 'STUDENT':
         group = Student.objects.filter(user_id=user.pk).values('group_id')
         qs = qs.filter(course__group_id__in=group)
@@ -73,6 +73,7 @@ def _forums(user):
 def _submissions(user):
     """Entregas de la institución; un estudiante solo las suyas."""
     qs = scope(Submission.objects.select_related('student__user', 'activity', 'graded_by'), user)
+    qs = taught_only(qs, user, 'activity__course__')
     if user.role == 'STUDENT':
         qs = qs.filter(student_id=user.pk)
     return qs
@@ -264,7 +265,7 @@ class ActivityListView(APIView):
         if not data.get('course_week') and data.get('course'):
             try:
                 from academic.models import Course as AcademicCourse
-                course_obj = scope(AcademicCourse.objects, request.user).get(pk=data['course'])
+                course_obj = taught_only(scope(AcademicCourse.objects, request.user), request.user).get(pk=data['course'])
                 week = CourseWeek.objects.filter(course=course_obj).order_by('week_number').first()
                 if not week:
                     week = CourseWeek.objects.create(
@@ -595,7 +596,8 @@ class SubmissionDetailView(APIView):
     def _get(self, pk):
         """Devuelve la entrega con sus relaciones, o None."""
         try:
-            return scope(Submission.objects.select_related('student__user', 'activity', 'graded_by'), self.request.user).get(pk=pk)
+            qs = scope(Submission.objects.select_related('student__user', 'activity', 'graded_by'), self.request.user)
+            return taught_only(qs, self.request.user, 'activity__course__').get(pk=pk)
         except Submission.DoesNotExist:
             return None
 
@@ -720,7 +722,7 @@ class StudentCourseStatusListView(APIView):
         qs = StudentCourseStatus.objects.select_related(
             'student__user', 'course__subject'
         ).all()
-        qs = scope(qs, request.user)
+        qs = taught_only(scope(qs, request.user), request.user, 'course__')
 
         if student_id:
             qs = qs.filter(student_id=student_id)
