@@ -59,13 +59,14 @@ class CourseSerializer(serializers.ModelSerializer):
     group_name      = serializers.CharField(source='group.name', read_only=True)
     teacher_name    = serializers.CharField(source='teacher.name', read_only=True, default=None)
     period_name     = serializers.CharField(source='academic_period.name', read_only=True)
+    period_is_active = serializers.BooleanField(source='academic_period.is_active', read_only=True)
 
     class Meta:
         model  = Course
         fields = [
             'id', 'subject', 'subject_name', 'group', 'group_name',
             'teacher', 'teacher_name', 'institution',
-            'academic_period', 'period_name', 'created_at'
+            'academic_period', 'period_name', 'period_is_active', 'created_at'
         ]
         read_only_fields = ['id', 'created_at']
         extra_kwargs = {'teacher': {'required': False, 'allow_null': True}}

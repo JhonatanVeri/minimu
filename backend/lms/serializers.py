@@ -48,13 +48,14 @@ class ActivityResourceSerializer(serializers.ModelSerializer):
 
 class ActivitySerializer(serializers.ModelSerializer):
     resources = ActivityResourceSerializer(many=True, read_only=True)
+    week_number = serializers.IntegerField(source='course_week.week_number', read_only=True, default=None)
 
     class Meta:
         model  = Activity
         fields = [
             'id', 'course_week', 'course', 'institution', 'created_by',
             'title', 'instructions', 'type', 'is_graded',
-            'opens_at', 'closes_at', 'resources',
+            'opens_at', 'closes_at', 'resources', 'week_number',
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at', 'created_by']
@@ -261,11 +262,13 @@ class ForumSerializer(serializers.ModelSerializer):
 class SubmissionSerializer(serializers.ModelSerializer):
     student_name   = serializers.CharField(source='student.user.name', read_only=True)
     activity_title = serializers.CharField(source='activity.title', read_only=True)
+    activity_closes_at = serializers.DateTimeField(source='activity.closes_at', read_only=True)
+    course_name    = serializers.CharField(source='activity.course.subject.name', read_only=True)
 
     class Meta:
         model  = Submission
         fields = [
-            'id', 'activity', 'activity_title',
+            'id', 'activity', 'activity_title', 'activity_closes_at', 'course_name',
             'student', 'student_name',
             'institution', 'status', 'submitted_at',
             'body_text', 'file_url', 'score',

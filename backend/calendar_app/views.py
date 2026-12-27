@@ -9,6 +9,7 @@ Dependencias : djangorestframework, config.permissions, calendar_app.models
 """
 
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
@@ -16,24 +17,26 @@ from drf_spectacular.types import OpenApiTypes
 
 from .models import CalendarEvent
 from .serializers import CalendarEventSerializer
-from config.permissions import IsStaff, IsStaffOrStudent
+from config.permissions import IsStaff
 from django.db.models import Q
 from config.tenancy import check_tenant, scope
 from students.models import Student
 
 
 def _events(user):
-    """Eventos de la institución; un estudiante solo los que van dirigidos a él."""
+    """
+    Eventos de la institución. Un estudiante solo ve los que van dirigidos a él, y un padre los que
+    van dirigidos a los padres o a sus hijos.
+    """
     qs = scope(CalendarEvent.objects.select_related('created_by'), user)
-    if user.role == 'STUDENT':
-        student = Student.objects.filter(user_id=user.pk).first()
-        if student is None:
-            return qs.none()
+    if user.role in ('STUDENT', 'PARENT'):
+        own = 'user_id' if user.role == 'STUDENT' else 'parent_id'
+        students = Student.objects.filter(**{own: user.pk})
         qs = qs.filter(
             Q(audience='ALL')
-            | Q(audience='GRADE', audience_grade_id=student.grade_id)
-            | Q(audience='GROUP', audience_group_id=student.group_id)
-            | Q(audience='ROLE', audience_role__iexact='STUDENT')
+            | Q(audience='GRADE', audience_grade_id__in=students.values('grade_id'))
+            | Q(audience='GROUP', audience_group_id__in=students.values('group_id'))
+            | Q(audience='ROLE', audience_role__iexact=user.role)
         )
     return qs
 
@@ -45,7 +48,7 @@ class CalendarEventListView(APIView):
         """Crear exige ser personal de la institución."""
         if self.request.method == 'POST':
             return [IsStaff()]
-        return [IsStaffOrStudent()]
+        return [IsAuthenticated()]
 
     @extend_schema(
         summary='Listar eventos del calendario',
@@ -96,7 +99,7 @@ class CalendarEventDetailView(APIView):
         """Editar y borrar exigen ser personal."""
         if self.request.method in ('PATCH', 'DELETE'):
             return [IsStaff()]
-        return [IsStaffOrStudent()]
+        return [IsAuthenticated()]
 
     def _get_event(self, pk):
         """Devuelve el evento o None si no existe."""

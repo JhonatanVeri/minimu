@@ -337,3 +337,54 @@ def test_un_docente_no_escribe_en_los_cursos_de_un_colega(schools):
     for url, data in posts:
         assert colleague.post(url, data, format='json').status_code == 403, url
     assert CourseWeek.objects.filter(course=a.course).count() == 1
+
+
+@pytest.mark.parametrize('role', ['student', 'parent'])
+def test_estudiante_y_padre_leen_lo_suyo_y_nada_de_otro_colegio(schools, role):
+    a, b = schools
+    client = _client(getattr(a, role).user)
+    urls = ['/api/grades/', '/api/academic/periods/', '/api/calendar/', '/api/lms/activities/']
+    for url in urls:
+        body = json.dumps(client.get(url).json())
+        assert client.get(url).status_code == 200, url
+        assert client.get(url).json(), url
+        assert not [pk for pk in _ids(b) if pk in body], url
+    assert client.get(f'/api/institutions/{a.institution.id}/').status_code == 200
+    assert client.get(f'/api/institutions/{b.institution.id}/').status_code == 404
+
+
+def test_el_calendario_del_padre_respeta_la_audiencia(schools):
+    a, _ = schools
+    group = Group.objects.create(institution=a.institution, grade=a.grade, name='B')
+    for title, extra in (('Otro grupo', {'audience': 'GROUP', 'audience_group': group}),
+                         ('Solo docentes', {'audience': 'ROLE', 'audience_role': 'TEACHER'}),
+                         ('Para padres', {'audience': 'ROLE', 'audience_role': 'PARENT'})):
+        CalendarEvent.objects.create(institution=a.institution, title=title, type='INSTITUTIONAL',
+                                     starts_at=timezone.now(), **extra)
+    titles = {event['title'] for event in _client(a.parent.user).get('/api/calendar/').json()}
+    assert titles == {'Evento a', 'Para padres'}
+
+
+def test_la_api_envia_los_campos_que_leen_las_pantallas(schools):
+    a, _ = schools
+    teacher = _client(a.teacher)
+    assert teacher.get('/api/academic/courses/').json()[0]['period_is_active'] is True
+    assert teacher.get('/api/lms/activities/').json()[0]['week_number'] == 1
+    submission = _client(a.student.user).get('/api/lms/submissions/').json()[0]
+    assert submission['course_name'] == 'Historia'
+    assert submission['activity_closes_at']
+
+
+def test_crear_semana_y_actividad_como_lo_hace_la_web(schools):
+    a, _ = schools
+    teacher = _client(a.teacher)
+    ids = {'course': str(a.course.id), 'institution': str(a.institution.id)}
+    week = teacher.post('/api/lms/weeks/', {**ids, 'week_number': 3, 'title': 'Semana 3', 'is_enabled': True},
+                        format='json')
+    assert week.status_code == 201, week.content
+    now = timezone.now()
+    response = teacher.post('/api/lms/activities/', {
+        **ids, 'course_week': week.json()['id'], 'title': 'Taller', 'type': 'PDF', 'is_graded': True,
+        'opens_at': now.isoformat(), 'closes_at': (now + timedelta(days=1)).isoformat(), 'instructions': None,
+    }, format='json')
+    assert response.status_code == 201, response.content

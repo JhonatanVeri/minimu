@@ -9,6 +9,7 @@ Dependencias : djangorestframework, config.permissions, lms.models, lms.serializ
 """
 
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
@@ -32,11 +33,12 @@ from students.models import Student
 
 
 def _by_course(qs, user):
-    """Recorta a la institución del usuario; un estudiante solo ve los cursos de su grupo."""
+    """Recorta a la institución; un estudiante ve los cursos de su grupo y un padre los de sus hijos."""
     qs = taught_only(scope(qs, user), user, 'course__')
-    if user.role == 'STUDENT':
-        group = Student.objects.filter(user_id=user.pk).values('group_id')
-        qs = qs.filter(course__group_id__in=group)
+    if user.role in ('STUDENT', 'PARENT'):
+        own = 'user_id' if user.role == 'STUDENT' else 'parent_id'
+        groups = Student.objects.filter(**{own: user.pk}).values('group_id')
+        qs = qs.filter(course__group_id__in=groups)
     return qs
 
 
@@ -47,7 +49,7 @@ def _weeks(user):
 
 def _activities(user):
     """Actividades visibles para el usuario."""
-    return _by_course(Activity.objects.prefetch_related('resources'), user)
+    return _by_course(Activity.objects.select_related('course_week').prefetch_related('resources'), user)
 
 
 def _forms(user):
@@ -72,7 +74,7 @@ def _forums(user):
 
 def _submissions(user):
     """Entregas de la institución; un estudiante solo las suyas."""
-    qs = scope(Submission.objects.select_related('student__user', 'activity', 'graded_by'), user)
+    qs = scope(Submission.objects.select_related('student__user', 'activity__course__subject', 'graded_by'), user)
     qs = taught_only(qs, user, 'activity__course__')
     if user.role == 'STUDENT':
         qs = qs.filter(student_id=user.pk)
@@ -221,7 +223,7 @@ class ActivityListView(APIView):
         """Crear exige rol de docente o superior."""
         if self.request.method == 'POST':
             return [IsTeacher()]
-        return [IsStaffOrStudent()]
+        return [IsAuthenticated()]
 
     @extend_schema(
         summary='Listar actividades',
