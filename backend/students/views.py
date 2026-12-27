@@ -149,7 +149,7 @@ class StudentListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if User.objects.filter(email=email).exists():
+        if User.objects.find_by_email(email):
             return Response(
                 {'error': 'Ya existe un usuario con ese email'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -171,9 +171,9 @@ class StudentListView(APIView):
 
         default_parent_email = f"parent.{email}"
         try:
-            parent_user = User.objects.get(email=default_parent_email)
+            parent_user = User.objects.find_by_email(default_parent_email)
             parent = Parent.objects.get(user=parent_user)
-        except (User.DoesNotExist, Parent.DoesNotExist):
+        except Parent.DoesNotExist:
             p_hashed = bcrypt_lib.hashpw(
                 generate_temp_password().encode('utf-8'),
                 bcrypt_lib.gensalt(12)
@@ -320,9 +320,9 @@ class StudentImportView(APIView):
                         continue
 
                     try:
-                        parent_user = User.objects.get(email=parent_email)
+                        parent_user = User.objects.find_by_email(parent_email)
                         parent = Parent.objects.get(user=parent_user)
-                    except (User.DoesNotExist, Parent.DoesNotExist):
+                    except Parent.DoesNotExist:
                         errors.append({'row': i, 'error': f'Padre no encontrado: {parent_email}'})
                         continue
 
@@ -330,7 +330,7 @@ class StudentImportView(APIView):
                         errors.append({'row': i, 'error': 'El grado o el grupo no pertenecen a la institución'})
                         continue
 
-                    if User.objects.filter(email=email).exists():
+                    if User.objects.find_by_email(email):
                         errors.append({'row': i, 'error': f'Email ya existe: {email}'})
                         continue
 
@@ -433,9 +433,8 @@ class StudentParentLinkView(APIView):
         parent_created = False
         temp_password = None
 
-        try:
-            parent_user = User.objects.get(email=parent_email)
-        except User.DoesNotExist:
+        parent_user = User.objects.find_by_email(parent_email)
+        if parent_user is None:
             temp_password = generate_temp_password()
             hashed = bcrypt_lib.hashpw(
                 temp_password.encode('utf-8'),

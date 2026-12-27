@@ -85,11 +85,33 @@ class TestLoginView:
         user.refresh_from_db()
         assert user.failed_attempts == 1
 
-    def test_login_exitoso_resetea_failed_attempts(self):
+    @patch('accounts.views._send_otp_email')
+    def test_la_contrasena_sola_no_reinicia_los_intentos(self, mock_email):
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=3)
         self.client.post(URL, {'email': user.email, 'password': 'Test1234!'}, format='json')
         user.refresh_from_db()
-        assert user.failed_attempts == 0
+        assert user.failed_attempts == 3
+
+    def test_un_bloqueo_vencido_reinicia_la_cuenta(self):
+        user = UserFactory(
+            password=_make_password('Test1234!'), failed_attempts=5,
+            locked_until=timezone.now() - timedelta(minutes=1),
+        )
+        resp = self.client.post(URL, {'email': user.email, 'password': 'Mal!'}, format='json')
+        assert resp.json()['attempts_left'] == 4
+        user.refresh_from_db()
+        assert user.failed_attempts == 1
+        assert user.locked_until is None
+
+    @patch('accounts.views._send_otp_email')
+    def test_el_correo_no_distingue_mayusculas(self, mock_email):
+        nueva = UserFactory(email='Maria.Perez@Test.com', password=_make_password('Test1234!'))
+        assert nueva.email == 'maria.perez@test.com'
+        antigua = UserFactory(password=_make_password('Test1234!'))
+        type(antigua).objects.filter(pk=antigua.pk).update(email='Juan.Ruiz@Test.com')
+        for email in ('MARIA.PEREZ@test.com', 'juan.ruiz@test.com'):
+            resp = self.client.post(URL, {'email': email, 'password': 'Test1234!'}, format='json')
+            assert resp.status_code == 200, email
 
     def test_login_cinco_intentos_bloquea_cuenta(self):
         user = UserFactory(password=_make_password('Test1234!'), failed_attempts=4)
