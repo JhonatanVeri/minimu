@@ -3,17 +3,9 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
+import { gradeScale, toSubmissions, type SubmissionItem } from '@/lib/api/shapes'
 import { ClipboardList, ChevronDown, Search, Clock, CheckCircle, AlertCircle, XCircle } from 'lucide-react'
 
-
-interface Submission {
-  id:          string
-  activity:    { id: string; title: string; due_date: string; course: { subject: { name: string } }; max_score: number }
-  score?:      number
-  status:      'PENDING' | 'SUBMITTED' | 'GRADED' | 'LATE' | 'MISSING'
-  submitted_at?: string
-  feedback?:   string
-}
 
 const STATUS_INFO = {
   PENDING:   { label: 'Pendiente',  color: '#f59e0b', bg: '#fffbeb', icon: Clock        },
@@ -25,7 +17,7 @@ const STATUS_INFO = {
 
 export default function EstudianteActividades() {
   const { user, institution } = useAuthStore()
-  const [submissions, setSubmissions] = useState<Submission[]>([])
+  const [submissions, setSubmissions] = useState<SubmissionItem[]>([])
   const [loading,     setLoading]     = useState(true)
   const [search,      setSearch]      = useState('')
   const [filterStatus, setFilterStatus] = useState('')
@@ -38,7 +30,7 @@ export default function EstudianteActividades() {
         const res = await apiClient.get(
           `/lms/submissions/?student_id=${user.id}&institution_id=${institution.id}`
         ).catch(() => ({ data: [] }))
-        const list = Array.isArray(res.data) ? res.data : (res.data as { value: Submission[] }).value ?? []
+        const list = toSubmissions(res.data)
         setSubmissions(list)
       } catch { } finally { setLoading(false) }
     }
@@ -46,8 +38,8 @@ export default function EstudianteActividades() {
   }, [user, institution])
 
   const filtered = submissions.filter(s => {
-    const matchSearch = s.activity?.title?.toLowerCase().includes(search.toLowerCase()) ||
-      s.activity?.course?.subject?.name?.toLowerCase().includes(search.toLowerCase())
+    const matchSearch = s.activity_title.toLowerCase().includes(search.toLowerCase()) ||
+      s.course_name.toLowerCase().includes(search.toLowerCase())
     const matchStatus = !filterStatus || s.status === filterStatus
     return matchSearch && matchStatus
   })
@@ -227,7 +219,7 @@ export default function EstudianteActividades() {
           <div className="ea-list">
             {filtered.map(s => {
               const st = STATUS_INFO[s.status] ?? STATUS_INFO.PENDING
-              const overdue = s.status === 'PENDING' && isOverdue(s.activity?.due_date)
+              const overdue = s.status === 'PENDING' && isOverdue(s.activity_closes_at)
               return (
                 <div key={s.id} className="ea-card"
                   style={{ borderLeft: `3px solid ${st.color}` }}>
@@ -235,15 +227,15 @@ export default function EstudianteActividades() {
                     <st.icon size={18} color={st.color} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="ea-card-title">{s.activity?.title ?? 'Actividad'}</div>
+                    <div className="ea-card-title">{s.activity_title}</div>
                     <div className="ea-card-subject">
-                      {s.activity?.course?.subject?.name ?? '—'}
+                      {s.course_name}
                     </div>
-                    {s.activity?.due_date && (
+                    {s.activity_closes_at && (
                       <div className="ea-card-due"
                         style={{ color: overdue ? '#ef4444' : '#9aab9f' }}>
                         <Clock size={11} />
-                        Entrega: {new Date(s.activity.due_date).toLocaleDateString('es-CO')}
+                        Entrega: {new Date(s.activity_closes_at).toLocaleDateString('es-CO')}
                         {overdue && ' · Vencida'}
                       </div>
                     )}
@@ -252,8 +244,8 @@ export default function EstudianteActividades() {
                     <st.icon size={11} />
                     {st.label}
                   </span>
-                  {s.status === 'GRADED' && s.score !== undefined && (
-                    <div className="ea-score" style={{ color: s.score >= 3 ? '#22c55e' : '#ef4444' }}>
+                  {s.status === 'GRADED' && s.score !== null && (
+                    <div className="ea-score" style={{ color: s.score >= gradeScale(institution).pass ? '#22c55e' : '#ef4444' }}>
                       {s.score.toFixed(1)}
                     </div>
                   )}

@@ -165,11 +165,13 @@ describe('Dashboard del rector', () => {
 
 describe('Dashboard del docente', () => {
   const course = (id: string, active: boolean, group = 'A') => ({
-    id,
-    subject: { id: 's' + id, name: 'Matemáticas ' + id },
-    group: { id: 'g' + group, name: group },
-    academic_period: { id: 'p', name: '2026-2', is_active: active },
-  })
+  id,
+  subject_name: 'Matemáticas ' + id,
+  group,
+  group_name: group,
+  period_name: '2026-2',
+  period_is_active: active,
+})
 
   it('separa cursos activos, total y grupos únicos', async () => {
     routes = { '/academic/courses/': [course('1', true, 'A'), course('2', true, 'A'), course('3', false, 'B')] }
@@ -213,8 +215,8 @@ describe('Dashboard del estudiante', () => {
   const grade = (id: string, score: number, subject: string) => ({
     id,
     score,
-    course: { subject: { name: subject } },
-    academic_period: { name: '2026-2' },
+    course_name: subject,
+    period_name: '2026-2',
   })
   const student = { grade_name: 'Décimo', group_name: '10-A', document_number: '123456', enrolled_at: '2025-02-10T00:00:00Z' }
 
@@ -292,7 +294,7 @@ describe('Dashboard de padres', () => {
 
   it('con hijo activo muestra su resumen y enlaces de padres', async () => {
     padre = { activeChild: { id: 'c1', name: 'Camila Pérez' }, loading: false }
-    routes = { '/students/c1/': { grade_name: 'Sexto', group_name: '6-B' }, '/grades/': [{ id: 'g', score: 4, course: { subject: { name: 'Inglés' } } }] }
+    routes = { '/students/c1/': { grade_name: 'Sexto', group_name: '6-B' }, '/grades/': [{ id: 'g', score: '4.00', course_name: 'Inglés' }] }
     signIn('PARENT')
     view(<PadreDashboard />)
     expect(await screen.findByText('Inglés')).toBeTruthy()

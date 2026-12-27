@@ -2,41 +2,20 @@
 
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
+import { useAuthStore } from '@/stores/auth.store'
+import { asList } from '@/lib/dashboard/helpers'
+import { errorMessage, gradeScale, toGrades, type CourseItem, type GradeItem, type StudentItem } from '@/lib/api/shapes'
 import {
   Search, Plus, X, Loader2, GraduationCap,
   ChevronDown,
 } from 'lucide-react'
 
-interface Course {
-  id:      string
-  subject: { id: string; name: string }
-  group:   { id: string; name: string }
-  academic_period: { id: string; name: string; is_active: boolean }
-}
-
-interface Student {
-  id:   string
-  user: { id: string; name: string }
-}
-
-interface Period {
-  id: string; name: string; is_active: boolean
-}
-
-interface GradeEntry {
-  id:      string
-  student: { id: string; user: { name: string } }
-  subject: { id: string; name: string }
-  period:  { id: string; name: string }
-  score:   number
-  notes?:  string
-  created_at: string
-}
+interface Period { id: string; name: string; is_active: boolean }
 
 export default function CalificacionesDocentePage() {
-  const [grades,    setGrades]    = useState<GradeEntry[]>([])
-  const [courses,   setCourses]   = useState<Course[]>([])
-  const [students,  setStudents]  = useState<Student[]>([])
+  const [grades,    setGrades]    = useState<GradeItem[]>([])
+  const [courses,   setCourses]   = useState<CourseItem[]>([])
+  const [students,  setStudents]  = useState<StudentItem[]>([])
   const [periods,   setPeriods]   = useState<Period[]>([])
   const [loading,   setLoading]   = useState(true)
   const [search,    setSearch]    = useState('')
@@ -47,10 +26,11 @@ export default function CalificacionesDocentePage() {
   const [filterPeriod, setFilterPeriod] = useState('')
 
   const [form, setForm] = useState({
-    student_id: '', subject_id: '', period_id: '',
+    student: '', course: '',
     score: '', notes: '',
   })
   const set = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
+  const scale = gradeScale(useAuthStore(s => s.institution))
 
   const load = async () => {
     setLoading(true)
@@ -61,9 +41,9 @@ export default function CalificacionesDocentePage() {
         apiClient.get('/students/').catch(() => ({ data: [] })),
         apiClient.get('/academic/periods/').catch(() => ({ data: [] })),
       ])
-      setGrades(grRes.data as GradeEntry[])
-      setCourses(cRes.data as Course[])
-      setStudents(stRes.data as Student[])
+      setGrades(toGrades(grRes.data))
+      setCourses(asList<CourseItem>(cRes.data))
+      setStudents(asList<StudentItem>(stRes.data))
       setPeriods(perRes.data as Period[])
       const active = (perRes.data as Period[]).find(p => p.is_active)
       if (active) setFilterPeriod(active.id)
@@ -73,20 +53,22 @@ export default function CalificacionesDocentePage() {
   useEffect(() => { load() }, [])
 
   const filtered = grades.filter(g => {
-    const matchSearch  = g.student.user.name.toLowerCase().includes(search.toLowerCase()) ||
-                         g.subject.name.toLowerCase().includes(search.toLowerCase())
-    const matchPeriod  = !filterPeriod || g.period.id === filterPeriod
+    const matchSearch  = g.student_name.toLowerCase().includes(search.toLowerCase()) ||
+                         g.course_name.toLowerCase().includes(search.toLowerCase())
+    const matchPeriod  = !filterPeriod || g.academic_period === filterPeriod
     return matchSearch && matchPeriod
   })
 
-  const getScoreColor = (score: number) => {
+  const getScoreColor = (value: number) => {
+    const score = (value / scale.max) * 5
     if (score >= 4.5) return { color: '#22c55e', bg: '#f0fdf4' }
     if (score >= 3.5) return { color: '#3b82f6', bg: '#eff6ff' }
     if (score >= 3.0) return { color: '#f59e0b', bg: '#fffbeb' }
     return { color: '#ef4444', bg: '#fef2f2' }
   }
 
-  const getScoreLabel = (score: number) => {
+  const getScoreLabel = (value: number) => {
+    const score = (value / scale.max) * 5
     if (score >= 4.5) return 'Excelente'
     if (score >= 3.5) return 'Bueno'
     if (score >= 3.0) return 'Aceptable'
@@ -97,33 +79,36 @@ export default function CalificacionesDocentePage() {
     ? (filtered.reduce((a, g) => a + g.score, 0) / filtered.length).toFixed(1)
     : '—'
 
+  // Solo cursos del grupo del estudiante en un período abierto
+  const chosen = students.find(s => s.user === form.student)
+  const options = courses.filter(c => c.period_is_active && c.group === chosen?.group)
+
   const handleSave = async () => {
-    if (!form.student_id || !form.subject_id || !form.period_id || !form.score) {
-      setError('Todos los campos son obligatorios'); return
+    const course = options.find(c => c.id === form.course)
+    if (!form.student || !course || !form.score) {
+      setError('Estudiante, curso y nota son obligatorios'); return
     }
     const score = parseFloat(form.score)
-    if (isNaN(score) || score < 0 || score > 10) {
-      setError('La nota debe estar entre 0 y 10'); return
+    if (isNaN(score) || score < scale.min || score > scale.max) {
+      setError(`La nota debe estar entre ${scale.min} y ${scale.max}`); return
     }
     setSaving(true); setError('')
     try {
       await apiClient.post('/grades/', {
-        student_id: form.student_id,
-        subject_id: form.subject_id,
-        period_id:  form.period_id,
+        student:         form.student,
+        course:          course.id,
+        academic_period: course.academic_period,
+        institution:     course.institution,
         score,
-        notes: form.notes || null,
+        notes: form.notes,
       })
       setShowModal(false)
-      setForm({ student_id:'', subject_id:'', period_id:'', score:'', notes:'' })
+      setForm({ student:'', course:'', score:'', notes:'' })
       load()
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } }
-      setError(e.response?.data?.error || 'Error al guardar')
+      setError(errorMessage(err))
     } finally { setSaving(false) }
   }
-
-  const activeCourses = courses.filter(c => c.academic_period?.is_active)
 
   return (
     <>
@@ -401,12 +386,12 @@ export default function CalificacionesDocentePage() {
                     <tr key={g.id}>
                       <td>
                         <div style={{ display:'flex', alignItems:'center', gap:9 }}>
-                          <div className="dcal-av">{g.student.user.name[0]}</div>
-                          <span style={{ fontWeight:600 }}>{g.student.user.name}</span>
+                          <div className="dcal-av">{g.student_name[0]}</div>
+                          <span style={{ fontWeight:600 }}>{g.student_name}</span>
                         </div>
                       </td>
-                      <td style={{ color:'#5a7a9a' }}>{g.subject.name}</td>
-                      <td style={{ color:'#5a7a9a', fontSize:12 }}>{g.period.name}</td>
+                      <td style={{ color:'#5a7a9a' }}>{g.course_name}</td>
+                      <td style={{ color:'#5a7a9a', fontSize:12 }}>{g.period_name}</td>
                       <td>
                         <span className="dcal-score" style={{ color:sc.color, background:sc.bg }}>
                           {g.score.toFixed(1)}
@@ -445,51 +430,38 @@ export default function CalificacionesDocentePage() {
               <div className="dcal-field">
                 <label className="dcal-label">Estudiante</label>
                 <div className="dcal-select-wrap">
-                  <select className="dcal-select" value={form.student_id}
-                    onChange={e => set('student_id', e.target.value)}>
+                  <select className="dcal-select" value={form.student}
+                    onChange={e => setForm(p => ({ ...p, student: e.target.value, course: '' }))}>
                     <option value="">Selecciona un estudiante...</option>
                     {students.map(s => (
-                      <option key={s.id} value={s.id}>{s.user.name}</option>
+                      <option key={s.user} value={s.user}>{s.name}</option>
                     ))}
                   </select>
                   <ChevronDown size={13} className="chev" />
                 </div>
               </div>
 
-              <div className="dcal-grid2">
-                <div className="dcal-field">
-                  <label className="dcal-label">Materia</label>
-                  <div className="dcal-select-wrap">
-                    <select className="dcal-select" value={form.subject_id}
-                      onChange={e => set('subject_id', e.target.value)}>
-                      <option value="">Selecciona...</option>
-                      {activeCourses.map(c => (
-                        <option key={c.id} value={c.subject.id}>{c.subject.name}</option>
-                      ))}
-                    </select>
-                    <ChevronDown size={13} className="chev" />
-                  </div>
-                </div>
-                <div className="dcal-field">
-                  <label className="dcal-label">Período</label>
-                  <div className="dcal-select-wrap">
-                    <select className="dcal-select" value={form.period_id}
-                      onChange={e => set('period_id', e.target.value)}>
-                      <option value="">Selecciona...</option>
-                      {periods.map(p => (
-                        <option key={p.id} value={p.id}>{p.name}</option>
-                      ))}
-                    </select>
-                    <ChevronDown size={13} className="chev" />
-                  </div>
+              <div className="dcal-field">
+                <label className="dcal-label">Curso</label>
+                <div className="dcal-select-wrap">
+                  <select className="dcal-select" value={form.course} disabled={!chosen}
+                    onChange={e => set('course', e.target.value)}>
+                    <option value="">
+                      {!chosen ? 'Elige primero un estudiante' : options.length ? 'Selecciona...' : 'Sin cursos en un período activo'}
+                    </option>
+                    {options.map(c => (
+                      <option key={c.id} value={c.id}>{c.subject_name} — {c.period_name}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={13} className="chev" />
                 </div>
               </div>
 
               <div className="dcal-field">
-                <label className="dcal-label">Nota (0 — 10)</label>
+                <label className="dcal-label">Nota ({scale.min} — {scale.max})</label>
                 <input
                   className="dcal-input"
-                  type="number" min="0" max="10" step="0.1"
+                  type="number" min={scale.min} max={scale.max} step="0.1"
                   placeholder="Ej: 4.5"
                   value={form.score}
                   onChange={e => set('score', e.target.value)}

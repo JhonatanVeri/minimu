@@ -9,6 +9,7 @@ Dependencias : djangorestframework, config.permissions, grades.models
 """
 
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
@@ -16,7 +17,7 @@ from drf_spectacular.types import OpenApiTypes
 
 from .models import GradeRecord
 from .serializers import GradeRecordSerializer
-from config.permissions import IsTeacher, IsStaffOrParent, IsStaffOrStudent
+from config.permissions import IsTeacher, IsStaffOrParent
 from config.tenancy import check_tenant, scope, taught_only
 
 
@@ -42,7 +43,7 @@ class GradeRecordListView(APIView):
         if self.request.method == 'POST':
             return [IsTeacher()]
         # Students can read their own grades; staff/parents see all
-        return [IsStaffOrStudent()]
+        return [IsAuthenticated()]
 
     @extend_schema(
         summary='Listar notas',

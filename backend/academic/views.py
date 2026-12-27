@@ -9,6 +9,7 @@ Dependencias : djangorestframework, config.permissions, academic.models
 """
 
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
@@ -88,7 +89,7 @@ class AcademicPeriodListView(APIView):
         """Crear exige rol DIRECTOR o superior."""
         if self.request.method == 'POST':
             return [IsDirector()]
-        return [IsStaff()]
+        return [IsAuthenticated()]
 
     @extend_schema(
         summary='Listar períodos académicos',

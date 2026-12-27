@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { BookOpen, GraduationCap, Users } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
+import type { CourseItem } from '@/lib/api/shapes'
 import { useAsync } from '@/lib/hooks/use-async'
 import { asList, dayPart, firstName } from '@/lib/dashboard/helpers'
 import {
@@ -24,20 +25,13 @@ import {
   StatGrid,
 } from '@/components/dashboard/primitives'
 
-interface Course {
-  id: string
-  subject?: { id: string; name: string }
-  group?: { id: string; name: string }
-  academic_period?: { id: string; name: string; is_active: boolean }
-}
-
 export default function DocenteDashboard() {
   const t = useTranslations('dashboard')
   const td = useTranslations('dashboard.teacher')
   const locale = useLocale()
   const user = useAuthStore((s) => s.user)
   const { data, loading, error, reload } = useAsync(
-    async () => asList<Course>((await apiClient.get('/academic/courses/')).data),
+    async () => asList<CourseItem>((await apiClient.get('/academic/courses/')).data),
     []
   )
 
@@ -46,8 +40,8 @@ export default function DocenteDashboard() {
   const greeting = t(dayPart(now) === 'morning' ? 'goodMorning' : dayPart(now) === 'afternoon' ? 'goodAfternoon' : 'goodEvening')
 
   const courses = data ?? []
-  const active = courses.filter((c) => c.academic_period?.is_active)
-  const groups = new Set(courses.map((c) => c.group?.id).filter(Boolean)).size
+  const active = courses.filter((c) => c.period_is_active)
+  const groups = new Set(courses.map((c) => c.group).filter(Boolean)).size
 
   const header = <PageHeader title={greeting} accent={firstName(user?.name)} subtitle={`${today} · ${td('subtitle')}`} />
 
@@ -89,11 +83,11 @@ export default function DocenteDashboard() {
                     className="glass-flat flex min-h-14 items-center justify-between gap-3 rounded-md px-4 py-2.5 outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold text-foreground">{c.subject?.name}</span>
-                      <span className="block text-xs text-muted-foreground">{td('group', { name: c.group?.name ?? '—' })}</span>
+                      <span className="block truncate text-sm font-bold text-foreground">{c.subject_name}</span>
+                      <span className="block text-xs text-muted-foreground">{td('group', { name: c.group_name })}</span>
                     </span>
                     <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-foreground">
-                      {c.academic_period?.name}
+                      {c.period_name}
                     </span>
                   </Link>
                 </li>

@@ -15,6 +15,7 @@ import { useTranslations } from 'next-intl'
 import { LayoutGrid, Lock, Mail, ShieldCheck, Users } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { authService } from '@/lib/api/auth.service'
+import { asList } from '@/lib/dashboard/helpers'
 import { apiClient } from '@/lib/api/client'
 import { authErrorInfo, type AuthErrorInfo } from '@/lib/auth/errors'
 import { formatMmSs, isValidEmail } from '@/lib/auth/validators'
@@ -90,34 +91,21 @@ export default function LoginPage() {
     setAuth(data.user, data.access, data.refresh)
 
     try {
-      if (data.user.role === 'SUPERADMIN') {
-        const { data: insts } = await apiClient.get('/institutions/')
-        const list = Array.isArray(insts) ? insts : (insts as { value: unknown[] }).value ?? []
-        if (list.length > 0) setInstitution(list[0] as Institution)
+      if (data.user.role === 'STUDENT') {
+        const { data: me } = await apiClient.get('/students/me/')
+        setInstitution((me as { institution: Institution }).institution)
       } else if (data.user.role === 'PARENT') {
-        try {
-          const res = await apiClient.get('/students/my-children/')
-          const list = Array.isArray(res.data)
-            ? res.data
-            : (res.data as { value: { institution_id: string }[] }).value ?? []
-          const first = (list as { institution_id?: string }[])[0]
-          if (first?.institution_id) {
-            const { data: inst } = await apiClient.get(`/institutions/${first.institution_id}/`)
-            setInstitution(inst as Institution)
-          }
-        } catch {
-          /* sin hijos vinculados aún */
-        }
-      } else {
-        const { data: staffData } = await apiClient.get('/institutions/staff/')
-        const list: { institution: string; user: string }[] = Array.isArray(staffData)
-          ? staffData
-          : (staffData as { value: { institution: string; user: string }[] }).value ?? []
-        const myEntry = list.find((s) => s.user === data.user.id) ?? list[0]
-        if (myEntry?.institution) {
-          const { data: inst } = await apiClient.get(`/institutions/${myEntry.institution}/`)
+        const { data: children } = await apiClient.get('/students/my-children/')
+        const first = asList<{ institution_id?: string }>(children)[0]
+        if (first?.institution_id) {
+          const { data: inst } = await apiClient.get(`/institutions/${first.institution_id}/`)
           setInstitution(inst as Institution)
         }
+      } else {
+        // El backend ya limita la lista a las instituciones del usuario
+        const { data: insts } = await apiClient.get('/institutions/')
+        const [first] = asList<Institution>(insts)
+        if (first) setInstitution(first)
       }
     } catch {
       /* ok */

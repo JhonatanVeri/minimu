@@ -10,6 +10,7 @@ Dependencias : djangorestframework, config.permissions, institutions.models
 
 import logging
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
@@ -80,7 +81,7 @@ class InstitutionDetailView(APIView):
         """Editar exige rol ADMIN o superior."""
         if self.request.method == 'PATCH':
             return [IsAdmin()]
-        return [IsStaff()]
+        return [IsAuthenticated()]
 
     def _get_institution(self, pk):
         """Devuelve la institución o None si no existe."""
