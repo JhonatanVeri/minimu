@@ -8,6 +8,7 @@ Creado       : 2026-05-25
 Dependencias : djangorestframework, config.permissions, lms.models, lms.serializers
 """
 
+from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -693,6 +694,10 @@ class FormResponseCreateView(APIView):
             question = serializer.validated_data.get('question')
             if submission and question and question.form.activity_id != submission.activity_id:
                 return Response({'question': 'La pregunta no es de esta actividad.'}, status=status.HTTP_400_BAD_REQUEST)
+            if submission.status == 'GRADED':
+                return Response({'error': 'La entrega ya fue calificada.'}, status=status.HTTP_400_BAD_REQUEST)
+            if request.user.role == 'STUDENT' and timezone.now() > submission.activity.closes_at:
+                return Response({'error': 'La actividad ya cerró.'}, status=status.HTTP_400_BAD_REQUEST)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
