@@ -295,8 +295,17 @@ class SubmissionSerializer(serializers.ModelSerializer):
                 )
             # Entregas tardías se permiten pero quedan marcadas como LATE
             data['_is_late'] = now > activity.closes_at
-        if score is not None and score < 0:
-            raise serializers.ValidationError({'score': 'La calificación no puede ser negativa.'})
+        if activity is None and self.instance is not None:
+            activity = self.instance.activity
+        if student is not None and activity is not None and student.group_id != activity.course.group_id:
+            raise serializers.ValidationError({'student': 'El estudiante no está en el grupo de esta actividad.'})
+        if score is not None and activity is not None:
+            escala = activity.course.institution
+            minimo, maximo = escala.grading_min, escala.grading_max
+            if not minimo <= score <= maximo:
+                raise serializers.ValidationError(
+                    {'score': f'La calificación debe estar entre {minimo:g} y {maximo:g}.'}
+                )
         return data
 
     def create(self, validated_data):

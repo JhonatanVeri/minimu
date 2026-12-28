@@ -22,6 +22,8 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY:-clave-solo-para-desarrollo-local-cambiala}
       DEBUG: "False"
+      # En tu equipo no hay HTTPS: la imagen usa por defecto la configuración de producción
+      DJANGO_SETTINGS_MODULE: config.settings
       DB_NAME: minimu_db
       DB_USER: minimu_user
       DB_PASSWORD: ${DB_PASSWORD:-minimu-local}

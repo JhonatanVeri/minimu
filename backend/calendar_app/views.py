@@ -102,9 +102,12 @@ class CalendarEventDetailView(APIView):
         return [IsAuthenticated()]
 
     def _get_event(self, pk):
-        """Devuelve el evento o None si no existe."""
+        """Devuelve el evento o None si no existe. Un docente solo modifica los que creó."""
+        events = _events(self.request.user)
+        if self.request.method != 'GET' and self.request.user.role == 'TEACHER':
+            events = events.filter(created_by_id=self.request.user.pk)
         try:
-            return _events(self.request.user).get(pk=pk)
+            return events.get(pk=pk)
         except CalendarEvent.DoesNotExist:
             return None
 

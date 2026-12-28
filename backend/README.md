@@ -103,6 +103,10 @@ python manage.py runserver
 | `JWT_ACCESS_TOKEN_LIFETIME_MINUTES` | Vida del access token en minutos (default: 60) | ❌ |
 | `JWT_REFRESH_TOKEN_LIFETIME_DAYS` | Vida del refresh token en días (default: 7) | ❌ |
 | `FRONTEND_URL` | URL base del frontend para links en correos | ❌ |
+| `CORS_ALLOWED_ORIGINS` | Orígenes web permitidos, separados por coma (default: `FRONTEND_URL`; con `DEBUG=True` se permite cualquiera) | ❌ |
+| `DJANGO_SETTINGS_MODULE` | `config.settings_prod` en producción (HTTPS obligatorio). El `Dockerfile` y el `Procfile` ya la definen | ❌ |
+| `NUM_PROXIES` | Proxies delante de la API, para limitar peticiones por la IP real | ❌ |
+| `THROTTLE_ANON`, `THROTTLE_USER`, `THROTTLE_LOGIN`, `THROTTLE_PASSWORD_RESET`, `THROTTLE_PUBLIC_FORM` | Límites de peticiones, p. ej. `40/min` | ❌ |
 
 ## Cómo correr el proyecto
 

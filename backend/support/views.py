@@ -20,6 +20,11 @@ def _is_superadmin(user):
 class SupportTicketListView(APIView):
     """Tickets de soporte."""
 
+    def get_throttles(self):
+        """Abrir tickets sin sesión tiene un límite propio."""
+        self.throttle_scope = 'public-form' if self.request.method == 'POST' else None
+        return super().get_throttles()
+
     permission_classes = [AllowAny]
 
     @extend_schema(

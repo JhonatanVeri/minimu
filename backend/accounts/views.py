@@ -100,6 +100,8 @@ def _discard_codes(user_id):
 class LoginView(APIView):
     """Inicio de sesión con correo y contraseña, con bloqueo por intentos fallidos y código por correo."""
 
+    throttle_scope = 'login'
+
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -128,18 +130,19 @@ class LoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        if not user.is_active:
-            return Response(
-                {'error': 'Usuario inactivo', 'code': 'ACCOUNT_INACTIVE'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         if _is_locked(user):
             return _locked_response(user)
 
         if not bcrypt_lib.checkpw(password.encode('utf-8'), user.password.encode('utf-8')):
             payload = {'error': 'Credenciales inválidas', 'code': 'INVALID_CREDENTIALS', **_register_failure(user)}
             return Response(payload, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Que la cuenta está inactiva solo se le dice a quien sabe la contraseña
+        if not user.is_active:
+            return Response(
+                {'error': 'Usuario inactivo', 'code': 'ACCOUNT_INACTIVE'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         # El contador de fallos solo vuelve a cero al confirmar el código: si bastara con la
         # contraseña, quien la conozca podría probar códigos sin límite.
@@ -228,6 +231,8 @@ class TOTPSetupView(APIView):
 
 class TOTPVerifyView(APIView):
     """Segundo paso del inicio de sesión."""
+
+    throttle_scope = 'login'
 
     permission_classes = [AllowAny]
 
@@ -497,7 +502,9 @@ class PasswordChangeView(APIView):
 
         hashed = bcrypt_lib.hashpw(new_password.encode('utf-8'), bcrypt_lib.gensalt(12)).decode('utf-8')
         User.objects.filter(pk=user.pk).update(password=hashed)
-        return Response({'message': 'Contraseña actualizada correctamente'})
+        user.password = hashed
+        # Las demás sesiones quedan cerradas; esta sigue con los tokens nuevos
+        return Response({'message': 'Contraseña actualizada correctamente', **_build_tokens(user)})
 
 
 _RESET_GENERIC_MSG = {'message': 'Si el correo está registrado recibirás un enlace.'}
@@ -505,6 +512,8 @@ _RESET_GENERIC_MSG = {'message': 'Si el correo está registrado recibirás un en
 
 class PasswordResetRequestView(APIView):
     """Solicitud pública de recuperación de contraseña."""
+
+    throttle_scope = 'password-reset'
 
     permission_classes = [AllowAny]
 
@@ -527,6 +536,16 @@ class PasswordResetRequestView(APIView):
         if user is None:
             # No revelar si el email existe o no
             return Response(_RESET_GENERIC_MSG)
+
+        # Un correo cada dos minutos como máximo: nadie puede llenarle la bandeja a otro
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT 1 FROM password_reset_token WHERE user_id = %s AND used = FALSE "
+                "AND expires_at > NOW() + INTERVAL '58 minutes'",
+                [str(user.id)],
+            )
+            if cursor.fetchone():
+                return Response(_RESET_GENERIC_MSG)
 
         token      = secrets.token_urlsafe(32)
         expires_at = timezone.now() + timedelta(hours=1)
@@ -569,6 +588,8 @@ class PasswordResetRequestView(APIView):
 
 class PasswordResetConfirmView(APIView):
     """Confirmación pública de la nueva contraseña."""
+
+    throttle_scope = 'password-reset'
 
     permission_classes = [AllowAny]
 

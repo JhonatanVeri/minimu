@@ -44,13 +44,19 @@ def _by_course(qs, user):
 
 
 def _weeks(user):
-    """Semanas visibles para el usuario."""
-    return _by_course(CourseWeek.objects.all(), user)
+    """Semanas visibles para el usuario; estudiantes y padres solo las habilitadas."""
+    qs = _by_course(CourseWeek.objects.all(), user)
+    if user.role in ('STUDENT', 'PARENT'):
+        qs = qs.filter(is_enabled=True)
+    return qs
 
 
 def _activities(user):
     """Actividades visibles para el usuario."""
-    return _by_course(Activity.objects.select_related('course_week').prefetch_related('resources'), user)
+    qs = _by_course(Activity.objects.select_related('course_week').prefetch_related('resources'), user)
+    if user.role in ('STUDENT', 'PARENT'):
+        qs = qs.filter(course_week__is_enabled=True, opens_at__lte=timezone.now())
+    return qs
 
 
 def _forms(user):
@@ -572,6 +578,9 @@ class SubmissionListView(APIView):
         # Estudiante: inyectar su propio student_id desde el token (no confiar en el body)
         if request.user.role == 'STUDENT':
             data['student'] = str(request.user.id)
+            # La nota y las observaciones son del docente
+            for campo in ('score', 'observations', 'graded_by', 'graded_at', 'status'):
+                data.pop(campo, None)
         # Auto-inject institution from the activity to avoid requiring it from the client
         activity_id = data.get('activity')
         if activity_id:

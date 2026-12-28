@@ -1,2 +1,2 @@
-web: gunicorn config.wsgi:application --workers 2 --threads 2 --bind 0.0.0.0:$PORT
-release: python manage.py collectstatic --noinput
+web: DJANGO_SETTINGS_MODULE=config.settings_prod gunicorn config.wsgi:application --workers 2 --threads 2 --bind 0.0.0.0:$PORT
+release: DJANGO_SETTINGS_MODULE=config.settings_prod python manage.py collectstatic --noinput
