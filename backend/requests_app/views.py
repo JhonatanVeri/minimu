@@ -10,6 +10,7 @@ Creado       : 2026-05-25
 Dependencias : djangorestframework, institutions.models, accounts.models
 """
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -117,6 +118,14 @@ class InstitutionRequestReviewView(APIView):
         from accounts.models import User
         from institutions.models import StaffMembership
 
+        # Se comprueba antes de crear nada, para que la solicitud se pueda reintentar
+        if User.objects.find_by_email(inst_request.rector_email):
+            return Response(
+                {'error': 'Ya existe un usuario con el correo del rector.'}, status=status.HTTP_409_CONFLICT
+            )
+        if Institution.objects.filter(nit=inst_request.nit).exists():
+            return Response({'error': 'Ya existe una institución con ese NIT.'}, status=status.HTTP_409_CONFLICT)
+
         # Contraseña temporal
         temp_password = generate_temp_password()
         hashed = bcrypt_lib.hashpw(
@@ -124,53 +133,54 @@ class InstitutionRequestReviewView(APIView):
             bcrypt_lib.gensalt(12)
         ).decode('utf-8')
 
-        # Crear institución
-        institution = Institution.objects.create(
-            name            = inst_request.institution_name,
-            nit             = inst_request.nit,
-            logo_url        = inst_request.logo_url,
-            primary_color   = inst_request.primary_color,
-            secondary_color = inst_request.secondary_color,
-            grading_min     = inst_request.grading_min,
-            grading_max     = inst_request.grading_max,
-            period_mode     = inst_request.period_mode,
-            status          = 'ACTIVE',
-            enable_parents  = inst_request.enable_parents,
-        )
+        with transaction.atomic():
+            # Crear institución
+            institution = Institution.objects.create(
+                name            = inst_request.institution_name,
+                nit             = inst_request.nit,
+                logo_url        = inst_request.logo_url,
+                primary_color   = inst_request.primary_color,
+                secondary_color = inst_request.secondary_color,
+                grading_min     = inst_request.grading_min,
+                grading_max     = inst_request.grading_max,
+                period_mode     = inst_request.period_mode,
+                status          = 'ACTIVE',
+                enable_parents  = inst_request.enable_parents,
+            )
 
-        # Crear configuración académica con los valores del registro
-        AcademicConfig.objects.create(
-            institution             = institution,
-            weeks_per_period        = inst_request.weeks_per_period,
-            min_graded_activities   = inst_request.min_graded_activities,
-            activity_loss_threshold = inst_request.activity_loss_threshold,
-            at_risk_threshold       = inst_request.at_risk_threshold,
-        )
+            # Crear configuración académica con los valores del registro
+            AcademicConfig.objects.create(
+                institution             = institution,
+                weeks_per_period        = inst_request.weeks_per_period,
+                min_graded_activities   = inst_request.min_graded_activities,
+                activity_loss_threshold = inst_request.activity_loss_threshold,
+                at_risk_threshold       = inst_request.at_risk_threshold,
+            )
 
-        # Crear usuario RECTOR
-        rector = User.objects.create(
-            name         = inst_request.rector_name,
-            email        = inst_request.rector_email,
-            password     = hashed,
-            role         = 'RECTOR',
-            is_active    = True,
-            requires_2fa = True,
-        )
+            # Crear usuario RECTOR
+            rector = User.objects.create(
+                name         = inst_request.rector_name,
+                email        = inst_request.rector_email,
+                password     = hashed,
+                role         = 'RECTOR',
+                is_active    = True,
+                requires_2fa = True,
+            )
 
-        # Asignar a institución
-        StaffMembership.objects.create(
-            user        = rector,
-            institution = institution,
-            role        = 'RECTOR',
-            is_active   = True,
-        )
+            # Asignar a institución
+            StaffMembership.objects.create(
+                user        = rector,
+                institution = institution,
+                role        = 'RECTOR',
+                is_active   = True,
+            )
 
-        # Marcar solicitud como aprobada
-        InstitutionRequest.objects.filter(pk=pk).update(
-            status      = 'APPROVED',
-            reviewed_by = request.user,
-            reviewed_at = timezone.now(),
-        )
+            # Marcar solicitud como aprobada
+            InstitutionRequest.objects.filter(pk=pk).update(
+                status      = 'APPROVED',
+                reviewed_by = request.user,
+                reviewed_at = timezone.now(),
+            )
 
         return Response({
             'message':        'Institución creada correctamente.',

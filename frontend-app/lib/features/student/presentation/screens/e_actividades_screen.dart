@@ -298,7 +298,7 @@ class _ActivityDetailPageState extends State<_ActivityDetailPage> {
           children: [
             _InfoCard(activity: widget.activity),
             const SizedBox(height: 16),
-            if (_sub == null)
+            if (_sub == null || _sub!.status == 'MISSING')
               _SubmitForm(ctrl: _ctrl, loading: _loading, error: _error, onSubmit: _submit)
             else
               _SubmissionView(submission: _sub!, maxScore: widget.activity.maxScore),

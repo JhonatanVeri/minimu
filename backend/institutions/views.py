@@ -9,6 +9,7 @@ Dependencias : djangorestframework, config.permissions, institutions.models
 """
 
 import logging
+from django.db import transaction
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -250,45 +251,52 @@ class StaffMembershipListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if user_id:
-            # Vincular usuario existente
-            try:
-                user = User.objects.get(pk=user_id)
-            except User.DoesNotExist:
-                return Response({'error': 'Usuario no encontrado.'}, status=status.HTTP_404_NOT_FOUND)
-        elif name and email:
-            # Crear nuevo usuario
-            if not password or len(password) < 8:
+        # Todo o nada: un fallo al vincular no deja un usuario suelto
+        with transaction.atomic():
+            if user_id:
+                # Vincular usuario existente
+                try:
+                    user = User.objects.get(pk=user_id)
+                except User.DoesNotExist:
+                    return Response({'error': 'Usuario no encontrado.'}, status=status.HTTP_404_NOT_FOUND)
+            elif name and email:
+                # Crear nuevo usuario
+                if not password or len(password) < 8:
+                    return Response(
+                        {'error': 'La contraseña debe tener al menos 8 caracteres.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if User.objects.find_by_email(email):
+                    return Response({'error': 'Ya existe un usuario con ese correo.'}, status=status.HTTP_400_BAD_REQUEST)
+
+                hashed = bcrypt_lib.hashpw(password.encode('utf-8'), bcrypt_lib.gensalt(12)).decode('utf-8')
+                user = User.objects.create(
+                    name=name,
+                    email=email,
+                    password=hashed,
+                    role=role,
+                    is_active=True,
+                )
+            else:
                 return Response(
-                    {'error': 'La contraseña debe tener al menos 8 caracteres.'},
+                    {'error': 'Se requiere user (UUID) o los campos name, email y password.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            if User.objects.find_by_email(email):
-                return Response({'error': 'Ya existe un usuario con ese correo.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            hashed = bcrypt_lib.hashpw(password.encode('utf-8'), bcrypt_lib.gensalt(12)).decode('utf-8')
-            user = User.objects.create(
-                name=name,
-                email=email,
-                password=hashed,
+            if StaffMembership.objects.filter(user=user, institution=institution).exists():
+                return Response({'error': 'El usuario ya pertenece a esta institución.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            # La base exige 2FA para estos roles
+            if role in ('ADMIN', 'DIRECTOR') and not user.requires_2fa:
+                user.requires_2fa = True
+                user.save(update_fields=['requires_2fa'])
+
+            membership = StaffMembership.objects.create(
+                user=user,
+                institution=institution,
                 role=role,
-                is_active=True,
+                is_active=is_active,
             )
-        else:
-            return Response(
-                {'error': 'Se requiere user (UUID) o los campos name, email y password.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if StaffMembership.objects.filter(user=user, institution=institution).exists():
-            return Response({'error': 'El usuario ya pertenece a esta institución.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        membership = StaffMembership.objects.create(
-            user=user,
-            institution=institution,
-            role=role,
-            is_active=is_active,
-        )
 
         # Enviar correo de bienvenida (no bloquea la respuesta)
         try:

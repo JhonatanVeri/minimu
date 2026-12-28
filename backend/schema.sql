@@ -288,7 +288,7 @@ CREATE TABLE parent (
 
 CREATE TABLE student (
     user_id         UUID        PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
-    parent_id       UUID        NOT NULL REFERENCES parent(user_id) ON DELETE RESTRICT,
+    parent_id       UUID        REFERENCES parent(user_id) ON DELETE RESTRICT,
     group_id        UUID        NOT NULL REFERENCES "group"(id) ON DELETE RESTRICT,
     grade_id        UUID        NOT NULL REFERENCES grade(id) ON DELETE RESTRICT,
     institution_id  UUID        NOT NULL REFERENCES institution(id) ON DELETE CASCADE,
@@ -939,7 +939,12 @@ CREATE VIEW v_user_institutions AS
     SELECT u.id AS user_id, u.name, u.email,
            s.institution_id, 'STUDENT'::user_role AS role, u.is_active
     FROM "user" u
-    JOIN student s ON s.user_id = u.id;
+    JOIN student s ON s.user_id = u.id
+    UNION ALL
+    SELECT DISTINCT u.id AS user_id, u.name, u.email,
+           s.institution_id, 'PARENT'::user_role AS role, u.is_active
+    FROM "user" u
+    JOIN student s ON s.parent_id = u.id;
 
 
 CREATE VIEW v_direct_messages_visible AS
@@ -1509,8 +1514,10 @@ DECLARE
     v_institution_id UUID;
     v_course_id      UUID;
 BEGIN
-    IF NEW.status = OLD.status THEN
-        RETURN NEW;
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW.status = OLD.status THEN
+            RETURN NEW;
+        END IF;
     END IF;
 
     v_institution_id := NEW.institution_id;
@@ -1562,7 +1569,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_update_course_status
-    AFTER UPDATE ON submission
+    AFTER INSERT OR UPDATE ON submission
     FOR EACH ROW EXECUTE FUNCTION update_student_course_status();
 
 

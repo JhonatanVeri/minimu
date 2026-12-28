@@ -14,8 +14,6 @@ SECURE_HSTS_SECONDS        = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 # Static files
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'
 
 # CORS — solo el dominio del frontend
 CORS_ALLOW_ALL_ORIGINS = False

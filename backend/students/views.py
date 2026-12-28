@@ -11,6 +11,7 @@ Dependencias : djangorestframework, openpyxl, config.permissions, students.model
 
 import logging
 import openpyxl
+from django.db import transaction
 from django.utils import timezone
 from django.core.mail import send_mail
 from django.conf import settings
@@ -106,8 +107,7 @@ class StudentListView(APIView):
 
     def post(self, request):
         """
-        Crea el estudiante con una contraseña temporal y lo vincula a una cuenta de padre generada a
-        partir de su correo.
+        Crea el estudiante con una contraseña temporal. Requiere grado y grupo.
         """
         name = request.data.get('name', '').strip()
         email = request.data.get('email', '').strip()
@@ -143,9 +143,22 @@ class StudentListView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
+        if not grade_id or not group_id:
+            return Response(
+                {'error': 'Selecciona el grado y el grupo del estudiante'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         if not _placement_is_valid(institution, grade_id, group_id):
             return Response(
                 {'error': 'El grado o el grupo no pertenecen a la institución'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        document_number = document_number or email.split('@')[0]
+        if Student.objects.filter(institution=institution, document_number=document_number).exists():
+            return Response(
+                {'error': 'Ya existe un estudiante con ese documento'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -161,41 +174,22 @@ class StudentListView(APIView):
             bcrypt_lib.gensalt(12)
         ).decode('utf-8')
 
-        student_user = User.objects.create(
-            name=name,
-            email=email,
-            password=hashed,
-            role='STUDENT',
-            is_active=True,
-        )
-
-        default_parent_email = f"parent.{email}"
-        try:
-            parent_user = User.objects.find_by_email(default_parent_email)
-            parent = Parent.objects.get(user=parent_user)
-        except Parent.DoesNotExist:
-            p_hashed = bcrypt_lib.hashpw(
-                generate_temp_password().encode('utf-8'),
-                bcrypt_lib.gensalt(12)
-            ).decode('utf-8')
-
-            parent_user = User.objects.create(
-                name=f"Padre de {name}",
-                email=default_parent_email,
-                password=p_hashed,
-                role='PARENT',
+        # El padre se vincula después, con su correo real
+        with transaction.atomic():
+            student_user = User.objects.create(
+                name=name,
+                email=email,
+                password=hashed,
+                role='STUDENT',
                 is_active=True,
             )
-            parent = Parent.objects.create(user=parent_user)
-
-        student = Student.objects.create(
-            user=student_user,
-            parent=parent,
-            institution=institution,
-            document_number=document_number or email.split('@')[0],
-            grade_id=grade_id,
-            group_id=group_id,
-        )
+            student = Student.objects.create(
+                user=student_user,
+                institution=institution,
+                document_number=document_number,
+                grade_id=grade_id,
+                group_id=group_id,
+            )
 
         try:
             send_mail(
