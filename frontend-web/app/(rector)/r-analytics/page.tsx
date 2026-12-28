@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
+import { gradeScale } from '@/lib/api/shapes'
+import { asList } from '@/lib/dashboard/helpers'
 import { TrendingUp, TrendingDown, AlertCircle, GraduationCap, Award } from 'lucide-react'
 
 interface StudentAvg {
@@ -14,20 +16,12 @@ interface StudentAvg {
   academic_period_id?: string
 }
 
-interface AtRiskStudent {
-  id:     string
-  user:   { name: string; email: string }
-  grade?: { name: string }
-  group?: { name: string }
-}
-
-interface RawStudent {
-  user:        string
-  name?:       string
-  grade?:      string | null
-  group?:      string | null
-  grade_name?: string | null
-  group_name?: string | null
+interface CourseStatus {
+  id:            string
+  student_name:  string
+  course_name:   string
+  missing_count: number
+  status:        'ACTIVE' | 'AT_RISK' | 'FAILED'
 }
 
 function Sk({ w, h }: { w: number | string; h: number }) {
@@ -43,7 +37,9 @@ function Sk({ w, h }: { w: number | string; h: number }) {
 export default function AnalyticsPage() {
   const { institution } = useAuthStore()
   const [avgs,         setAvgs]         = useState<StudentAvg[]>([])
-  const [atRisk,       setAtRisk]       = useState<AtRiskStudent[]>([])
+  const [atRisk,       setAtRisk]       = useState<CourseStatus[]>([])
+  const [names,        setNames]        = useState<Record<string, string>>({})
+  const [failed,       setFailed]       = useState(false)
   const [loading,      setLoading]      = useState(true)
   const [periods,      setPeriods]      = useState<{ id: string; name: string; is_active: boolean }[]>([])
   const [activePeriod, setActivePeriod] = useState('')
@@ -56,10 +52,13 @@ export default function AnalyticsPage() {
       if (!institution?.id) return
       setLoading(true)
       try {
-        const [perRes, studRes] = await Promise.all([
-          apiClient.get(`/academic/periods/?institution_id=${institution.id}`).catch(() => ({ data: [] })),
-          apiClient.get(`/students/?institution_id=${institution.id}`).catch(() => ({ data: [] })),
+        const [perRes, studRes, riskRes] = await Promise.all([
+          apiClient.get(`/academic/periods/?institution_id=${institution.id}`),
+          apiClient.get(`/students/?institution_id=${institution.id}`),
+          apiClient.get(`/lms/course-status/?institution_id=${institution.id}`),
         ])
+        setNames(Object.fromEntries(asList<{ user: string; name: string }>(studRes.data).map(s => [s.user, s.name])))
+        setAtRisk(asList<CourseStatus>(riskRes.data).filter(r => r.status !== 'ACTIVE'))
 
         // Períodos
         const perList = Array.isArray(perRes.data)
@@ -73,30 +72,12 @@ export default function AnalyticsPage() {
         // Promedios del período activo
         if (pid) {
           const avgRes = await apiClient.get(
-            `/analytics/averages/?institution_id=${institution.id}&period_id=${pid}`
-          ).catch(() => ({ data: [] }))
-          const avgList = Array.isArray(avgRes.data)
-            ? avgRes.data
-            : (avgRes.data as { value: StudentAvg[] }).value ?? []
-          setAvgs(avgList)
+            `/analytics/student-avg/?institution_id=${institution.id}&period_id=${pid}`
+          )
+          setAvgs(asList<StudentAvg>(avgRes.data))
         }
 
-        // Estudiantes sin grado o sin grupo = datos incompletos → "en riesgo"
-        const studList: RawStudent[] = Array.isArray(studRes.data)
-          ? studRes.data
-          : (studRes.data as { value: RawStudent[] }).value ?? []
-
-        const riskList: AtRiskStudent[] = studList
-          .filter(s => s.name && (!s.grade || !s.group))
-          .map(s => ({
-            id:    s.user,
-            user:  { name: s.name ?? '—', email: '' },
-            grade: s.grade_name ? { name: s.grade_name } : undefined,
-            group: s.group_name ? { name: s.group_name } : undefined,
-          }))
-        setAtRisk(riskList)
-
-      } catch { } finally { setLoading(false) }
+      } catch { setFailed(true) } finally { setLoading(false) }
     }
     load()
   }, [institution?.id])
@@ -106,23 +87,26 @@ export default function AnalyticsPage() {
     setActivePeriod(pid)
     try {
       const res = await apiClient.get(
-        `/analytics/averages/?institution_id=${institution.id}&period_id=${pid}`
-      ).catch(() => ({ data: [] }))
-      const list = Array.isArray(res.data)
-        ? res.data
-        : (res.data as { value: StudentAvg[] }).value ?? []
-      setAvgs(list)
-    } catch { }
+        `/analytics/student-avg/?institution_id=${institution.id}&period_id=${pid}`
+      )
+      setAvgs(asList<StudentAvg>(res.data))
+      setFailed(false)
+    } catch { setAvgs([]); setFailed(true) }
   }
 
+  const scale = gradeScale(institution)
+  // Las bandas de color se calculan sobre 5, sea cual sea la escala del colegio
+  const over5 = (value: number) => ((value - scale.min) / (scale.max - scale.min)) * 5
+
   const totalStudents = avgs.length
-  const passing       = avgs.filter(a => a.average >= 3.0).length
-  const failing       = avgs.filter(a => a.average < 3.0).length
+  const passing       = avgs.filter(a => a.average >= scale.pass).length
+  const failing       = avgs.filter(a => a.average < scale.pass).length
   const globalAvg     = avgs.length > 0
     ? (avgs.reduce((s, a) => s + a.average, 0) / avgs.length).toFixed(2)
     : '—'
 
-  const getColor = (avg: number) => {
+  const getColor = (value: number) => {
+    const avg = over5(value)
     if (avg >= 4.5) return { color: '#22c55e', bg: '#f0fdf4' }
     if (avg >= 3.5) return { color: '#3b82f6', bg: '#eff6ff' }
     if (avg >= 3.0) return { color: '#f59e0b', bg: '#fffbeb' }
@@ -231,13 +215,13 @@ export default function AnalyticsPage() {
         {!loading && avgs.length > 0 && (
           <div className="an-dist">
             {[
-              { label: 'Excelente (≥4.5)', min: 4.5, max: 10,  color: '#22c55e' },
-              { label: 'Bueno (3.5–4.4)',  min: 3.5, max: 4.5, color: '#3b82f6' },
-              { label: 'Aceptable (3–3.4)',min: 3.0, max: 3.5, color: '#f59e0b' },
-              { label: 'Insuficiente (<3)',min: 0,   max: 3.0, color: '#ef4444' },
+              { label: 'Excelente', min: 4.5, max: 10,  color: '#22c55e' },
+              { label: 'Bueno',  min: 3.5, max: 4.5, color: '#3b82f6' },
+              { label: 'Aceptable',min: 3.0, max: 3.5, color: '#f59e0b' },
+              { label: 'Insuficiente',min: 0,   max: 3.0, color: '#ef4444' },
             ].map(d => {
               const count = avgs.filter(a =>
-                a.average >= d.min && (d.max === 10 ? true : a.average < d.max)
+                over5(a.average) >= d.min && (d.max === 10 ? true : over5(a.average) < d.max)
               ).length
               const pct = avgs.length > 0 ? Math.round((count / avgs.length) * 100) : 0
               return (
@@ -276,7 +260,7 @@ export default function AnalyticsPage() {
                       color: i === 0 ? secondary : '#9aab9f', flexShrink:0,
                     }}>{i + 1}</div>
                     <div>
-                      <div className="an-row-name">{a.student_name ?? `Estudiante ${i + 1}`}</div>
+                      <div className="an-row-name">{names[a.student_id] ?? `Estudiante ${i + 1}`}</div>
                       <div className="an-row-sub">{a.passed_courses}/{a.total_courses} materias aprobadas</div>
                     </div>
                   </div>
@@ -301,7 +285,7 @@ export default function AnalyticsPage() {
               return (
                 <div key={a.student_id} className="an-row">
                   <div>
-                    <div className="an-row-name">{a.student_name ?? `Estudiante ${i + 1}`}</div>
+                    <div className="an-row-name">{names[a.student_id] ?? `Estudiante ${i + 1}`}</div>
                     <div className="an-row-sub">{a.passed_courses}/{a.total_courses} materias aprobadas</div>
                   </div>
                   <span className="an-score" style={{ color: sc.color, background: sc.bg }}>
@@ -327,20 +311,22 @@ export default function AnalyticsPage() {
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
               {[1,2].map(i => <Sk key={i} w="100%" h={52} />)}
             </div>
+          ) : failed ? (
+            <div className="an-empty" role="alert"><AlertCircle size={28} color="#ef4444" /><span>No se pudieron cargar los datos</span></div>
           ) : atRisk.length === 0 ? (
             <div className="an-empty">
               <Award size={28} color="#d1d9d4" />
-              <span>¡Sin estudiantes en riesgo! 🎉</span>
+              <span>Sin estudiantes en riesgo</span>
             </div>
           ) : (
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))', gap:8 }}>
               {atRisk.map(s => (
                 <div key={s.id} className="an-risk-card">
-                  <div className="an-risk-av">{s.user.name[0]}</div>
+                  <div className="an-risk-av">{s.student_name[0]}</div>
                   <div>
-                    <div className="an-risk-name">{s.user.name}</div>
+                    <div className="an-risk-name">{s.student_name}</div>
                     <div className="an-risk-grade">
-                      {s.grade?.name ?? '—'}{s.group ? ` · ${s.group.name}` : ''}
+                      {s.course_name} · {s.missing_count} sin entregar{s.status === 'FAILED' ? ' · perdida' : ''}
                     </div>
                   </div>
                 </div>

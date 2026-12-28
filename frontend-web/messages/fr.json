@@ -408,5 +408,28 @@
       "sSettings": "Paramètres",
       "sSettingsSub": "Paramètres du système et du profil"
     }
+  },
+  "chat": {
+    "title": "Messages",
+    "search": "Rechercher...",
+    "direct": "Directs",
+    "channels": "Canaux",
+    "noConversations": "Aucune conversation",
+    "noChannels": "Aucun canal",
+    "newMessage": "Nouveau message",
+    "newChannel": "Nouveau canal",
+    "pick": "Sélectionnez une conversation",
+    "empty": "Aucun message",
+    "placeholder": "Écrivez un message...",
+    "send": "Envoyer",
+    "pickPerson": "Choisissez une personne",
+    "noContacts": "Aucun contact disponible",
+    "course": "Cours",
+    "pickCourse": "Sélectionnez un cours",
+    "channelName": "Nom du canal",
+    "cancel": "Annuler",
+    "create": "Créer le canal",
+    "failed": "Impossible de terminer l’action",
+    "loading": "Chargement…"
   }
 }
