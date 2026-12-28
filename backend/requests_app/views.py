@@ -31,6 +31,11 @@ class InstitutionRequestListView(APIView):
     POST → crea solicitud pública (AllowAny)
     """
 
+    def get_throttles(self):
+        """La solicitud pública tiene un límite propio."""
+        self.throttle_scope = 'public-form' if self.request.method == 'POST' else None
+        return super().get_throttles()
+
     def get_permissions(self):
         """Crear una solicitud es público; listarlas no."""
         if self.request.method == 'POST':

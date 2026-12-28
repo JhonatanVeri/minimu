@@ -143,10 +143,18 @@ class AuthRepository {
 
   Future<void> changePassword(String currentPassword, String newPassword) async {
     try {
-      await dio.post(ApiConstants.passwordChange, data: {
+      final res = await dio.post(ApiConstants.passwordChange, data: {
         'current_password': currentPassword,
         'new_password': newPassword,
       });
+      // El cambio cierra las demás sesiones; esta sigue con los tokens nuevos
+      final data = res.data;
+      if (data is Map && data['access'] is String && data['refresh'] is String) {
+        await SecureStorage.saveTokens(
+          access: data['access'] as String,
+          refresh: data['refresh'] as String,
+        );
+      }
     } on DioException catch (e) {
       throw _authException(e);
     }

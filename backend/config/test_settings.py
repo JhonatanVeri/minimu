@@ -15,6 +15,10 @@ DATABASES = {
     }
 }
 
+# Sin límites de peticiones: las pruebas que los verifican los ponen ellas
+REST_FRAMEWORK = {**REST_FRAMEWORK, 'DEFAULT_THROTTLE_RATES': {  # noqa: F405
+    k: None for k in REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']}}  # noqa: F405
+
 # Usar backend en memoria para no enviar correos reales en tests
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 

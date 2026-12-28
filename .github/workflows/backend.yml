@@ -85,6 +85,18 @@ jobs:
           PGPASSWORD: test_password
         run: psql -h localhost -U minimu_user -d minimu_test -f schema.sql
 
+      - name: Revisar la configuración de producción
+        env:
+          SECRET_KEY: 'ci-secret-key-for-testing-only-0123456789-abcdefghij-klmnopqrst'
+          DB_NAME: minimu_test
+          DB_USER: minimu_user
+          DB_PASSWORD: test_password
+          EMAIL_HOST_USER: ci@minimu.test
+          EMAIL_HOST_PASSWORD: ci-password
+          ALLOWED_HOSTS: api.example.org
+          DJANGO_SETTINGS_MODULE: config.settings_prod
+        run: python manage.py check --deploy
+
       - name: Ejecutar tests
         env:
           SECRET_KEY: 'ci-secret-key-for-testing-only'

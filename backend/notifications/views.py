@@ -16,7 +16,7 @@ from drf_spectacular.types import OpenApiTypes
 
 from .models import NotificationLog
 from .serializers import NotificationLogSerializer
-from config.permissions import IsStaff, IsStaffOrStudent
+from config.permissions import IsAdmin, IsStaffOrStudent
 from config.tenancy import belongs_to, check_tenant, scope
 
 
@@ -26,7 +26,7 @@ class NotificationLogListView(APIView):
     def get_permissions(self):
         """Registrar exige ser personal."""
         if self.request.method == 'POST':
-            return [IsStaff()]
+            return [IsAdmin()]
         return [IsStaffOrStudent()]
 
     @extend_schema(
@@ -48,7 +48,7 @@ class NotificationLogListView(APIView):
         notif_type     = request.query_params.get('type')
         success        = request.query_params.get('success')
 
-        is_staff = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER')
+        is_staff = request.user.role in ('SUPERADMIN', 'RECTOR', 'ADMIN')
 
         if is_staff and recipient_id:
             qs = scope(NotificationLog.objects.filter(recipient_id=recipient_id), request.user)

@@ -92,6 +92,21 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
     'EXCEPTION_HANDLER': 'config.exception_handler.custom_exception_handler',
+    # Un colegio entero suele salir por una sola IP: los límites por IP dejan margen para un salón
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+        'rest_framework.throttling.ScopedRateThrottle',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'anon':           env('THROTTLE_ANON', default='120/min'),
+        'user':           env('THROTTLE_USER', default='1000/min'),
+        'login':          env('THROTTLE_LOGIN', default='40/min'),
+        'password-reset': env('THROTTLE_PASSWORD_RESET', default='20/hour'),
+        'public-form':    env('THROTTLE_PUBLIC_FORM', default='20/hour'),
+    },
+    # Proxies delante de la API: sin esto, detrás de un balanceador todos comparten la misma IP
+    'NUM_PROXIES': env.int('NUM_PROXIES', default=None),
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
@@ -104,9 +119,12 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES':      ('Bearer',),
     'USER_ID_FIELD':          'id',
     'USER_ID_CLAIM':          'user_id',
+    # Cambiar la contraseña deja sin efecto los tokens emitidos antes
+    'CHECK_REVOKE_TOKEN':     True,
 }
 
-CORS_ALLOW_ALL_ORIGINS = True
+# En desarrollo cualquier origen (Flutter web usa un puerto al azar); fuera de él, solo los listados
+CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -124,6 +142,7 @@ STATIC_URL = '/static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:4200')
+CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=[FRONTEND_URL.rstrip('/')])
 
 PASSWORD_HASHERS = [
     'django.contrib.auth.hashers.BCryptSHA256PasswordHasher',
