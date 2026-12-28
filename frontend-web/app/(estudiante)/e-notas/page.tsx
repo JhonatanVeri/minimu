@@ -49,7 +49,7 @@ export default function EstudianteNotas() {
 
   const scale = gradeScale(institution)
   const getScoreStyle = (value: number) => {
-    const score = (value / scale.max) * 5
+    const score = ((value - scale.min) / (scale.max - scale.min)) * 5
     if (score >= 4.5) return { color: '#22c55e', bg: '#f0fdf4' }
     if (score >= 3.5) return { color: '#3b82f6', bg: '#eff6ff' }
     if (score >= 3.0) return { color: '#f59e0b', bg: '#fffbeb' }
@@ -57,7 +57,7 @@ export default function EstudianteNotas() {
   }
 
   const getLabel = (value: number) => {
-    const score = (value / scale.max) * 5
+    const score = ((value - scale.min) / (scale.max - scale.min)) * 5
     if (score >= 4.5) return 'Excelente'
     if (score >= 3.5) return 'Bueno'
     if (score >= 3.0) return 'Aceptable'

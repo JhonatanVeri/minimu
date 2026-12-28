@@ -7,6 +7,7 @@ Creado       : 2026-05-25
 Dependencias : djangorestframework, simplejwt, bcrypt, drf-spectacular
 """
 
+from django.conf import settings
 from django.utils import timezone
 from django.db import connection, transaction, ProgrammingError, OperationalError
 from django.utils.crypto import constant_time_compare
@@ -23,6 +24,7 @@ import math
 import logging
 from datetime import timedelta
 
+from .authentication import is_suspended
 from .models import User
 from .emails import (
     send_otp_email as _send_otp_email, send_reset_email as _send_reset_email,
@@ -141,6 +143,12 @@ class LoginView(APIView):
         if not user.is_active:
             return Response(
                 {'error': 'Usuario inactivo', 'code': 'ACCOUNT_INACTIVE'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if is_suspended(user):
+            return Response(
+                {'error': 'La institución está suspendida', 'code': 'INSTITUTION_SUSPENDED'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -316,6 +324,9 @@ class UserListView(APIView):
                 'role':         u.role,
                 'is_active':    u.is_active,
                 'requires_2fa': u.requires_2fa,
+                'failed_attempts': u.failed_attempts,
+                'locked_until': u.locked_until.isoformat() if u.locked_until else None,
+                'last_login':   u.last_login.isoformat() if u.last_login else None,
                 'created_at':   u.created_at.isoformat() if u.created_at else None,
             }
             for u in users
@@ -510,6 +521,83 @@ class PasswordChangeView(APIView):
 _RESET_GENERIC_MSG = {'message': 'Si el correo está registrado recibirás un enlace.'}
 
 
+class UserDetailView(APIView):
+    """Activar, desactivar o desbloquear una cuenta, solo para SUPERADMIN."""
+
+    permission_classes = [IsSuperAdmin]
+
+    def patch(self, request, pk):
+        """Acepta `is_active`; `locked_until: null` o `failed_attempts: 0` desbloquean la cuenta."""
+        user = User.objects.filter(pk=pk).first()
+        if user is None:
+            return Response({'error': 'Usuario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        changes = {}
+        if 'is_active' in request.data:
+            active = request.data['is_active']
+            if not isinstance(active, bool):
+                return Response({'error': 'is_active debe ser true o false'}, status=status.HTTP_400_BAD_REQUEST)
+            if not active and user.pk == request.user.pk:
+                return Response({'error': 'No puedes desactivar tu propia cuenta'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            changes['is_active'] = active
+        if 'locked_until' in request.data or 'failed_attempts' in request.data:
+            changes.update(locked_until=None, failed_attempts=0)
+        if not changes:
+            return Response({'error': 'Nada que actualizar'}, status=status.HTTP_400_BAD_REQUEST)
+        User.objects.filter(pk=user.pk).update(**changes)
+        return Response({'message': 'Usuario actualizado'})
+
+
+class UserPasswordResetView(APIView):
+    """Envía a un usuario el enlace para crear una contraseña nueva, solo para SUPERADMIN."""
+
+    permission_classes = [IsSuperAdmin]
+
+    def post(self, request, pk):
+        """Invalida los enlaces anteriores y manda uno nuevo por correo."""
+        user = User.objects.filter(pk=pk).first()
+        if user is None:
+            return Response({'error': 'Usuario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        return _send_reset_link(user) or Response({'message': 'Enlace enviado'})
+
+
+def _send_reset_link(user):
+    """Crea un enlace de un solo uso y lo envía. Devuelve la respuesta de error, o None si salió bien."""
+    token      = secrets.token_urlsafe(32)
+    expires_at = timezone.now() + timedelta(hours=1)
+
+    try:
+        with connection.cursor() as cursor:
+            # Invalidar tokens anteriores
+            cursor.execute(
+                "UPDATE password_reset_token SET used = TRUE WHERE user_id = %s AND used = FALSE",
+                [str(user.id)],
+            )
+            cursor.execute(
+                "INSERT INTO password_reset_token (user_id, token, expires_at) VALUES (%s, %s, %s)",
+                [str(user.id), token, expires_at],
+            )
+    except (ProgrammingError, OperationalError) as exc:
+        logger.error('password_reset_token DB error: %s', exc)
+        return Response(
+            {'error': 'Error interno. Contacta al administrador.'},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    reset_url = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={token}"
+
+    try:
+        _send_reset_email(user.email, user.name, reset_url, user.language)
+    except Exception as exc:
+        # Loguear internamente, nunca exponer detalles SMTP al cliente
+        logger.error('Error enviando reset email a %s: %s', user.email, exc)
+        return Response(
+            {'error': 'No se pudo enviar el correo. Intenta de nuevo más tarde.'},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+    return None
+
+
 class PasswordResetRequestView(APIView):
     """Solicitud pública de recuperación de contraseña."""
 
@@ -547,41 +635,9 @@ class PasswordResetRequestView(APIView):
             if cursor.fetchone():
                 return Response(_RESET_GENERIC_MSG)
 
-        token      = secrets.token_urlsafe(32)
-        expires_at = timezone.now() + timedelta(hours=1)
-
-        try:
-            with connection.cursor() as cursor:
-                # Invalidar tokens anteriores
-                cursor.execute(
-                    "UPDATE password_reset_token SET used = TRUE WHERE user_id = %s AND used = FALSE",
-                    [str(user.id)],
-                )
-                cursor.execute(
-                    "INSERT INTO password_reset_token (user_id, token, expires_at) VALUES (%s, %s, %s)",
-                    [str(user.id), token, expires_at],
-                )
-        except (ProgrammingError, OperationalError) as exc:
-            logger.error('password_reset_token DB error: %s', exc)
-            return Response(
-                {'error': 'Error interno. Contacta al administrador.'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
-
-        from django.conf import settings as django_settings
-        frontend_url = getattr(django_settings, 'FRONTEND_URL', 'http://localhost:8080')
-        # Flutter web uses hash routing by default: /#/route
-        reset_url    = f"{frontend_url}/#/reset-password?token={token}"
-
-        try:
-            _send_reset_email(user.email, user.name, reset_url, user.language)
-        except Exception as exc:
-            # Loguear internamente, nunca exponer detalles SMTP al cliente
-            logger.error('Error enviando reset email a %s: %s', email, exc)
-            return Response(
-                {'error': 'No se pudo enviar el correo. Intenta de nuevo más tarde.'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
+        error = _send_reset_link(user)
+        if error:
+            return error
 
         return Response(_RESET_GENERIC_MSG)
 

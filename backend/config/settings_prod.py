@@ -15,6 +15,9 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 # Static files
 
+# Sin la dirección de la web, los correos enlazarían a localhost
+FRONTEND_URL = env('FRONTEND_URL')
+
 # CORS — solo el dominio del frontend
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=[FRONTEND_URL.rstrip('/')])

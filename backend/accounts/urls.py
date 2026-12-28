@@ -4,6 +4,7 @@ from .views import (
     LoginView, LogoutView, TOTPSetupView, TOTPVerifyView,
     PasswordResetRequestView, PasswordResetConfirmView,
     UserListView, UserMeView, PasswordChangeView,
+    UserDetailView, UserPasswordResetView,
 )
 
 urlpatterns = [
@@ -16,5 +17,7 @@ urlpatterns = [
     path('password/confirm/', PasswordResetConfirmView.as_view(), name='password-confirm'),
     path('me/password/',      PasswordChangeView.as_view(),       name='password-change'),
     path('users/',            UserListView.as_view(),             name='user-list'),
+    path('users/<uuid:pk>/',  UserDetailView.as_view(),          name='user-detail'),
+    path('users/<uuid:pk>/reset-password/', UserPasswordResetView.as_view(), name='user-reset-password'),
     path('me/',               UserMeView.as_view(),               name='auth-me'),
 ]

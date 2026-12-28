@@ -94,6 +94,7 @@ jobs:
           EMAIL_HOST_USER: ci@minimu.test
           EMAIL_HOST_PASSWORD: ci-password
           ALLOWED_HOSTS: api.example.org
+          FRONTEND_URL: https://app.example.org
           DJANGO_SETTINGS_MODULE: config.settings_prod
         run: |
           python manage.py check --deploy
