@@ -4,24 +4,17 @@ import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
+import { EVENT_TYPES } from '@/lib/calendar'
 
 interface CalendarEvent {
   id:           string
   title:        string
   description?: string
-  start_date:   string
-  end_date?:    string
-  event_type?:  string
+  starts_at:   string
+  ends_at?:    string
+  type?:  string
 }
 
-const EVENT_TYPES = [
-  { val: 'ACADEMIC',       label: 'Académico',      color: '#3b82f6' },
-  { val: 'ADMINISTRATIVE', label: 'Administrativo', color: '#8b5cf6' },
-  { val: 'CULTURAL',       label: 'Cultural',       color: '#f59e0b' },
-  { val: 'SPORTS',         label: 'Deportivo',      color: '#22c55e' },
-  { val: 'HOLIDAY',        label: 'Festivo',        color: '#ef4444' },
-  { val: 'OTHER',          label: 'Otro',           color: '#6b7280' },
-]
 
 const DAYS   = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
@@ -65,7 +58,7 @@ export default function PadreCalendario() {
 
   const getEventsForDay = (day: number) =>
     events.filter(e => {
-      const d = new Date(e.start_date)
+      const d = new Date(e.starts_at)
       return d.getFullYear() === viewYear && d.getMonth() === viewMonth && d.getDate() === day
     })
 
@@ -73,8 +66,8 @@ export default function PadreCalendario() {
     EVENT_TYPES.find(t => t.val === type)?.color ?? '#6b7280'
 
   const upcomingEvents = events
-    .filter(e => new Date(e.start_date) >= today)
-    .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
+    .filter(e => new Date(e.starts_at) >= today)
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
     .slice(0, 6)
 
   const selectedDayEvents = selectedDay ? getEventsForDay(selectedDay) : []
@@ -239,7 +232,7 @@ export default function PadreCalendario() {
                       <div className="pc-day-dots">
                         {dayEvents.slice(0, 3).map(e => (
                           <div key={e.id} className="pc-dot"
-                            style={{ background: getColor(e.event_type) }} />
+                            style={{ background: getColor(e.type) }} />
                         ))}
                       </div>
                     )}
@@ -274,7 +267,7 @@ export default function PadreCalendario() {
                       {selectedDayEvents.map(e => (
                         <div key={e.id} className="pc-event-item">
                           <div className="pc-event-dot"
-                            style={{ background: getColor(e.event_type) }} />
+                            style={{ background: getColor(e.type) }} />
                           <div>
                             <div className="pc-event-title">{e.title}</div>
                             {e.description && (
@@ -304,9 +297,9 @@ export default function PadreCalendario() {
               ) : upcomingEvents.length === 0 ? (
                 <div className="pc-empty">Sin eventos próximos</div>
               ) : upcomingEvents.map(e => {
-                const d     = new Date(e.start_date)
-                const color = getColor(e.event_type)
-                const typeLabel = EVENT_TYPES.find(t => t.val === e.event_type)?.label ?? 'Otro'
+                const d     = new Date(e.starts_at)
+                const color = getColor(e.type)
+                const typeLabel = EVENT_TYPES.find(t => t.val === e.type)?.label ?? 'Otro'
                 return (
                   <div key={e.id} className="pc-upcoming-item">
                     <div className="pc-upcoming-date" style={{ background: color }}>
@@ -327,9 +320,9 @@ export default function PadreCalendario() {
               <div className="pc-panel-title">Este mes</div>
               {EVENT_TYPES.map(t => {
                 const count = events.filter(e => {
-                  const d = new Date(e.start_date)
+                  const d = new Date(e.starts_at)
                   return (
-                    e.event_type === t.val &&
+                    e.type === t.val &&
                     d.getMonth() === viewMonth &&
                     d.getFullYear() === viewYear
                   )
@@ -351,7 +344,7 @@ export default function PadreCalendario() {
                 )
               })}
               {events.filter(e => {
-                const d = new Date(e.start_date)
+                const d = new Date(e.starts_at)
                 return d.getMonth() === viewMonth && d.getFullYear() === viewYear
               }).length === 0 && (
                 <div className="pc-empty">Sin eventos este mes</div>

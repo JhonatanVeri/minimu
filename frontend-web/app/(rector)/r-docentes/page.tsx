@@ -48,15 +48,18 @@ export default function DocentesPage() {
     setLoading(true)
     try {
       const instId = useAuthStore.getState().institution?.id
-      const [tRes, sRes] = await Promise.all([
+      const [tRes, sRes] = await Promise.allSettled([
         apiClient.get(`/institutions/staff/?institution_id=${instId}`),
         apiClient.get(`/academic/subjects/?institution_id=${instId}`),
       ])
       // Mapear el formato del endpoint staff
-      const staffList = (tRes.data as {
+      // Si fallan las materias, la lista de docentes se muestra igual
+      if (sRes.status === 'fulfilled') setSubjects(sRes.value.data as Subject[])
+      if (tRes.status !== 'fulfilled') return
+      const staffList = (tRes.value.data as {
         user: string; user_name: string; user_email: string;
         role: string; is_active: boolean; created_at: string
-      }[]).map(s => ({
+      }[]).filter(s => s.role === 'TEACHER').map(s => ({
         id:         s.user,
         name:       s.user_name,
         email:      s.user_email,
@@ -65,7 +68,6 @@ export default function DocentesPage() {
         created_at: s.created_at,
       }))
       setTeachers(staffList)
-      setSubjects(sRes.data as Subject[])
     } catch { } finally { setLoading(false) }
   }
 

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
 import { Plus, X, Loader2, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
+import { EVENT_TYPES } from '@/lib/calendar'
 
 interface CalendarEvent {
   id: string
@@ -22,14 +23,6 @@ interface CalendarEvent {
   created_at?: string
 }
 
-const EVENT_TYPES = [
-  { val: 'ACADEMIC', label: 'Académico', color: '#3b82f6' },
-  { val: 'ADMINISTRATIVE', label: 'Administrativo', color: '#8b5cf6' },
-  { val: 'CULTURAL', label: 'Cultural', color: '#f59e0b' },
-  { val: 'SPORTS', label: 'Deportivo', color: '#22c55e' },
-  { val: 'HOLIDAY', label: 'Festivo', color: '#ef4444' },
-  { val: 'OTHER', label: 'Otro', color: '#6b7280' },
-]
 
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 const MONTHS = [
@@ -59,7 +52,7 @@ export default function RectorCalendarioPage() {
     description: '',
     start_date: '',
     end_date: '',
-    event_type: 'ACADEMIC',
+    event_type: 'INSTITUTIONAL',
   })
 
   const set = (k: string, v: string) => {
@@ -129,7 +122,7 @@ export default function RectorCalendarioPage() {
         description: '',
         start_date: '',
         end_date: '',
-        event_type: 'ACADEMIC',
+        event_type: 'INSTITUTIONAL',
       })
 
       await loadEvents()

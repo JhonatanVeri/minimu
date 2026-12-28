@@ -314,6 +314,30 @@ class StaffMembershipListView(APIView):
         return Response(StaffMembershipSerializer(membership).data, status=status.HTTP_201_CREATED)
 
 
+class StaffMembershipDetailView(APIView):
+    """Activar o desactivar a un miembro del personal."""
+
+    permission_classes = [IsAdmin]
+
+    def patch(self, request, pk):
+        """Cambia `is_active`. Nadie cambia su propio acceso ni el de un rol igual o superior."""
+        membership = StaffMembership.objects.select_related('user').filter(pk=pk).first()
+        if membership is None:
+            return Response({'error': 'Miembro no encontrado.'}, status=status.HTTP_404_NOT_FOUND)
+        require_institution(request.user, membership.institution_id)
+        allowed = {'SUPERADMIN': ('RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER'),
+                   'RECTOR': ('ADMIN', 'DIRECTOR', 'TEACHER'),
+                   'ADMIN': ('DIRECTOR', 'TEACHER')}.get(request.user.role, ())
+        if membership.user_id == request.user.pk or membership.role not in allowed:
+            return Response({'error': 'No puedes cambiar a este miembro.'}, status=status.HTTP_403_FORBIDDEN)
+        active = request.data.get('is_active')
+        if not isinstance(active, bool):
+            return Response({'error': 'is_active debe ser true o false.'}, status=status.HTTP_400_BAD_REQUEST)
+        membership.is_active = active
+        membership.save(update_fields=['is_active'])
+        return Response(StaffMembershipSerializer(membership).data)
+
+
 class TeacherCreateView(APIView):
     """Alta rápida de docentes por el rector."""
 
@@ -389,7 +413,7 @@ Correo: {email}
 Contraseña temporal: {temp_password}
 
 Accede aquí:
-http://localhost:3000/login
+{settings.FRONTEND_URL.rstrip('/')}/login
 
 Por seguridad, debes cambiar esta contraseña en tu primer inicio de sesión.
 

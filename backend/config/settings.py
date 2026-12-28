@@ -84,13 +84,15 @@ DATABASES = {
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'accounts.authentication.Authentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
+    # Los decimales viajan como números: la app los lee como tales
+    'COERCE_DECIMAL_TO_STRING': False,
     'EXCEPTION_HANDLER': 'config.exception_handler.custom_exception_handler',
     # Un colegio entero suele salir por una sola IP: los límites por IP dejan margen para un salón
     'DEFAULT_THROTTLE_CLASSES': (
@@ -142,7 +144,7 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:4200')
+FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:3000')
 CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=[FRONTEND_URL.rstrip('/')])
 
 PASSWORD_HASHERS = [

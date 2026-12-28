@@ -127,7 +127,6 @@ export const SHELLS: Record<ShellKey, ShellConfig> = {
     deniedRedirect: '/login',
     items: [
       { label: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
-      { label: 'staff', href: '/staff', icon: Users },
     ],
   },
 }

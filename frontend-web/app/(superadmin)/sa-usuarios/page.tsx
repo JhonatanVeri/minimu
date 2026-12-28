@@ -54,7 +54,7 @@ export default function UsuariosPage() {
   const handleResetPassword = async (userId: string) => {
     setActing(userId)
     try {
-      await apiClient.post('/auth/reset-password/', { user_id: userId })
+      await apiClient.post(`/auth/users/${userId}/reset-password/`)
       alert('Contraseña restablecida. El usuario recibirá instrucciones.')
     } catch { alert('Error al restablecer contraseña') }
     finally { setActing(null) }
@@ -65,7 +65,7 @@ export default function UsuariosPage() {
     try {
       await apiClient.patch(`/auth/users/${user.id}/`, { is_active: !user.is_active })
       setUsers((prev) => prev.map((u) => u.id === user.id ? { ...u, is_active: !u.is_active } : u))
-    } catch { /* ok */ } finally { setActing(null) }
+    } catch { alert('No se pudo actualizar el usuario') } finally { setActing(null) }
   }
 
   const handleUnlock = async (userId: string) => {
@@ -73,7 +73,7 @@ export default function UsuariosPage() {
     try {
       await apiClient.patch(`/auth/users/${userId}/`, { locked_until: null, failed_attempts: 0 })
       setUsers((prev) => prev.map((u) => u.id === userId ? { ...u, locked_until: null, failed_attempts: 0 } : u))
-    } catch { /* ok */ } finally { setActing(null) }
+    } catch { alert('No se pudo actualizar el usuario') } finally { setActing(null) }
   }
 
   const roles = ['ALL', 'SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER', 'STUDENT', 'PARENT']

@@ -203,7 +203,7 @@ Correo: {email}
 Contraseña temporal: {temp_password}
 
 Accede aquí:
-http://localhost:3000/login
+{settings.FRONTEND_URL.rstrip('/')}/login
 
 Por seguridad, debes cambiar esta contraseña en tu primer inicio de sesión.
 
@@ -473,7 +473,7 @@ Correo: {parent_email}
 Contraseña temporal: {temp_password}
 
 Accede aquí:
-http://localhost:3000/login
+{settings.FRONTEND_URL.rstrip('/')}/login
 
 Has sido vinculado al estudiante: {student.user.name}
 

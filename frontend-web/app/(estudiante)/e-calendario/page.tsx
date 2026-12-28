@@ -4,24 +4,17 @@ import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
+import { EVENT_TYPES } from '@/lib/calendar'
 
 interface CalendarEvent {
   id: string
   title: string
   description?: string
-  start_date: string
-  end_date?: string
-  event_type?: string
+  starts_at: string
+  ends_at?: string
+  type?: string
 }
 
-const EVENT_TYPES = [
-  { val: 'ACADEMIC',       label: 'Académico',      color: '#3b82f6' },
-  { val: 'ADMINISTRATIVE', label: 'Administrativo', color: '#8b5cf6' },
-  { val: 'CULTURAL',       label: 'Cultural',       color: '#f59e0b' },
-  { val: 'SPORTS',         label: 'Deportivo',      color: '#22c55e' },
-  { val: 'HOLIDAY',        label: 'Festivo',        color: '#ef4444' },
-  { val: 'OTHER',          label: 'Otro',           color: '#6b7280' },
-]
 
 const DAYS   = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
@@ -57,15 +50,15 @@ export default function EstudianteCalendarioPage() {
 
   const getEventsForDay = (day: number) =>
     events.filter(e => {
-      const d = new Date(e.start_date)
+      const d = new Date(e.starts_at)
       return d.getFullYear() === viewYear && d.getMonth() === viewMonth && d.getDate() === day
     })
 
   const getColor = (type?: string) => EVENT_TYPES.find(t => t.val === type)?.color ?? '#6b7280'
 
   const upcomingEvents = events
-    .filter(e => new Date(e.start_date) >= today)
-    .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
+    .filter(e => new Date(e.starts_at) >= today)
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
     .slice(0, 6)
 
   const selectedDayEvents = selectedDay ? getEventsForDay(selectedDay) : []
@@ -206,7 +199,7 @@ export default function EstudianteCalendarioPage() {
                     {dayEvents.length > 0 && (
                       <div className="ec-day-dots">
                         {dayEvents.slice(0, 3).map(e => (
-                          <div key={e.id} className="ec-dot" style={{ background: getColor(e.event_type) }} />
+                          <div key={e.id} className="ec-dot" style={{ background: getColor(e.type) }} />
                         ))}
                       </div>
                     )}
@@ -238,7 +231,7 @@ export default function EstudianteCalendarioPage() {
                     <div className="ec-day-events">
                       {selectedDayEvents.map(e => (
                         <div key={e.id} className="ec-event-item">
-                          <div className="ec-event-dot" style={{ background: getColor(e.event_type) }} />
+                          <div className="ec-event-dot" style={{ background: getColor(e.type) }} />
                           <div>
                             <div className="ec-event-title">{e.title}</div>
                             {e.description && <div className="ec-event-desc">{e.description}</div>}
@@ -263,9 +256,9 @@ export default function EstudianteCalendarioPage() {
               ) : upcomingEvents.length === 0 ? (
                 <div className="ec-empty">Sin eventos próximos</div>
               ) : upcomingEvents.map(e => {
-                const d = new Date(e.start_date)
-                const color = getColor(e.event_type)
-                const typeLabel = EVENT_TYPES.find(t => t.val === e.event_type)?.label ?? 'Otro'
+                const d = new Date(e.starts_at)
+                const color = getColor(e.type)
+                const typeLabel = EVENT_TYPES.find(t => t.val === e.type)?.label ?? 'Otro'
                 return (
                   <div key={e.id} className="ec-upcoming-item">
                     <div className="ec-upcoming-date" style={{ background: color }}>
@@ -285,8 +278,8 @@ export default function EstudianteCalendarioPage() {
               <div className="ec-panel-title">Este mes</div>
               {EVENT_TYPES.map(t => {
                 const count = events.filter(e => {
-                  const d = new Date(e.start_date)
-                  return e.event_type === t.val && d.getMonth() === viewMonth && d.getFullYear() === viewYear
+                  const d = new Date(e.starts_at)
+                  return e.type === t.val && d.getMonth() === viewMonth && d.getFullYear() === viewYear
                 }).length
                 if (count === 0) return null
                 return (
@@ -300,7 +293,7 @@ export default function EstudianteCalendarioPage() {
                 )
               })}
               {events.filter(e => {
-                const d = new Date(e.start_date)
+                const d = new Date(e.starts_at)
                 return d.getMonth() === viewMonth && d.getFullYear() === viewYear
               }).length === 0 && <div className="ec-empty">Sin eventos este mes</div>}
             </div>
