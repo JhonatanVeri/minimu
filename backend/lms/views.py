@@ -588,10 +588,16 @@ class SubmissionListView(APIView):
             if activity_obj is None:
                 return Response({'error': 'Actividad no encontrada'}, status=status.HTTP_404_NOT_FOUND)
             data['institution'] = str(activity_obj.institution_id)
-        serializer = SubmissionSerializer(data=data)
+        # Quien figura como «no entregó» aún puede entregar tarde sobre ese mismo registro
+        pendiente = None
+        if activity_id and request.user.role == 'STUDENT':
+            pendiente = _submissions(request.user).filter(
+                activity=activity_obj, student_id=request.user.pk, status='MISSING').first()
+        serializer = SubmissionSerializer(pendiente, data=data, partial=pendiente is not None)
         if serializer.is_valid():
-            check_tenant(request.user, serializer.validated_data)
-            serializer.save()
+            check_tenant(request.user, serializer.validated_data, pendiente)
+            tardia = {'status': 'LATE', 'submitted_at': timezone.now()} if pendiente else {}
+            serializer.save(**tardia)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

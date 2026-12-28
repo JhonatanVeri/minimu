@@ -17,7 +17,7 @@ class Parent(models.Model):
 
 class Student(models.Model):
     user            = models.OneToOneField('accounts.User', on_delete=models.CASCADE, primary_key=True, db_column='user_id')
-    parent          = models.ForeignKey(Parent, on_delete=models.RESTRICT, db_column='parent_id')
+    parent          = models.ForeignKey(Parent, on_delete=models.RESTRICT, db_column='parent_id', null=True, blank=True)
     group           = models.ForeignKey('academic.Group', on_delete=models.RESTRICT, db_column='group_id')
     grade           = models.ForeignKey('academic.Grade', on_delete=models.RESTRICT, db_column='grade_id')
     institution     = models.ForeignKey('institutions.Institution', on_delete=models.CASCADE, db_column='institution_id')

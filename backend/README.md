@@ -108,6 +108,11 @@ python manage.py runserver
 | `NUM_PROXIES` | Proxies delante de la API, para limitar peticiones por la IP real | ❌ |
 | `THROTTLE_ANON`, `THROTTLE_USER`, `THROTTLE_LOGIN`, `THROTTLE_PASSWORD_RESET`, `THROTTLE_PUBLIC_FORM` | Límites de peticiones, p. ej. `40/min` | ❌ |
 
+## Tarea diaria
+
+`python manage.py marcar_no_entregadas` marca las actividades calificables que cerraron sin entrega y
+actualiza el riesgo académico. Prográmala una vez al día (cron o el programador de tu plataforma).
+
 ## Cómo correr el proyecto
 
 ```bash
