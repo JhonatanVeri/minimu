@@ -39,7 +39,7 @@ minimu/
 | API REST | Python 3.12 · Django 5 · Django REST Framework |
 | Autenticación | SimpleJWT · OTP por correo · BCrypt |
 | Base de datos | PostgreSQL 16 (esquema en `schema.sql`; migraciones de Django solo en `accounts` y `support`) |
-| Frontend web | Next.js 16.2 · React 19 · TypeScript · Tailwind CSS |
+| Frontend web | Next.js 16.5 · React 19 · TypeScript · Tailwind CSS |
 | App multiplataforma | Flutter 3.41.7 · Dart 3.11.5 · Riverpod · GoRouter |
 | CI/CD | GitHub Actions (por proyecto, paths-filter) |
 

@@ -7,7 +7,7 @@
 
 | Capa | Tecnología |
 |---|---|
-| Framework | Next.js 16.2 (App Router) |
+| Framework | Next.js 16.5 (App Router) |
 | UI | React 19 + TypeScript |
 | Estilos | Tailwind CSS 4 + shadcn/ui |
 | Estado | Zustand 5 + TanStack Query 5 |
