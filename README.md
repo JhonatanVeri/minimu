@@ -424,7 +424,9 @@ pip install -r requirements.txt
 # Aplicar schema en PostgreSQL:
 psql -U minimu_user -d minimu_db -f schema.sql
 cp .env.example .env           # editar con tus valores (en Windows: copy)
+python manage.py migrate --fake-initial   # tablas propias de Django
 python manage.py runserver
+# En una base ya creada, aplica en orden los scripts nuevos de sql/
 ```
 
 > API docs: `http://localhost:8000/api/docs/`

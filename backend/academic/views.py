@@ -8,6 +8,7 @@ Creado       : 2026-05-25
 Dependencias : djangorestframework, config.permissions, academic.models
 """
 
+from django.db import transaction
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -314,6 +315,7 @@ class CourseListView(APIView):
         responses={201: CourseSerializer, 400: OpenApiTypes.OBJECT},
         tags=['academic'],
     )
+    @transaction.atomic
     def post(self, request):
         """Crea un curso a partir de los nombres de materia y grupo, creando estos si aún no existen."""
         data           = request.data
@@ -339,6 +341,8 @@ class CourseListView(APIView):
         period = first_or_none(AcademicPeriod.objects, data.get('academic_period'))
         if data.get('academic_period') and (period is None or str(period.institution_id) != str(grade.institution_id)):
             return Response({'error': 'Período no encontrado'}, status=status.HTTP_400_BAD_REQUEST)
+        if not data.get('teacher'):
+            return Response({'error': 'El docente es obligatorio'}, status=status.HTTP_400_BAD_REQUEST)
         if data.get('teacher'):
             teacher = first_or_none(User.objects, data['teacher'])
             if teacher is None or not belongs_to(teacher, grade.institution_id):
@@ -374,6 +378,7 @@ class CourseListView(APIView):
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
+        transaction.set_rollback(True)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 

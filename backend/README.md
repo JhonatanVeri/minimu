@@ -71,22 +71,26 @@ pip install -r requirements.txt
 psql -U postgres -c "CREATE USER minimu_user WITH PASSWORD '123456';"
 psql -U postgres -c "CREATE DATABASE minimu_db OWNER minimu_user;"
 
-# 5. Aplicar el esquema (NO usar manage.py migrate)
+# 5. Aplicar el esquema
 psql -U minimu_user -d minimu_db -f schema.sql
 
 # 6. Copiar variables de entorno
 cp .env.example .env   # editar con tus valores
 
-# 7. Crear superusuario
+# 7. Crear las tablas propias de Django (sesiones y lista negra de tokens)
+python manage.py migrate --fake-initial
+
+# 8. Crear superusuario
 python manage.py createsuperuser
 
-# 8. Levantar el servidor
+# 9. Levantar el servidor
 python manage.py runserver
 ```
 
 > **⚠️ Importante:** Este proyecto NO usa migraciones de Django. Todos los modelos tienen
-> `managed = False`. El esquema de la base de datos vive en `schema.sql`. Nunca ejecutes
-> `makemigrations` ni `migrate` para crear o alterar tablas.
+> `managed = False`. El esquema de la base de datos vive en `schema.sql`; los cambios sobre una
+> base ya creada están en `sql/`. `migrate` solo crea las tablas propias de Django. Nunca ejecutes
+> `makemigrations` para alterar las del proyecto.
 
 ## Variables de entorno
 

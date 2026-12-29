@@ -10,7 +10,7 @@ Dependencias : djangorestframework, simplejwt, bcrypt, drf-spectacular
 from django.conf import settings
 from django.utils import timezone
 from django.db import connection, transaction, ProgrammingError, OperationalError
-from django.utils.crypto import constant_time_compare
+from django.utils.crypto import constant_time_compare, salted_hmac
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -32,6 +32,7 @@ from .emails import (
 )
 from .serializers import LoginSerializer, TOTPVerifySerializer
 from config.permissions import IsSuperAdmin
+from config.passwords_check import password_error
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,11 @@ def _build_tokens(user):
         'access':  str(refresh.access_token),
         'refresh': str(refresh),
     }
+
+
+def _hash_otp(code):
+    """En la base solo queda la huella: un volcado no sirve para completar un inicio de sesión."""
+    return salted_hmac('email_otp', code, algorithm='sha256').hexdigest()
 
 
 def _generate_otp():
@@ -187,7 +193,7 @@ class LoginView(APIView):
             )
             cursor.execute(
                 "INSERT INTO email_otp (user_id, code, expires_at) VALUES (%s, %s, %s)",
-                [str(user.id), code, expires_at]
+                [str(user.id), _hash_otp(code), expires_at]
             )
 
         try:
@@ -286,7 +292,7 @@ class TOTPVerifyView(APIView):
                 )
                 row = cursor.fetchone()
 
-            if not row or not constant_time_compare(row[1], code):
+            if not row or not constant_time_compare(row[1], _hash_otp(str(code))):
                 payload = {'error': 'Código inválido o expirado', 'code': 'INVALID_OTP'}
                 # Sin un código vigente no hay nada que adivinar, así que no cuenta como intento
                 if row:
@@ -352,6 +358,10 @@ class UserListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        error = password_error(password, User(email=email, name=name))
+        if error:
+            return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
+
         valid_roles = {'SUPERADMIN', 'RECTOR', 'ADMIN', 'DIRECTOR', 'TEACHER', 'STUDENT', 'PARENT'}
         if role not in valid_roles:
             return Response(
@@ -407,31 +417,6 @@ def _validate_avatar(avatar_b64: str):
     # Accept only JPEG or PNG by magic bytes
     if not (raw[:3] == b'\xff\xd8\xff' or raw[:8] == b'\x89PNG\r\n\x1a\n'):
         return 'Solo se aceptan imágenes JPEG o PNG.'
-
-    # NSFW detection — requires: pip install nudenet
-    try:
-        from nudenet import NudeDetector
-        import tempfile
-        import os
-        detector = NudeDetector()
-        suffix = '.jpg' if raw[:3] == b'\xff\xd8\xff' else '.png'
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as f:
-            f.write(raw)
-            tmp = f.name
-        try:
-            detections = detector.detect(tmp)
-            nsfw = {
-                'FEMALE_BREAST_EXPOSED', 'FEMALE_GENITALIA_EXPOSED',
-                'MALE_GENITALIA_EXPOSED', 'BUTTOCKS_EXPOSED',
-                'ANUS_EXPOSED',
-            }
-            for d in detections:
-                if d.get('class') in nsfw and d.get('score', 0) > 0.45:
-                    return 'La imagen contiene contenido inapropiado y no puede usarse como foto de perfil.'
-        finally:
-            os.unlink(tmp)
-    except ImportError:
-        pass  # nudenet no instalado — solo se aplican las validaciones básicas
 
     return None
 
@@ -510,6 +495,10 @@ class PasswordChangeView(APIView):
                 {'error': 'La contraseña actual es incorrecta'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        error = password_error(new_password, user)
+        if error:
+            return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
 
         hashed = bcrypt_lib.hashpw(new_password.encode('utf-8'), bcrypt_lib.gensalt(12)).decode('utf-8')
         User.objects.filter(pk=user.pk).update(password=hashed)
@@ -706,12 +695,16 @@ class PasswordResetConfirmView(APIView):
         user_id = row[0]
 
         try:
-            User.objects.get(pk=user_id)
+            user = User.objects.get(pk=user_id)
         except User.DoesNotExist:
             return Response(
                 {'error': 'Usuario no encontrado.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
+
+        error = password_error(password, user)
+        if error:
+            return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
 
         hashed = bcrypt_lib.hashpw(password.encode('utf-8'), bcrypt_lib.gensalt(12)).decode('utf-8')
 

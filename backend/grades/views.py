@@ -15,10 +15,21 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
+from notifications.models import NotificationLog
 from .models import GradeRecord
 from .serializers import GradeRecordSerializer
 from config.permissions import IsTeacher, IsStaffOrParent
 from config.tenancy import check_tenant, scope, taught_only
+
+
+def _notify(record):
+    """Deja el aviso que ve el estudiante en la campana."""
+    NotificationLog.objects.create(
+        institution_id=record.institution_id,
+        recipient_id=record.student_id,
+        type='GRADE_PUBLISHED',
+        payload={'subject': record.course.subject.name, 'score': str(record.score)},
+    )
 
 
 def _records(user):
@@ -94,7 +105,7 @@ class GradeRecordListView(APIView):
         serializer = GradeRecordSerializer(data=request.data)
         if serializer.is_valid():
             check_tenant(request.user, serializer.validated_data)
-            serializer.save(created_by=request.user)
+            _notify(serializer.save(created_by=request.user))
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -136,7 +147,7 @@ class GradeRecordDetailView(APIView):
         serializer = GradeRecordSerializer(record, data=request.data, partial=True)
         if serializer.is_valid():
             check_tenant(request.user, serializer.validated_data, record)
-            serializer.save()
+            _notify(serializer.save())
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

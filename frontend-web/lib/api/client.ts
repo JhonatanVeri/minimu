@@ -31,6 +31,17 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
+// Las pantallas muestran "sin datos" cuando una carga falla: se avisa aparte para no confundir
+export const LOAD_ERROR_EVENT = 'minimu:load-error'
+apiClient.interceptors.response.use(undefined, (error) => {
+  const status = error.response?.status
+  const failed = !error.response || status === 403 || status >= 500
+  if (typeof window !== 'undefined' && error.config?.method === 'get' && failed) {
+    window.dispatchEvent(new Event(LOAD_ERROR_EVENT))
+  }
+  return Promise.reject(error)
+})
+
 // Interceptor — refresca el token si expira (401)
 apiClient.interceptors.response.use(
   (response) => response,

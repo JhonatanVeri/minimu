@@ -473,5 +473,11 @@
       "LATE": "Tardía",
       "MISSING": "Sin entregar"
     }
+  },
+  "loadErrors": {
+    "load": "No se pudieron cargar los datos",
+    "loadHint": "Lo que ves puede estar incompleto. Recarga la página.",
+    "title": "Algo salió mal",
+    "retry": "Reintentar"
   }
 }

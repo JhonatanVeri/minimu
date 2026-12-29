@@ -280,6 +280,11 @@ class StudentImportView(APIView):
             )
 
         require_institution(request.user, institution_id)
+        if not file.name.lower().endswith('.xlsx') or file.size > 5 * 1024 * 1024:
+            return Response(
+                {'error': 'El archivo debe ser .xlsx y pesar máximo 5 MB'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         try:
             institution = Institution.objects.get(pk=institution_id)
         except Institution.DoesNotExist:
@@ -328,41 +333,44 @@ class StudentImportView(APIView):
                         errors.append({'row': i, 'error': f'Email ya existe: {email}'})
                         continue
 
-                    student_user = User.objects.create_user(
-                        email=email,
-                        name=name,
-                        password=password,
-                        role='STUDENT'
-                    )
+                    with transaction.atomic():
+                        student_user = User.objects.create_user(
+                            email=email,
+                            name=name,
+                            password=password,
+                            role='STUDENT'
+                        )
 
-                    Student.objects.create(
-                        user=student_user,
-                        parent=parent,
-                        group_id=group_id,
-                        grade_id=grade_id,
-                        institution=institution,
-                        document_number=str(document_number)
-                    )
+                        Student.objects.create(
+                            user=student_user,
+                            parent=parent,
+                            group_id=group_id,
+                            grade_id=grade_id,
+                            institution=institution,
+                            document_number=str(document_number)
+                        )
 
                     success_count += 1
 
-                except Exception as e:
-                    errors.append({'row': i, 'error': str(e)})
+                except Exception:
+                    logger.exception('Importación %s: fila %s', import_record.pk, i)
+                    errors.append({'row': i, 'error': 'No se pudo crear; revisa los datos de la fila'})
 
-            final_status = 'SUCCESS' if not errors else 'FAILED'
+            final_status = 'SUCCESS' if not errors else ('PARTIAL' if success_count else 'FAILED')
             StudentImport.objects.filter(pk=import_record.pk).update(
                 status=final_status,
                 error_detail=errors if errors else None,
                 processed_at=timezone.now()
             )
 
-        except Exception as e:
+        except Exception:
+            logger.exception('Importación %s ilegible', import_record.pk)
             StudentImport.objects.filter(pk=import_record.pk).update(
                 status='FAILED',
-                error_detail=[{'error': str(e)}],
+                error_detail=[{'error': 'No se pudo leer el archivo'}],
                 processed_at=timezone.now()
             )
-            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({'error': 'No se pudo leer el archivo'}, status=status.HTTP_400_BAD_REQUEST)
 
         return Response({
             'import_id': str(import_record.pk),

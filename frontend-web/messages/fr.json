@@ -473,5 +473,11 @@
       "LATE": "En retard",
       "MISSING": "Non rendue"
     }
+  },
+  "loadErrors": {
+    "load": "Impossible de charger les données",
+    "loadHint": "L’affichage peut être incomplet. Rechargez la page.",
+    "title": "Une erreur est survenue",
+    "retry": "Réessayer"
   }
 }

@@ -570,7 +570,7 @@ class ForumDetailView(APIView):
             forum = _forums(request.user).get(activity_id=activity_id)
         except Forum.DoesNotExist:
             return Response({'error': 'Foro no encontrado'}, status=status.HTTP_404_NOT_FOUND)
-        data = {**request.data, 'forum': str(forum.id), 'author': str(request.user.id)}
+        data = {**{k: request.data.get(k) for k in request.data}, 'forum': str(forum.id), 'author': str(request.user.id)}
         serializer = ForumPostSerializer(data=data)
         if serializer.is_valid():
             parent = serializer.validated_data.get('parent')

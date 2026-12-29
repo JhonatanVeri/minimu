@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Lock } from 'lucide-react'
-import { useAuthStore } from '@/stores/auth.store'
+import { signOut } from '@/lib/auth/sign-out'
 import { Button } from '@/components/ui/button'
 
 /** Pantalla cuando la institución no habilitó el módulo de padres. */
@@ -18,10 +18,7 @@ export function ParentBlocked() {
         <p className="text-sm text-muted-foreground">{t('parentBlockedBody')}</p>
         <Button
           size="lg"
-          onClick={() => {
-            useAuthStore.getState().logout()
-            window.location.href = '/login'
-          }}
+          onClick={() => void signOut()}
         >
           {t('logout')}
         </Button>

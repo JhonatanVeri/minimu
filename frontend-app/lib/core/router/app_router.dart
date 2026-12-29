@@ -113,6 +113,8 @@ GoRouter buildRouter(AuthCubit authCubit) {
       ),
       GoRoute(
         path: '/otp',
+        // Sin los datos del login (recarga o enlace directo) no hay nada que verificar
+        redirect: (_, state) => state.extra is Map<String, dynamic> ? null : '/login',
         builder: (_, state) {
           final extra = state.extra as Map<String, dynamic>;
           return OtpScreen(

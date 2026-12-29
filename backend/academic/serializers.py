@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import serializers
 from .models import AcademicPeriod, Grade, Group, Subject, Course
 
@@ -7,6 +8,21 @@ class AcademicPeriodSerializer(serializers.ModelSerializer):
         model  = AcademicPeriod
         fields = ['id', 'institution', 'year', 'number', 'name', 'start_date', 'end_date', 'is_active', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+    def _leave_only_this_active(self, data, institution):
+        """Activar un período apaga los demás de la institución."""
+        if data.get('is_active'):
+            AcademicPeriod.objects.filter(institution=institution, is_active=True).update(is_active=False)
+
+    @transaction.atomic
+    def create(self, validated_data):
+        self._leave_only_this_active(validated_data, validated_data['institution'])
+        return super().create(validated_data)
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        self._leave_only_this_active(validated_data, instance.institution)
+        return super().update(instance, validated_data)
 
     def validate_number(self, value):
         if value not in (1, 2):

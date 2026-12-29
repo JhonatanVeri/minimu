@@ -11,6 +11,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PreferencesMenu } from '@/components/layout/preferences-menu'
 import { PreferencesSync } from '@/components/layout/preferences-sync'
+import { LoadErrorToast } from '@/components/layout/load-error-toast'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -18,6 +19,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <PreferencesSync />
       <TooltipProvider>{children}</TooltipProvider>
       <Toaster />
+      <LoadErrorToast />
       <PreferencesMenu />
     </NextThemesProvider>
   )

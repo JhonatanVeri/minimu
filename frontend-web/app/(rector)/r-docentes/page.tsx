@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/api/client'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   Search, Plus, X, Loader2, Users,
-  Mail, Phone, User, BookOpen, 
+  Mail, Phone, User, 
 } from 'lucide-react'
 
 interface Teacher {
@@ -19,11 +19,9 @@ interface Teacher {
   subjects?:  { id: string; name: string }[]
 }
 
-interface Subject { id: string; name: string }
 
 export default function DocentesPage() {
   const [teachers,  setTeachers]  = useState<Teacher[]>([])
-  const [subjects,  setSubjects]  = useState<Subject[]>([])
   const [loading,   setLoading]   = useState(true)
   const [search,    setSearch]    = useState('')
   const [showModal, setShowModal] = useState(false)
@@ -31,30 +29,18 @@ export default function DocentesPage() {
   const [error,     setError]     = useState('')
 
   const [form, setForm] = useState({
-    name: '', email: '', phone: '', subject_ids: [] as string[],
+    name: '', email: '', phone: '',
   })
   const set = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }))
-
-  const toggleSubject = (id: string) => {
-    setForm(p => ({
-      ...p,
-      subject_ids: p.subject_ids.includes(id)
-        ? p.subject_ids.filter(s => s !== id)
-        : [...p.subject_ids, id],
-    }))
-  }
 
   const load = async () => {
     setLoading(true)
     try {
       const instId = useAuthStore.getState().institution?.id
-      const [tRes, sRes] = await Promise.allSettled([
+      const [tRes] = await Promise.allSettled([
         apiClient.get(`/institutions/staff/?institution_id=${instId}`),
-        apiClient.get(`/academic/subjects/?institution_id=${instId}`),
       ])
       // Mapear el formato del endpoint staff
-      // Si fallan las materias, la lista de docentes se muestra igual
-      if (sRes.status === 'fulfilled') setSubjects(sRes.value.data as Subject[])
       if (tRes.status !== 'fulfilled') return
       const staffList = (tRes.value.data as {
         user: string; user_name: string; user_email: string;
@@ -91,7 +77,7 @@ export default function DocentesPage() {
         institution_id: instId,
       })
       setShowModal(false)
-      setForm({ name:'', email:'', phone:'', subject_ids:[] })
+      setForm({ name:'', email:'', phone:'' })
       load()
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } }
@@ -401,24 +387,6 @@ export default function DocentesPage() {
                     value={form.phone} onChange={e => set('phone', e.target.value)} />
                 </div>
               </div>
-
-              {subjects.length > 0 && (
-                <div className="doc-field">
-                  <label className="doc-label"><BookOpen size={11} /> Materias que dicta</label>
-                  <div className="doc-subj-grid">
-                    {subjects.map(s => (
-                      <label
-                        key={s.id}
-                        className={`doc-subj-check${form.subject_ids.includes(s.id) ? ' sel' : ''}`}
-                        onClick={() => toggleSubject(s.id)}
-                      >
-                        <input type="checkbox" readOnly checked={form.subject_ids.includes(s.id)} />
-                        {s.name}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               <div className="doc-modal-actions">
                 <button className="doc-btn-cancel" onClick={() => setShowModal(false)}>Cancelar</button>

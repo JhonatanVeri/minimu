@@ -52,6 +52,7 @@ class DirectMessage(models.Model):
 
 
 class MessageReadDirect(models.Model):
+    pk        = models.CompositePrimaryKey('message_id', 'user_id')
     message = models.ForeignKey(DirectMessage, on_delete=models.CASCADE, db_column='message_id')
     user    = models.ForeignKey('accounts.User', on_delete=models.CASCADE, db_column='user_id')
     read_at = models.DateTimeField(auto_now_add=True)
@@ -80,6 +81,7 @@ class Channel(models.Model):
 
 
 class ChannelMember(models.Model):
+    pk        = models.CompositePrimaryKey('channel_id', 'user_id')
     channel   = models.ForeignKey(Channel, on_delete=models.CASCADE, db_column='channel_id', related_name='members')
     user      = models.ForeignKey('accounts.User', on_delete=models.CASCADE, db_column='user_id')
     joined_at = models.DateTimeField(auto_now_add=True)
@@ -112,6 +114,7 @@ class ChannelMessage(models.Model):
 
 
 class MessageReadChannel(models.Model):
+    pk        = models.CompositePrimaryKey('message_id', 'user_id')
     message = models.ForeignKey(ChannelMessage, on_delete=models.CASCADE, db_column='message_id')
     user    = models.ForeignKey('accounts.User', on_delete=models.CASCADE, db_column='user_id')
     read_at = models.DateTimeField(auto_now_add=True)

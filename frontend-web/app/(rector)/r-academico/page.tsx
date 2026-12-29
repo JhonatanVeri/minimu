@@ -9,9 +9,9 @@ import {
 import { useAuthStore } from '@/stores/auth.store'
 
 interface Period  { id: string; name: string; year?: number; start_date: string; end_date: string; is_active: boolean }
-interface Grade   { id: string; name: string; description?: string }
+interface Grade   { id: string; name: string }
 interface Group   { id: string; name: string; grade?: { id: string; name: string } }
-interface Subject { id: string; name: string; code?: string; description?: string; grade?: { name: string } }
+interface Subject { id: string; name: string; grade?: { name: string } }
 
 type Tab = 'periods' | 'grades' | 'groups' | 'subjects'
 
@@ -35,9 +35,9 @@ export default function AcademicoPage() {
   const [error,     setError]     = useState('')
 
   const [formPeriod,  setFormPeriod]  = useState({ name:'', start_date:'', end_date:'', is_active: false, year: new Date().getFullYear(), number: 1 })
-  const [formGrade,   setFormGrade]   = useState({ name:'', description:'' })
+  const [formGrade,   setFormGrade]   = useState({ name:'' })
   const [formGroup,   setFormGroup]   = useState({ name:'', grade_id:'' })
-  const [formSubject, setFormSubject] = useState({ name:'', code:'', description:'', grade_id:'' })
+  const [formSubject, setFormSubject] = useState({ name:'', grade_id:'' })
 
   const load = async () => {
     setLoading(true)
@@ -72,27 +72,25 @@ export default function AcademicoPage() {
       if (tab === 'grades') {
         if (!formGrade.name) { setError('El nombre es obligatorio'); setSaving(false); return }
         await apiClient.post('/academic/grades/', { ...formGrade, institution: instId })
-        setFormGrade({ name:'', description:'' })
+        setFormGrade({ name:'' })
       }
       if (tab === 'groups') {
-        if (!formGroup.name) { setError('El nombre es obligatorio'); setSaving(false); return }
+        if (!formGroup.name || !formGroup.grade_id) { setError('El nombre y el grado son obligatorios'); setSaving(false); return }
         await apiClient.post('/academic/groups/', {
           name:        formGroup.name,
-          grade:       formGroup.grade_id || null,
+          grade:       formGroup.grade_id,
           institution: instId,
         })
         setFormGroup({ name:'', grade_id:'' })
       }
       if (tab === 'subjects') {
-        if (!formSubject.name) { setError('El nombre es obligatorio'); setSaving(false); return }
+        if (!formSubject.name || !formSubject.grade_id) { setError('El nombre y el grado son obligatorios'); setSaving(false); return }
         await apiClient.post('/academic/subjects/', {
           name:        formSubject.name,
-          code:        formSubject.code        || null,
-          description: formSubject.description || null,
           grade:       formSubject.grade_id    || null,
           institution: instId,
         })
-        setFormSubject({ name:'', code:'', description:'', grade_id:'' })
+        setFormSubject({ name:'', grade_id:'' })
       }
       setShowModal(false)
       load()
@@ -229,9 +227,9 @@ export default function AcademicoPage() {
               <thead>
                 <tr>
                   {tab === 'periods'  && <><th>Nombre</th><th>Año</th><th>Inicio</th><th>Fin</th><th>Estado</th></>}
-                  {tab === 'grades'   && <><th>Grado</th><th>Descripción</th></>}
+                  {tab === 'grades'   && <><th>Grado</th></>}
                   {tab === 'groups'   && <><th>Grupo</th><th>Grado</th></>}
-                  {tab === 'subjects' && <><th>Materia</th><th>Código</th><th>Grado</th></>}
+                  {tab === 'subjects' && <><th>Materia</th><th>Grado</th></>}
                 </tr>
               </thead>
               <tbody>
@@ -253,7 +251,6 @@ export default function AcademicoPage() {
                 {tab === 'grades' && (grades as Grade[]).filter(g => g.name.toLowerCase().includes(search.toLowerCase())).map(g => (
                   <tr key={g.id}>
                     <td style={{ fontWeight:700 }}>{g.name}</td>
-                    <td style={{ color:'#6b8070' }}>{g.description ?? '—'}</td>
                   </tr>
                 ))}
                 {tab === 'groups' && (groups as Group[]).filter(g => g.name.toLowerCase().includes(search.toLowerCase())).map(g => (
@@ -265,7 +262,6 @@ export default function AcademicoPage() {
                 {tab === 'subjects' && (subjects as Subject[]).filter(s => s.name.toLowerCase().includes(search.toLowerCase())).map(s => (
                   <tr key={s.id}>
                     <td style={{ fontWeight:700 }}>{s.name}</td>
-                    <td style={{ color:'#6b8070', fontFamily:'monospace', fontSize:12 }}>{s.code ?? '—'}</td>
                     <td style={{ color:'#6b8070' }}>{s.grade?.name ?? '—'}</td>
                   </tr>
                 ))}
@@ -346,12 +342,6 @@ export default function AcademicoPage() {
                       value={formGrade.name}
                       onChange={e => setFormGrade(p => ({ ...p, name: e.target.value }))} />
                   </div>
-                  <div className="ac-field">
-                    <label className="ac-label">Descripción</label>
-                    <textarea className="ac-textarea" placeholder="Opcional..."
-                      value={formGrade.description}
-                      onChange={e => setFormGrade(p => ({ ...p, description: e.target.value }))} />
-                  </div>
                 </>
               )}
 
@@ -369,7 +359,7 @@ export default function AcademicoPage() {
                       <select className="ac-select"
                         value={formGroup.grade_id}
                         onChange={e => setFormGroup(p => ({ ...p, grade_id: e.target.value }))}>
-                        <option value="">Sin asignar</option>
+                        <option value="" disabled>Elige un grado</option>
                         {grades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                       </select>
                       <ChevronDown size={13} className="chev" />
@@ -392,23 +382,11 @@ export default function AcademicoPage() {
                       <select className="ac-select"
                         value={formSubject.grade_id}
                         onChange={e => setFormSubject(p => ({ ...p, grade_id: e.target.value }))}>
-                        <option value="">Sin asignar</option>
+                        <option value="" disabled>Elige un grado</option>
                         {grades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                       </select>
                       <ChevronDown size={13} className="chev" />
                     </div>
-                  </div>
-                  <div className="ac-field">
-                    <label className="ac-label">Código</label>
-                    <input className="ac-input" placeholder="Ej: MAT-101"
-                      value={formSubject.code}
-                      onChange={e => setFormSubject(p => ({ ...p, code: e.target.value }))} />
-                  </div>
-                  <div className="ac-field">
-                    <label className="ac-label">Descripción</label>
-                    <textarea className="ac-textarea" placeholder="Opcional..."
-                      value={formSubject.description}
-                      onChange={e => setFormSubject(p => ({ ...p, description: e.target.value }))} />
                   </div>
                 </>
               )}

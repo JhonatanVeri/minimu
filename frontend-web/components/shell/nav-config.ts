@@ -39,7 +39,7 @@ export interface NavItem {
   icon: LucideIcon
 }
 
-export type ShellKey = 'rector' | 'docente' | 'estudiante' | 'padre' | 'superadmin' | 'dashboard'
+export type ShellKey = 'rector' | 'docente' | 'estudiante' | 'padre' | 'superadmin'
 
 export interface ShellConfig {
   key: ShellKey
@@ -111,22 +111,12 @@ export const SHELLS: Record<ShellKey, ShellConfig> = {
     key: 'superadmin',
     roles: ['SUPERADMIN'],
     home: '/sa-dashboard',
-    deniedRedirect: '/dashboard',
+    deniedRedirect: '/login',
     items: [
       { label: 'dashboard', href: '/sa-dashboard', icon: LayoutDashboard },
       { label: 'institutions', href: '/sa-instituciones', icon: Building2 },
       { label: 'requests', href: '/sa-solicitudes', icon: FileText },
       { label: 'users', href: '/sa-usuarios', icon: Users },
-      { label: 'settings', href: '/sa-config', icon: Settings },
-    ],
-  },
-  dashboard: {
-    key: 'dashboard',
-    roles: [],
-    home: '/dashboard',
-    deniedRedirect: '/login',
-    items: [
-      { label: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
     ],
   },
 }
