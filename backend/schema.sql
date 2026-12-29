@@ -52,7 +52,8 @@ CREATE TYPE institution_status AS ENUM (
 CREATE TYPE import_status AS ENUM (
     'PENDING',
     'SUCCESS',
-    'FAILED'
+    'FAILED',
+    'PARTIAL'
 );
 
 CREATE TYPE notification_type AS ENUM (
@@ -225,6 +226,7 @@ CREATE TABLE academic_period (
 );
 
 CREATE INDEX idx_academic_period_institution ON academic_period(institution_id);
+CREATE UNIQUE INDEX ux_academic_period_active ON academic_period(institution_id) WHERE is_active;
 
 
 -- ============================================================
@@ -1595,7 +1597,7 @@ ALTER TABLE form_response ALTER COLUMN selected_option DROP NOT NULL;
 CREATE TABLE IF NOT EXISTS email_otp (
     id         UUID         PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id    UUID         NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
-    code       VARCHAR(6)   NOT NULL,
+    code       VARCHAR(64)  NOT NULL,
     expires_at TIMESTAMPTZ  NOT NULL,
     used       BOOLEAN      NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()

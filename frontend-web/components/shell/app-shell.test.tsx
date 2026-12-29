@@ -74,10 +74,10 @@ describe('AppShell — acceso', () => {
     expect(screen.queryByText('contenido de la página')).toBeNull()
   })
 
-  it('un no-superadmin en el shell superadmin vuelve a /dashboard', async () => {
+  it('un no-superadmin en el shell superadmin vuelve a /login', async () => {
     signIn()
     renderShell('superadmin')
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/login'))
   })
 
   it('con el rol correcto muestra el contenido y no redirige', async () => {

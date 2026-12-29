@@ -473,5 +473,11 @@
       "LATE": "Atrasada",
       "MISSING": "Não entregue"
     }
+  },
+  "loadErrors": {
+    "load": "Não foi possível carregar os dados",
+    "loadHint": "O que você vê pode estar incompleto. Recarregue a página.",
+    "title": "Algo deu errado",
+    "retry": "Tentar novamente"
   }
 }

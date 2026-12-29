@@ -11,6 +11,7 @@
 //                app_theme, auth_cubit, auth_repository
 // =============================================================================
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +26,10 @@ import 'features/auth/domain/auth_cubit.dart';
 import 'l10n/app_localizations.dart';
 
 void main() async {
+  // Una versión publicada sin la URL del API apuntaría al propio equipo del usuario
+  if (kReleaseMode && !const bool.hasEnvironment('API_BASE_URL')) {
+    throw StateError('Compila con --dart-define=API_BASE_URL=https://.../api');
+  }
   final binding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: binding);
   await initializeDateFormatting();

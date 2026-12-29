@@ -17,6 +17,13 @@ def _is_superadmin(user):
     return user.is_authenticated and getattr(user, 'role', None) == 'SUPERADMIN'
 
 
+def _can_access(user, ticket):
+    """Los tickets anónimos se consultan con su identificador; los de una cuenta, solo esa cuenta."""
+    if ticket.user_id is None or _is_superadmin(user):
+        return True
+    return user.is_authenticated and str(user.pk) == str(ticket.user_id)
+
+
 class SupportTicketListView(APIView):
     """Tickets de soporte."""
 
@@ -51,7 +58,7 @@ class SupportTicketListView(APIView):
     )
     def post(self, request):
         """Abre un ticket, también sin sesión; con sesión toma nombre y correo del usuario."""
-        data = dict(request.data)
+        data = {k: request.data.get(k) for k in ('name', 'email', 'subject', 'body')}
 
         if request.user.is_authenticated:
             data['name']  = request.user.name or request.user.email
@@ -67,6 +74,13 @@ class SupportTicketListView(APIView):
                 {'error': 'name, email, subject y body son requeridos'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        for field, value, limit in (('name', name, 120), ('email', email, 254), ('subject', subject, 200)):
+            if len(value) > limit:
+                return Response(
+                    {'error': f'{field} no puede superar {limit} caracteres'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         ticket = SupportTicket.objects.create(
             name=name,
@@ -101,9 +115,9 @@ class SupportTicketDetailView(APIView):
         tags=['support'],
     )
     def get(self, request, pk):
-        """Devuelve el ticket; cualquiera que conozca su identificador puede verlo."""
+        """Devuelve el ticket; el de una cuenta registrada solo a su dueño o a soporte."""
         ticket = self._get(pk)
-        if not ticket:
+        if not ticket or not _can_access(request.user, ticket):
             return Response({'error': 'Ticket no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         return Response(SupportTicketSerializer(ticket).data)
 
@@ -137,6 +151,9 @@ class SupportMessageCreateView(APIView):
         try:
             ticket = SupportTicket.objects.get(pk=pk)
         except SupportTicket.DoesNotExist:
+            return Response({'error': 'Ticket no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+
+        if not _can_access(request.user, ticket):
             return Response({'error': 'Ticket no encontrado'}, status=status.HTTP_404_NOT_FOUND)
 
         if ticket.status == 'CLOSED':

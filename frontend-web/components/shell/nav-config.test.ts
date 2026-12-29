@@ -53,7 +53,6 @@ describe('configuración de navegación', () => {
   it('no hay dos shells que compartan una ruta de rol', () => {
     const seen = new Map<string, string>()
     for (const s of Object.values(SHELLS)) {
-      if (s.key === 'dashboard') continue
       for (const i of s.items) {
         expect(seen.has(i.href), `${i.href} repetida`).toBe(false)
         seen.set(i.href, s.key)
@@ -75,12 +74,8 @@ describe('permisos', () => {
     expect(canAccess(SHELLS.superadmin, 'SUPERADMIN')).toBe(true)
     expect(canAccess(SHELLS.superadmin, 'RECTOR')).toBe(false)
   })
-  it('el shell genérico admite cualquier rol autenticado, pero no sin rol', () => {
-    expect(canAccess(SHELLS.dashboard, 'STUDENT')).toBe(true)
-    expect(canAccess(SHELLS.dashboard, undefined)).toBe(false)
-  })
-  it('el superadmin sin acceso vuelve a /dashboard; el resto a /login', () => {
-    expect(SHELLS.superadmin.deniedRedirect).toBe('/dashboard')
+  it('quien no tiene acceso vuelve a /login', () => {
+    expect(SHELLS.superadmin.deniedRedirect).toBe('/login')
     expect(SHELLS.rector.deniedRedirect).toBe('/login')
   })
 })

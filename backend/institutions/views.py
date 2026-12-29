@@ -24,6 +24,7 @@ from .serializers import (
     AcademicConfigSerializer,
 )
 from config.passwords import generate_temp_password
+from config.passwords_check import password_error
 from config.permissions import IsSuperAdmin, IsRector, IsAdmin, IsStaff
 from config.tenancy import require_institution, scope
 
@@ -266,6 +267,9 @@ class StaffMembershipListView(APIView):
                         {'error': 'La contraseña debe tener al menos 8 caracteres.'},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
+                error = password_error(password, User(email=email, name=name))
+                if error:
+                    return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
                 if User.objects.find_by_email(email):
                     return Response({'error': 'Ya existe un usuario con ese correo.'}, status=status.HTTP_400_BAD_REQUEST)
 

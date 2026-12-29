@@ -10,6 +10,7 @@ from django.db import connection
 from rest_framework.test import APIClient
 
 from accounts.tests.factories import UserFactory
+from accounts.views import _hash_otp
 
 
 URL = '/api/auth/2fa/verify/'
@@ -20,7 +21,7 @@ def _insert_otp(user_id: str, code: str, minutes_ahead: int = 10, used: bool = F
     with connection.cursor() as cur:
         cur.execute(
             "INSERT INTO email_otp (user_id, code, expires_at, used) VALUES (%s, %s, %s, %s)",
-            [user_id, code, expires, used],
+            [user_id, _hash_otp(code), expires, used],
         )
 
 
@@ -85,7 +86,7 @@ class TestTOTPVerifyView:
         with connection.cursor() as cur:
             cur.execute(
                 "SELECT used FROM email_otp WHERE user_id = %s AND code = %s",
-                [str(user.id), code],
+                [str(user.id), _hash_otp(code)],
             )
             row = cur.fetchone()
         assert row is not None

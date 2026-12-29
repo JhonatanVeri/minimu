@@ -14,6 +14,17 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.db import IntegrityError, OperationalError, InternalError
 import psycopg2.errors
+import logging
+import uuid
+
+logger = logging.getLogger(__name__)
+
+
+def _fallo(exc, codigo, mensaje):
+    """Registra el error completo y entrega solo un identificador para buscarlo."""
+    referencia = uuid.uuid4().hex[:8]
+    logger.error('Error %s', referencia, exc_info=exc)
+    return Response({'error': mensaje, 'ref': referencia}, status=codigo)
 
 
 def custom_exception_handler(exc, context):
@@ -30,10 +41,7 @@ def custom_exception_handler(exc, context):
                 {'error': message},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        return Response(
-            {'error': str(exc).split('\n')[0].strip()},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return _fallo(exc, status.HTTP_400_BAD_REQUEST, 'La base de datos rechazó la operación.')
 
     # IntegrityError → UNIQUE, FK, NOT NULL, CHECK
     if isinstance(exc, IntegrityError):
@@ -41,22 +49,22 @@ def custom_exception_handler(exc, context):
 
         if isinstance(pg_error, psycopg2.errors.UniqueViolation):
             return Response(
-                {'error': 'Ya existe un registro con esos datos.', 'detail': str(pg_error).split('\n')[0]},
+                {'error': 'Ya existe un registro con esos datos.'},
                 status=status.HTTP_409_CONFLICT
             )
         if isinstance(pg_error, psycopg2.errors.ForeignKeyViolation):
             return Response(
-                {'error': 'Referencia inválida. El recurso relacionado no existe.', 'detail': str(pg_error).split('\n')[0]},
+                {'error': 'Referencia inválida. El recurso relacionado no existe.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         if isinstance(pg_error, psycopg2.errors.NotNullViolation):
             return Response(
-                {'error': 'Campo obligatorio faltante.', 'detail': str(pg_error).split('\n')[0]},
+                {'error': 'Campo obligatorio faltante.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         if isinstance(pg_error, psycopg2.errors.CheckViolation):
             return Response(
-                {'error': 'Los datos no cumplen las reglas de negocio.', 'detail': str(pg_error).split('\n')[0]},
+                {'error': 'Los datos no cumplen las reglas de negocio.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         return Response(
@@ -71,7 +79,4 @@ def custom_exception_handler(exc, context):
             status=status.HTTP_503_SERVICE_UNAVAILABLE
         )
 
-    return Response(
-        {'error': 'Error interno del servidor.'},
-        status=status.HTTP_500_INTERNAL_SERVER_ERROR
-    )
+    return _fallo(exc, status.HTTP_500_INTERNAL_SERVER_ERROR, 'Error interno del servidor.')

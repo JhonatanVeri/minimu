@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useAuthStore } from '@/stores/auth.store'
+import { signOut } from '@/lib/auth/sign-out'
 import { useHydrated } from '@/lib/hooks/use-hydrated'
 import { useLocalStorageState } from '@/lib/hooks/use-local-storage-state'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -42,7 +43,7 @@ export function AppShell({ shell, children, sidebarExtra }: AppShellProps) {
   const router = useRouter()
   const pathname = usePathname()
   const hydrated = useHydrated()
-  const { isAuthenticated, user, institution, logout } = useAuthStore()
+  const { isAuthenticated, user, institution } = useAuthStore()
   const [drawer, setDrawer] = useState(false)
   const [sidebarPref, setSidebarPref] = useLocalStorageState<'open' | 'collapsed'>('minimu-sidebar', 'open')
   const collapsed = sidebarPref === 'collapsed'
@@ -77,10 +78,7 @@ export function AppShell({ shell, children, sidebarExtra }: AppShellProps) {
     isHome: active?.href === config.home,
   })
 
-  const handleLogout = () => {
-    logout()
-    window.location.href = '/login'
-  }
+  const handleLogout = () => void signOut()
 
   const sbw = collapsed ? '5.5rem' : '17.5rem'
 

@@ -142,7 +142,7 @@ def _student_options(question, student_id: str) -> list:
     incorrect  = [o for o in all_opts if not o.is_correct]
 
     # Seed determinista: mismo estudiante siempre ve las mismas opciones
-    seed = int(hashlib.md5(f"{student_id}{question.id}".encode()).hexdigest(), 16)
+    seed = int(hashlib.md5(f"{student_id}{question.id}".encode(), usedforsecurity=False).hexdigest(), 16)
 
     # Mezclar incorrectas con ese seed
     def seeded_shuffle(lst, s):
@@ -157,6 +157,8 @@ def _student_options(question, student_id: str) -> list:
     selected           = correct + shuffled_incorrect[:slots_for_wrong]
 
     # Mezclar el resultado final con otro seed
+    if not question.form.shuffle_a:
+        return [o for o in all_opts if o in selected]
     return seeded_shuffle(selected, seed >> 8)
 
 
@@ -216,7 +218,7 @@ class FormStudentSerializer(serializers.ModelSerializer):
         student_id = self.context.get('student_id', '')
         qs = list(obj.questions.prefetch_related('options').all())
         if obj.shuffle_q:
-            seed = int(hashlib.md5(f"{student_id}{obj.id}".encode()).hexdigest(), 16)
+            seed = int(hashlib.md5(f"{student_id}{obj.id}".encode(), usedforsecurity=False).hexdigest(), 16)
             for i in range(len(qs) - 1, 0, -1):
                 seed, j = divmod(seed, i + 1)
                 qs[i], qs[j] = qs[j], qs[i]

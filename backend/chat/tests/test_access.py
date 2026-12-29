@@ -134,6 +134,6 @@ def test_el_autor_puede_borrar_su_mensaje(chat):
 def test_un_borrado_que_la_base_rechaza_no_queda_en_el_historial(chat):
     mensaje = _mensaje(chat)
     colega = chat[3]
-    # La base solo deja borrar un mensaje directo a su autor.
-    assert _client(colega).delete(f'/api/chat/messages/{mensaje.id}/').status_code == 400
+    # Un mensaje directo solo lo borra su autor.
+    assert _client(colega).delete(f'/api/chat/messages/{mensaje.id}/').status_code == 403
     assert not MessageEditHistory.objects.filter(message_id=mensaje.id).exists()

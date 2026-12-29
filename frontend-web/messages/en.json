@@ -473,5 +473,11 @@
       "LATE": "Late",
       "MISSING": "Not submitted"
     }
+  },
+  "loadErrors": {
+    "load": "Couldn't load the data",
+    "loadHint": "What you see may be incomplete. Reload the page.",
+    "title": "Something went wrong",
+    "retry": "Try again"
   }
 }

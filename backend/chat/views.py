@@ -20,7 +20,7 @@ from drf_spectacular.types import OpenApiTypes
 
 from .models import (
     Conversation, DirectMessage, Channel, ChannelMessage,
-    MessageReadDirect, MessageReadChannel, MessageEditHistory, ChannelMember,
+    MessageReadDirect, MessageReadChannel, ChannelMember,
 )
 from .serializers import (
     ConversationSerializer, DirectMessageSerializer,
@@ -151,7 +151,7 @@ class DirectMessageListView(APIView):
         if not _conversation_of(request.user, conversation_id):
             return _not_found('Conversación')
         qs = DirectMessage.objects.filter(
-            conversation_id=conversation_id, is_deleted=False
+            conversation_id=conversation_id, is_deleted=False, expires_at__gt=timezone.now()
         ).select_related('sender').order_by('sent_at')
         return Response(DirectMessageSerializer(qs, many=True).data)
 
@@ -207,10 +207,6 @@ class DirectMessageDetailView(APIView):
         if not new_body:
             return Response({'error': 'El cuerpo no puede estar vacío.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        MessageEditHistory.objects.create(
-            message_id=msg.id, context='direct', action='edit',
-            acted_by=request.user, body_before=msg.body,
-        )
         DirectMessage.objects.filter(pk=pk).update(
             original_body=msg.original_body or msg.body,
             body=new_body,
@@ -227,18 +223,13 @@ class DirectMessageDetailView(APIView):
     )
     @transaction.atomic
     def delete(self, request, pk):
-        """Borrado lógico por el autor o el personal de su institución, dejando copia en el historial."""
+        """Borrado lógico, solo por su autor; la base guarda la copia en el historial."""
         msg = self._get(pk)
         if not msg:
             return Response({'error': 'Mensaje no encontrado'}, status=status.HTTP_404_NOT_FOUND)
-        is_author  = str(msg.sender_id) == str(request.user.id)
-        if not (is_author or _can_moderate(request.user, msg.conversation.institution_id)):
+        if str(msg.sender_id) != str(request.user.id):
             return Response({'error': 'Sin permiso para eliminar este mensaje.'}, status=status.HTTP_403_FORBIDDEN)
 
-        MessageEditHistory.objects.create(
-            message_id=msg.id, context='direct', action='delete',
-            acted_by=request.user, body_before=msg.body,
-        )
         DirectMessage.objects.filter(pk=pk).update(
             is_deleted=True, deleted_at=timezone.now(), deleted_by=request.user,
         )
@@ -385,10 +376,6 @@ class ChannelMessageDetailView(APIView):
         if not new_body:
             return Response({'error': 'El cuerpo no puede estar vacío.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        MessageEditHistory.objects.create(
-            message_id=msg.id, context='channel', action='edit',
-            acted_by=request.user, body_before=msg.body,
-        )
         ChannelMessage.objects.filter(pk=pk).update(
             original_body=msg.original_body or msg.body,
             body=new_body,
@@ -413,10 +400,6 @@ class ChannelMessageDetailView(APIView):
         if not (is_author or _can_moderate(request.user, msg.channel.institution_id)):
             return Response({'error': 'Sin permiso para eliminar este mensaje.'}, status=status.HTTP_403_FORBIDDEN)
 
-        MessageEditHistory.objects.create(
-            message_id=msg.id, context='channel', action='delete',
-            acted_by=request.user, body_before=msg.body,
-        )
         ChannelMessage.objects.filter(pk=pk).update(
             is_deleted=True, deleted_at=timezone.now(), deleted_by=request.user,
         )

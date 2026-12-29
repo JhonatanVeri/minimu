@@ -85,6 +85,18 @@ jobs:
           PGPASSWORD: test_password
         run: psql -h localhost -U minimu_user -d minimu_test -f schema.sql
 
+      # Tablas propias de Django (sesiones, lista negra de tokens), igual que en la imagen
+      - name: Aplicar migraciones de Django
+        env:
+          SECRET_KEY: 'ci-secret-key-for-testing-only'
+          DB_NAME: minimu_test
+          DB_USER: minimu_user
+          DB_PASSWORD: test_password
+          DB_HOST: localhost
+          EMAIL_HOST_USER: ci@minimu.test
+          EMAIL_HOST_PASSWORD: ci-password
+        run: python manage.py migrate --noinput --fake-initial
+
       - name: Revisar la configuración de producción
         env:
           SECRET_KEY: 'ci-secret-key-for-testing-only-0123456789-abcdefghij-klmnopqrst'
