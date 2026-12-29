@@ -169,41 +169,19 @@ class ChatRepository {
         res.data as Map<String, dynamic>, myId);
   }
 
+  /// Con quién puede conversar la cuenta, según su rol (lo decide la API).
   Future<List<ChatUser>> getInstitutionUsers(String institutionId) async {
-    final results = await Future.wait([
-      dio.get('/institutions/staff/',
-          queryParameters: {'institution_id': institutionId}),
-      dio.get('/students/',
-          queryParameters: {'institution_id': institutionId}),
-    ]);
-
-    final users = <ChatUser>[];
-
-    final staffList = results[0].data is List ? results[0].data as List : [];
-    for (final s in staffList.cast<Map<String, dynamic>>()) {
-      final uid = (s['user'] ?? s['id'] ?? '') as String;
-      if (uid.isEmpty) continue;
-      users.add(ChatUser(
-        id: uid,
-        name: (s['user_name'] ?? s['name'] ?? '') as String,
-        role: _roleLabel((s['role'] ?? '') as String),
-      ));
-    }
-
-    final raw = results[1].data;
-    final studentList =
-        raw is List ? raw : (raw as Map?)?['results'] as List? ?? [];
-    for (final s in studentList.cast<Map<String, dynamic>>()) {
-      final uid = (s['user'] ?? '') as String;
-      if (uid.isEmpty) continue;
-      users.add(ChatUser(
-        id: uid,
-        name: (s['name'] ?? '') as String,
-        role: 'Estudiante',
-      ));
-    }
-
-    return users;
+    final res = await dio.get('/chat/contacts/');
+    final list = res.data is List ? res.data as List : [];
+    return list
+        .cast<Map<String, dynamic>>()
+        .where((c) => c['institution'] == institutionId)
+        .map((c) => ChatUser(
+              id: c['id'] as String,
+              name: (c['name'] ?? '') as String,
+              role: _roleLabel((c['role'] ?? '') as String),
+            ))
+        .toList();
   }
 
   String _roleLabel(String role) => switch (role) {
@@ -211,6 +189,8 @@ class ChatRepository {
         'ADMIN'    => 'Administrativo',
         'DIRECTOR' => 'Director',
         'TEACHER'  => 'Docente',
+        'STUDENT'  => 'Estudiante',
+        'PARENT'   => 'Acudiente',
         _          => role,
       };
 }

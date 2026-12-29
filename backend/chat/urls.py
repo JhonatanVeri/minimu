@@ -1,6 +1,6 @@
 from django.urls import path
 from .views import (
-    ConversationListView,
+    ContactListView, ConversationListView,
     DirectMessageListView, DirectMessageDetailView, DirectMessageReadView,
     ChannelListView,
     ChannelMessageListView, ChannelMessageDetailView, ChannelMessageReadView,
@@ -8,6 +8,7 @@ from .views import (
 
 urlpatterns = [
     # Conversaciones 1:1
+    path('contacts/', ContactListView.as_view(), name='chat-contacts'),
     path('conversations/',                                          ConversationListView.as_view(),      name='conversation-list'),
     path('conversations/<uuid:conversation_id>/messages/',          DirectMessageListView.as_view(),     name='direct-message-list'),
     path('messages/<uuid:pk>/',                                     DirectMessageDetailView.as_view(),   name='direct-message-detail'),

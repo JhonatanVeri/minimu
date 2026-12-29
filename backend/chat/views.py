@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.db import transaction
 from django.db.models import Q
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
@@ -25,9 +26,11 @@ from .serializers import (
     ConversationSerializer, DirectMessageSerializer,
     ChannelSerializer, ChannelMessageSerializer,
 )
-from config.permissions import IsStaffOrStudent, IsTeacher
+from academic.models import Course
+from config.permissions import IsTeacher
 from institutions.models import StaffMembership
 from config.tenancy import check_tenant
+from .contacts import can_message, contacts_for
 
 
 def _conversation_of(user, conversation_id):
@@ -58,10 +61,21 @@ def _not_found(what):
 
 # ── Conversaciones ────────────────────────────────────────────────────────────
 
+class ContactListView(APIView):
+    """Con quién puede conversar el usuario."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(summary='Contactos disponibles para chatear', tags=['chat'])
+    def get(self, request):
+        """Lista los contactos permitidos según el rol."""
+        return Response(contacts_for(request.user))
+
+
 class ConversationListView(APIView):
     """Conversaciones uno a uno."""
 
-    permission_classes = [IsStaffOrStudent]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         summary='Listar conversaciones del usuario',
@@ -101,6 +115,12 @@ class ConversationListView(APIView):
             ).first()
             if existing:
                 return Response(ConversationSerializer(existing).data, status=status.HTTP_200_OK)
+            other = user_b_id if str(user_a_id) == str(request.user.id) else user_a_id
+            if not can_message(request.user, other, institution_id):
+                return Response(
+                    {'error': 'No puedes iniciar una conversación con esa persona.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             data = {**request.data, 'user_a': a, 'user_b': b}
         else:
             data = request.data
@@ -116,7 +136,7 @@ class ConversationListView(APIView):
 class DirectMessageListView(APIView):
     """Mensajes de una conversación."""
 
-    permission_classes = [IsStaffOrStudent]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         summary='Listar mensajes de una conversación',
@@ -160,7 +180,7 @@ class DirectMessageListView(APIView):
 class DirectMessageDetailView(APIView):
     """Edición y borrado de un mensaje directo."""
 
-    permission_classes = [IsStaffOrStudent]
+    permission_classes = [IsAuthenticated]
 
     def _get(self, pk):
         """Devuelve el mensaje no eliminado o None."""
@@ -227,7 +247,7 @@ class DirectMessageDetailView(APIView):
 
 class DirectMessageReadView(APIView):
     """Marca un mensaje directo como leído por el usuario autenticado."""
-    permission_classes = [IsStaffOrStudent]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         summary='Marcar mensaje directo como leído',
@@ -255,7 +275,7 @@ class ChannelListView(APIView):
         """Crear un canal exige rol de docente o superior."""
         if self.request.method == 'POST':
             return [IsTeacher()]
-        return [IsStaffOrStudent()]
+        return [IsAuthenticated()]
 
     @extend_schema(
         summary='Listar canales del usuario',
@@ -284,6 +304,12 @@ class ChannelListView(APIView):
         serializer = ChannelSerializer(data=request.data)
         if serializer.is_valid():
             check_tenant(request.user, serializer.validated_data)
+            course = serializer.validated_data.get('course')
+            if not Course.objects.filter(pk=getattr(course, 'pk', None), teacher_id=request.user.pk).exists():
+                return Response(
+                    {'error': 'Solo el docente del curso puede crear su canal.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             serializer.save(created_by=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -294,7 +320,7 @@ class ChannelListView(APIView):
 class ChannelMessageListView(APIView):
     """Mensajes de un canal."""
 
-    permission_classes = [IsStaffOrStudent]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         summary='Listar mensajes de un canal',
@@ -332,7 +358,7 @@ class ChannelMessageListView(APIView):
 class ChannelMessageDetailView(APIView):
     """Edición y borrado de un mensaje de canal."""
 
-    permission_classes = [IsStaffOrStudent]
+    permission_classes = [IsAuthenticated]
 
     def _get(self, pk):
         """Devuelve el mensaje no eliminado o None."""
@@ -399,7 +425,7 @@ class ChannelMessageDetailView(APIView):
 
 class ChannelMessageReadView(APIView):
     """Marca un mensaje de canal como leído."""
-    permission_classes = [IsStaffOrStudent]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         summary='Marcar mensaje de canal como leído',

@@ -408,5 +408,28 @@
       "sSettings": "Settings",
       "sSettingsSub": "System and profile settings"
     }
+  },
+  "chat": {
+    "title": "Messages",
+    "search": "Search...",
+    "direct": "Direct",
+    "channels": "Channels",
+    "noConversations": "No conversations yet",
+    "noChannels": "No channels yet",
+    "newMessage": "New message",
+    "newChannel": "New channel",
+    "pick": "Select a conversation",
+    "empty": "No messages yet",
+    "placeholder": "Write a message...",
+    "send": "Send",
+    "pickPerson": "Choose a person",
+    "noContacts": "No contacts available",
+    "course": "Course",
+    "pickCourse": "Select a course",
+    "channelName": "Channel name",
+    "cancel": "Cancel",
+    "create": "Create channel",
+    "failed": "The action could not be completed",
+    "loading": "Loading…"
   }
 }
