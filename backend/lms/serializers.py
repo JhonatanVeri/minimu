@@ -49,13 +49,14 @@ class ActivityResourceSerializer(serializers.ModelSerializer):
 class ActivitySerializer(serializers.ModelSerializer):
     resources = ActivityResourceSerializer(many=True, read_only=True)
     week_number = serializers.IntegerField(source='course_week.week_number', read_only=True, default=None)
+    course_name = serializers.CharField(source='course.subject.name', read_only=True)
 
     class Meta:
         model  = Activity
         fields = [
             'id', 'course_week', 'course', 'institution', 'created_by',
             'title', 'instructions', 'type', 'is_graded',
-            'opens_at', 'closes_at', 'resources', 'week_number',
+            'opens_at', 'closes_at', 'resources', 'week_number', 'course_name',
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at', 'created_by']
@@ -276,6 +277,12 @@ class SubmissionSerializer(serializers.ModelSerializer):
             'auto_score', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'auto_score', 'created_at', 'updated_at']
+
+    def validate_file_url(self, value):
+        # Se muestra como enlace: nada de `javascript:` ni otros esquemas
+        if value and not value.lower().startswith(('http://', 'https://')):
+            raise serializers.ValidationError('El enlace debe empezar por http:// o https://.')
+        return value
 
     def validate(self, data):
         activity = data.get('activity')

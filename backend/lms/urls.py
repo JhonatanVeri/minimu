@@ -2,7 +2,7 @@ from django.urls import path
 from .views import (
     CourseWeekListView, CourseWeekDetailView,
     ActivityListView, ActivityDetailView,
-    FormDetailView, FormStudentView,
+    FormDetailView, FormStudentView, FormSubmitView,
     FormQuestionListView, FormQuestionDetailView,
     FormOptionListView, FormOptionDetailView,
     ForumDetailView, ForumPostDeleteView,
@@ -23,6 +23,7 @@ urlpatterns = [
     path('activities/<uuid:activity_id>/form/',             FormDetailView.as_view(),              name='form-detail'),
     # Formulario — vista estudiante
     path('activities/<uuid:activity_id>/form/student/',     FormStudentView.as_view(),             name='form-student'),
+    path('activities/<uuid:activity_id>/form/submit/',      FormSubmitView.as_view(),              name='form-submit'),
     # Banco de preguntas
     path('activities/<uuid:activity_id>/form/questions/',   FormQuestionListView.as_view(),        name='form-question-list'),
     path('questions/<uuid:question_id>/',                   FormQuestionDetailView.as_view(),      name='form-question-detail'),

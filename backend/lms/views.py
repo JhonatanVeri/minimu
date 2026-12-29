@@ -8,6 +8,7 @@ Creado       : 2026-05-25
 Dependencias : djangorestframework, config.permissions, lms.models, lms.serializers
 """
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -28,7 +29,7 @@ from .serializers import (
     SubmissionSerializer, FormResponseSerializer,
     StudentCourseStatusSerializer,
 )
-from config.permissions import IsTeacher, IsStaff, IsStaffOrStudent
+from config.permissions import IsStudent, IsTeacher, IsStaff, IsStaffOrStudent
 from config.tenancy import check_tenant, first_or_none, scope, taught_only
 from students.models import Student
 
@@ -53,7 +54,7 @@ def _weeks(user):
 
 def _activities(user):
     """Actividades visibles para el usuario."""
-    qs = _by_course(Activity.objects.select_related('course_week').prefetch_related('resources'), user)
+    qs = _by_course(Activity.objects.select_related('course_week', 'course__subject').prefetch_related('resources'), user)
     if user.role in ('STUDENT', 'PARENT'):
         qs = qs.filter(course_week__is_enabled=True, opens_at__lte=timezone.now())
     return qs
@@ -341,6 +342,51 @@ class FormStudentView(APIView):
             return Response({'error': 'Formulario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
         serializer = FormStudentSerializer(form, context={'student_id': student_id})
         return Response(serializer.data)
+
+
+class FormSubmitView(APIView):
+    """Envío completo de un cuestionario por el estudiante."""
+
+    permission_classes = [IsStudent]
+
+    @extend_schema(
+        summary='Responder todo el cuestionario',
+        description='Crea la entrega y todas las respuestas juntas: o se guarda todo o nada.',
+        request={'application/json': {'type': 'object', 'properties': {'answers': {'type': 'array'}}}},
+        responses={201: SubmissionSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+        tags=['lms'],
+    )
+    def post(self, request, activity_id):
+        """Exige una respuesta por cada pregunta y que la actividad siga abierta."""
+        activity = _activities(request.user).filter(pk=activity_id, type='FORM').first()
+        if activity is None:
+            return Response({'error': 'Cuestionario no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        if timezone.now() > activity.closes_at:
+            return Response({'error': 'La actividad ya cerró.'}, status=status.HTTP_400_BAD_REQUEST)
+        questions = sorted(str(pk) for pk in FormQuestion.objects.filter(
+            form__activity=activity).values_list('pk', flat=True))
+        answers = request.data.get('answers')
+        if (not questions or not isinstance(answers, list) or not all(isinstance(a, dict) for a in answers)
+                or sorted(str(a.get('question')) for a in answers) != questions):
+            return Response({'error': 'Responde todas las preguntas.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            submission = Submission.objects.select_for_update().filter(
+                activity=activity, student_id=request.user.pk).first()
+            if submission and (submission.status == 'GRADED' or submission.responses.exists()):
+                return Response({'error': 'Ya respondiste este cuestionario.'}, status=status.HTTP_400_BAD_REQUEST)
+            if submission is None:
+                submission = Submission.objects.create(
+                    activity=activity, student_id=request.user.pk, institution_id=activity.institution_id,
+                    status='SUBMITTED', submitted_at=timezone.now(),
+                )
+            for answer in answers:
+                serializer = FormResponseSerializer(data={**answer, 'submission': str(submission.pk)})
+                serializer.is_valid(raise_exception=True)
+                serializer.save()
+
+        submission.refresh_from_db()
+        return Response(SubmissionSerializer(submission).data, status=status.HTTP_201_CREATED)
 
 
 class FormQuestionListView(APIView):

@@ -1,57 +1,81 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api/client'
-import { gradeScale, toSubmissions, type SubmissionItem } from '@/lib/api/shapes'
-import { ClipboardList, ChevronDown, Search, Clock, CheckCircle, AlertCircle, XCircle } from 'lucide-react'
-
+import { gradeScale } from '@/lib/api/shapes'
+import { asList } from '@/lib/dashboard/helpers'
+import { ActivityPanel, type Activity, type Submission } from '@/components/student/activity-panel'
+import { ClipboardList, ChevronDown, Search, Clock, CheckCircle, AlertCircle, XCircle, MessageSquare } from 'lucide-react'
 
 const STATUS_INFO = {
-  PENDING:   { label: 'Pendiente',  color: '#f59e0b', bg: '#fffbeb', icon: Clock        },
-  SUBMITTED: { label: 'Entregada',  color: '#3b82f6', bg: '#eff6ff', icon: CheckCircle  },
-  GRADED:    { label: 'Calificada', color: '#22c55e', bg: '#f0fdf4', icon: CheckCircle  },
-  LATE:      { label: 'Tardía',     color: '#f97316', bg: '#fff7ed', icon: AlertCircle  },
-  MISSING:   { label: 'Sin entregar', color: '#ef4444', bg: '#fef2f2', icon: XCircle    },
+  PENDING:   { color: '#f59e0b', bg: '#fffbeb', icon: Clock        },
+  SUBMITTED: { color: '#3b82f6', bg: '#eff6ff', icon: CheckCircle  },
+  GRADED:    { color: '#22c55e', bg: '#f0fdf4', icon: CheckCircle  },
+  LATE:      { color: '#f97316', bg: '#fff7ed', icon: AlertCircle  },
+  MISSING:   { color: '#ef4444', bg: '#fef2f2', icon: XCircle      },
 }
 
 export default function EstudianteActividades() {
+  const t = useTranslations('studentActivities')
+  const locale = useLocale()
   const { user, institution } = useAuthStore()
-  const [submissions, setSubmissions] = useState<SubmissionItem[]>([])
+  const [activities,  setActivities]  = useState<Activity[]>([])
+  const [submissions, setSubmissions] = useState<Submission[]>([])
+  const [openId,      setOpenId]      = useState<string | null>(null)
   const [loading,     setLoading]     = useState(true)
+  const [failed,      setFailed]      = useState(false)
   const [search,      setSearch]      = useState('')
   const [filterStatus, setFilterStatus] = useState('')
 
-
-  useEffect(() => {
-    const load = async () => {
-      if (!user?.id || !institution?.id) { setLoading(false); return }
-      try {
-        const res = await apiClient.get(
-          `/lms/submissions/?student_id=${user.id}&institution_id=${institution.id}`
-        ).catch(() => ({ data: [] }))
-        const list = toSubmissions(res.data)
-        setSubmissions(list)
-      } catch { } finally { setLoading(false) }
-    }
-    load()
+  const load = useCallback(async () => {
+    if (!user?.id || !institution?.id) { setLoading(false); return }
+    try {
+      const [act, sub] = await Promise.all([
+        apiClient.get('/lms/activities/'),
+        apiClient.get(`/lms/submissions/?student_id=${user.id}&institution_id=${institution.id}`),
+      ])
+      setActivities(asList<Activity>(act.data))
+      setSubmissions(asList<Submission>(sub.data))
+      setFailed(false)
+    } catch { setFailed(true) } finally { setLoading(false) }
   }, [user, institution])
 
-  const filtered = submissions.filter(s => {
-    const matchSearch = s.activity_title.toLowerCase().includes(search.toLowerCase()) ||
-      s.course_name.toLowerCase().includes(search.toLowerCase())
-    const matchStatus = !filterStatus || s.status === filterStatus
-    return matchSearch && matchStatus
+  useEffect(() => { load() }, [load])
+
+  // Una fila por actividad visible, más las entregas de semanas que ya no se muestran
+  const byActivity = new Map(submissions.map(s => [s.activity, s]))
+  const rows = [
+    ...activities.map(a => ({
+      id: a.id, activity: a, submission: byActivity.get(a.id),
+      title: a.title, course: a.course_name, closes: a.closes_at,
+    })),
+    ...submissions.filter(s => !activities.some(a => a.id === s.activity)).map(s => ({
+      id: s.id, activity: undefined, submission: s,
+      title: s.activity_title, course: s.course_name, closes: s.activity_closes_at,
+    })),
+  ].map(r => ({
+    ...r,
+    // En los foros se participa publicando: no hay entrega pendiente
+    status: r.submission?.status ?? (r.activity?.type === 'FORUM' ? null : 'PENDING' as const),
+  }))
+
+  const filtered = rows.filter(r => {
+    const matchSearch = r.title.toLowerCase().includes(search.toLowerCase()) ||
+      r.course.toLowerCase().includes(search.toLowerCase())
+    return matchSearch && (!filterStatus || r.status === filterStatus)
   })
 
   const counts = {
-    total:     submissions.length,
-    pending:   submissions.filter(s => s.status === 'PENDING').length,
-    graded:    submissions.filter(s => s.status === 'GRADED').length,
-    missing:   submissions.filter(s => s.status === 'MISSING').length,
+    total:     rows.length,
+    pending:   rows.filter(r => r.status === 'PENDING').length,
+    graded:    rows.filter(r => r.status === 'GRADED').length,
+    missing:   rows.filter(r => r.status === 'MISSING').length,
   }
 
   const isOverdue = (due: string) => new Date(due) < new Date()
+  const open = rows.find(r => r.id === openId)
 
   return (
     <>
@@ -164,16 +188,16 @@ export default function EstudianteActividades() {
 
       <div className="ea">
         <div className="ea-header">
-          <div className="ea-title">Mis Actividades</div>
-          <div className="ea-sub">Seguimiento de tareas y entregas</div>
+          <div className="ea-title">{t('title')}</div>
+          <div className="ea-sub">{t('subtitle')}</div>
         </div>
 
         <div className="ea-stats">
           {[
-            { label: 'Total',       val: counts.total,   color: '#6b8070', bg: 'rgba(29,53,40,.06)', icon: ClipboardList },
-            { label: 'Pendientes',  val: counts.pending, color: '#f59e0b', bg: '#fffbeb',            icon: Clock        },
-            { label: 'Calificadas', val: counts.graded,  color: '#22c55e', bg: '#f0fdf4',            icon: CheckCircle  },
-            { label: 'Sin entregar',val: counts.missing, color: '#ef4444', bg: '#fef2f2',            icon: XCircle      },
+            { label: t('total'), val: counts.total,   color: '#6b8070', bg: 'rgba(29,53,40,.06)', icon: ClipboardList },
+            { label: t('pending'), val: counts.pending, color: '#f59e0b', bg: '#fffbeb',            icon: Clock        },
+            { label: t('gradedPlural'), val: counts.graded,  color: '#22c55e', bg: '#f0fdf4',            icon: CheckCircle  },
+            { label: t('status.MISSING'),val: counts.missing, color: '#ef4444', bg: '#fef2f2',            icon: XCircle      },
           ].map(s => (
             <div key={s.label} className="ea-stat">
               <div className="ea-stat-ico" style={{ background: s.bg }}>
@@ -191,15 +215,15 @@ export default function EstudianteActividades() {
         <div className="ea-toolbar">
           <div className="ea-search">
             <Search size={14} color="#9aab9f" />
-            <input placeholder="Buscar actividad o materia..."
+            <input placeholder={t('search')}
               value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <div className="ea-sel-wrap">
             <select className="ea-sel" value={filterStatus}
               onChange={e => setFilterStatus(e.target.value)}>
-              <option value="">Todos los estados</option>
-              {Object.entries(STATUS_INFO).map(([k, v]) => (
-                <option key={k} value={k}>{v.label}</option>
+              <option value="">{t('allStatuses')}</option>
+              {Object.keys(STATUS_INFO).map(k => (
+                <option key={k} value={k}>{t(`status.${k}`)}</option>
               ))}
             </select>
             <ChevronDown size={13} className="chev" />
@@ -213,48 +237,49 @@ export default function EstudianteActividades() {
         ) : filtered.length === 0 ? (
           <div className="ea-empty">
             <ClipboardList size={40} color="#d1d9d4" />
-            <div>{search || filterStatus ? 'Sin resultados' : 'No hay actividades registradas aún'}</div>
+            <div>{failed ? t('failed') : search || filterStatus ? t('noResults') : t('empty')}</div>
           </div>
         ) : (
           <div className="ea-list">
-            {filtered.map(s => {
-              const st = STATUS_INFO[s.status] ?? STATUS_INFO.PENDING
-              const overdue = s.status === 'PENDING' && isOverdue(s.activity_closes_at)
+            {filtered.map(r => {
+              const st = r.status ? STATUS_INFO[r.status] : { color: '#6b8070', bg: 'rgba(29,53,40,.06)', icon: MessageSquare }
+              const overdue = r.status === 'PENDING' && isOverdue(r.closes)
+              const score = r.submission?.score
               return (
-                <div key={s.id} className="ea-card"
-                  style={{ borderLeft: `3px solid ${st.color}` }}>
+                <button key={r.id} type="button" className="ea-card" disabled={!r.activity}
+                  onClick={() => setOpenId(r.id)}
+                  style={{ borderLeft: `3px solid ${st.color}`, textAlign: 'left', width: '100%', cursor: r.activity ? 'pointer' : 'default' }}>
                   <div className="ea-card-ico" style={{ background: st.bg }}>
                     <st.icon size={18} color={st.color} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="ea-card-title">{s.activity_title}</div>
-                    <div className="ea-card-subject">
-                      {s.course_name}
+                    <div className="ea-card-title">{r.title}</div>
+                    <div className="ea-card-subject">{r.course}</div>
+                    <div className="ea-card-due" style={{ color: overdue ? '#ef4444' : '#9aab9f' }}>
+                      <Clock size={11} />
+                      {t('due', { date: new Date(r.closes).toLocaleDateString(locale) })}
+                      {overdue && ` · ${t('overdue')}`}
                     </div>
-                    {s.activity_closes_at && (
-                      <div className="ea-card-due"
-                        style={{ color: overdue ? '#ef4444' : '#9aab9f' }}>
-                        <Clock size={11} />
-                        Entrega: {new Date(s.activity_closes_at).toLocaleDateString('es-CO')}
-                        {overdue && ' · Vencida'}
-                      </div>
-                    )}
                   </div>
                   <span className="ea-badge" style={{ color: st.color, background: st.bg }}>
                     <st.icon size={11} />
-                    {st.label}
+                    {r.status ? t(`status.${r.status}`) : t('forum')}
                   </span>
-                  {s.status === 'GRADED' && s.score !== null && (
-                    <div className="ea-score" style={{ color: s.score >= gradeScale(institution).pass ? '#22c55e' : '#ef4444' }}>
-                      {s.score.toFixed(1)}
+                  {r.status === 'GRADED' && score !== null && score !== undefined && (
+                    <div className="ea-score" style={{ color: Number(score) >= gradeScale(institution).pass ? '#22c55e' : '#ef4444' }}>
+                      {Number(score).toFixed(1)}
                     </div>
                   )}
-                </div>
+                </button>
               )
             })}
           </div>
         )}
       </div>
+      {open?.activity && (
+        <ActivityPanel key={open.id} activity={open.activity} submission={open.submission}
+          onClose={() => setOpenId(null)} onChange={load} />
+      )}
     </>
   )
 }
