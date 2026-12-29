@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** Pantallas de notas, cursos, actividades y entregas con las respuestas tal como las envía la API. */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const get = vi.fn()
@@ -21,6 +22,7 @@ import Cursos from '@/app/(docente)/d-cursos/page'
 import MisNotas from '@/app/(estudiante)/e-notas/page'
 import MisActividades from '@/app/(estudiante)/e-actividades/page'
 import NotasHijo from '@/app/(padre)/p-notas/page'
+import es from '@/messages/es.json'
 import { useAuthStore } from '@/stores/auth.store'
 
 const course = {
@@ -82,7 +84,7 @@ describe('pantallas de lectura', () => {
   })
 
   it('entregas del estudiante', async () => {
-    render(<MisActividades />)
+    render(<NextIntlClientProvider locale="es" messages={es}><MisActividades /></NextIntlClientProvider>)
     expect(await screen.findByText('Ensayo')).toBeTruthy()
     expect(screen.getByText('3.8')).toBeTruthy()
   })
