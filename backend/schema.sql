@@ -74,7 +74,8 @@ CREATE TYPE message_action AS ENUM (
 CREATE TYPE activity_type AS ENUM (
     'FORM',
     'PDF',
-    'FORUM'
+    'FORUM',
+    'TASK'
 );
 
 CREATE TYPE submission_status AS ENUM (
