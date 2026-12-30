@@ -175,9 +175,11 @@ SPECTACULAR_SETTINGS = {
 }
 # EMAIL (Gmail SMTP)
 EMAIL_BACKEND       = env('EMAIL_BACKEND', default='django.core.mail.backends.smtp.EmailBackend')
-EMAIL_HOST          = 'smtp.gmail.com'
-EMAIL_PORT          = 587
+EMAIL_HOST          = env('EMAIL_HOST', default='smtp.gmail.com')
+EMAIL_PORT          = env.int('EMAIL_PORT', default=587)
+EMAIL_TIMEOUT       = 15
 EMAIL_USE_TLS       = True
 EMAIL_HOST_USER     = env('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD')
-DEFAULT_FROM_EMAIL  = f'MINIMU <{env("EMAIL_HOST_USER")}>'
+# Con un proveedor de correo, el usuario SMTP no suele ser la dirección que envía
+DEFAULT_FROM_EMAIL  = env('DEFAULT_FROM_EMAIL', default=f'MINIMU <{env("EMAIL_HOST_USER")}>')
