@@ -9,6 +9,7 @@ Dependencias : djangorestframework, simplejwt, bcrypt, drf-spectacular
 
 from django.conf import settings
 from django.utils import timezone
+from django.db.models import Q
 from django.db import connection, transaction, ProgrammingError, OperationalError
 from django.utils.crypto import constant_time_compare, salted_hmac
 from rest_framework.views import APIView
@@ -25,9 +26,11 @@ import logging
 from datetime import timedelta
 
 from .authentication import is_suspended
+from .tokens import COOKIE, drop_refresh_cookie, move_refresh_to_cookie, wants_cookie
 from .models import User
 from .emails import (
     send_otp_email as _send_otp_email, send_reset_email as _send_reset_email,
+    send_activation_email as _send_activation_email,
     SUPPORTED_LANGUAGES, SUPPORTED_THEMES,
 )
 from .serializers import LoginSerializer, TOTPVerifySerializer
@@ -216,18 +219,21 @@ class LoginView(APIView):
 class LogoutView(APIView):
     """Cierre de sesión."""
 
+    # Quien presenta el refresh puede revocarlo, aunque su token de acceso ya no esté
+    permission_classes = [AllowAny]
+
     @extend_schema(summary='Logout', request=None, responses={200: OpenApiTypes.OBJECT}, tags=['auth'])
     def post(self, request):
         """Invalida el token de refresco recibido, si viene en la petición."""
         from rest_framework_simplejwt.tokens import RefreshToken, TokenError
-        refresh_token = request.data.get('refresh')
+        refresh_token = request.data.get('refresh') or (wants_cookie(request) and request.COOKIES.get(COOKIE))
         if refresh_token:
             try:
                 token = RefreshToken(refresh_token)
                 token.blacklist()
             except TokenError:
-                return Response({'error': 'Token inválido'}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({'message': 'Sesión cerrada'})
+                return drop_refresh_cookie(Response({'error': 'Token inválido'}, status=status.HTTP_400_BAD_REQUEST))
+        return drop_refresh_cookie(Response({'message': 'Sesión cerrada'}))
 
 
 class TOTPSetupView(APIView):
@@ -305,13 +311,13 @@ class TOTPVerifyView(APIView):
             _discard_codes(user_id)
             User.objects.filter(pk=user.pk).update(failed_attempts=0, locked_until=None)
 
-        return Response({
+        return move_refresh_to_cookie(request, Response({
             **_build_tokens(user),
             'user': {
                 'id': str(user.id), 'name': user.name, 'email': user.email, 'role': user.role,
                 'language': user.language, 'theme': user.theme,
             }
-        })
+        }))
 
 
 class UserListView(APIView):
@@ -321,7 +327,20 @@ class UserListView(APIView):
 
     def get(self, request):
         """Lista todos los usuarios, del más reciente al más antiguo."""
-        users = User.objects.all().order_by('-created_at')
+        users = User.objects.all().order_by('-created_at', 'pk')
+        search = request.query_params.get('search', '').strip()
+        if search:
+            users = users.filter(Q(name__icontains=search) | Q(email__icontains=search))
+        if request.query_params.get('role'):
+            users = users.filter(role=request.query_params['role'])
+        total = users.count()
+        if 'page_size' in request.query_params:
+            try:
+                size = min(max(1, int(request.query_params['page_size'])), 200)
+                start = (max(1, int(request.query_params.get('page', 1))) - 1) * size
+            except ValueError:
+                size, start = 20, 0
+            users = users[start:start + size]
         data = [
             {
                 'id':           str(u.id),
@@ -337,7 +356,7 @@ class UserListView(APIView):
             }
             for u in users
         ]
-        return Response(data)
+        return Response(data, headers={'X-Total-Count': str(total)})
 
     def post(self, request):
         """Crea un usuario con cualquier rol; exige correo único y contraseña de al menos 8 caracteres."""
@@ -550,10 +569,20 @@ class UserPasswordResetView(APIView):
         return _send_reset_link(user) or Response({'message': 'Enlace enviado'})
 
 
-def _send_reset_link(user):
+def unusable_password():
+    """Huella de una clave que nadie conoce: la cuenta no sirve hasta que su dueño elija la suya."""
+    return bcrypt_lib.hashpw(secrets.token_urlsafe(32).encode(), bcrypt_lib.gensalt(12)).decode()
+
+
+def send_activation(user):
+    """Manda el enlace de primer acceso. Indica si salió el correo."""
+    return _send_reset_link(user, timedelta(days=3), _send_activation_email) is None
+
+
+def _send_reset_link(user, duration=timedelta(hours=1), send=None):
     """Crea un enlace de un solo uso y lo envía. Devuelve la respuesta de error, o None si salió bien."""
     token      = secrets.token_urlsafe(32)
-    expires_at = timezone.now() + timedelta(hours=1)
+    expires_at = timezone.now() + duration
 
     try:
         with connection.cursor() as cursor:
@@ -576,7 +605,7 @@ def _send_reset_link(user):
     reset_url = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={token}"
 
     try:
-        _send_reset_email(user.email, user.name, reset_url, user.language)
+        (send or _send_reset_email)(user.email, user.name, reset_url, user.language)
     except Exception as exc:
         # Loguear internamente, nunca exponer detalles SMTP al cliente
         logger.error('Error enviando reset email a %s: %s', user.email, exc)
@@ -618,7 +647,7 @@ class PasswordResetRequestView(APIView):
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT 1 FROM password_reset_token WHERE user_id = %s AND used = FALSE "
-                "AND expires_at > NOW() + INTERVAL '58 minutes'",
+                "AND created_at > NOW() - INTERVAL '2 minutes'",
                 [str(user.id)],
             )
             if cursor.fetchone():

@@ -305,3 +305,25 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Menú lateral: todo sale de --abre (1 abierto, 0 contraído), así que una sola
+   transición mueve el ancho, el margen, los textos y el brillo de los iconos.
+   --------------------------------------------------------------------------- */
+@property --abre { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+.menu-marco { transition: --abre 240ms ease; }
+.menu-texto { opacity: var(--abre); white-space: nowrap; }
+.menu-extra { max-height: calc(var(--abre) * 12rem); opacity: var(--abre); overflow: hidden; }
+.menu-giro { rotate: calc((1 - var(--abre)) * 180deg); }
+
+/* El trazo pesa como el asta del texto SemiBold a 14px */
+.menu-lateral nav svg, .menu-lateral .menu-giro { stroke-width: 1.75px; }
+.menu-lateral nav svg *, .menu-lateral .menu-giro * { vector-effect: non-scaling-stroke; }
+
+/* Con el nombre al lado el icono acompaña; contraído es lo único que hay */
+.menu-icono { opacity: calc(1 - var(--abre) * 0.4); }
+.menu-item:hover .menu-icono,
+.menu-item[aria-current="page"] .menu-icono { opacity: calc(1 - var(--abre) * 0.15); }
+
+@media (prefers-reduced-motion: reduce) { .menu-marco { transition: none; } }

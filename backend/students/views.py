@@ -13,22 +13,21 @@ import logging
 import openpyxl
 from django.db import transaction
 from django.utils import timezone
-from django.core.mail import send_mail
-from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
+from django.db.models import Q
+from config.pagination import listing
+from accounts.views import send_activation, unusable_password
 from .models import Parent, Student, StudentImport
 from .serializers import ParentSerializer, StudentSerializer, StudentImportSerializer
 from accounts.models import User
 from institutions.models import Institution, StaffMembership
 from institutions.serializers import InstitutionSerializer
-from config.passwords import generate_temp_password
-from config.permissions import IsStaff, IsAdmin, IsStaffOrParent, IsStudent
-import bcrypt as bcrypt_lib
+from config.permissions import IsDirector, IsStaff, IsAdmin, IsStaffOrParent, IsStudent
 from academic.models import Grade as AcademicGrade, Group as AcademicGroup
 from config.tenancy import first_or_none, require_institution, scope, taught_students
 
@@ -102,12 +101,16 @@ class StudentListView(APIView):
         if course_id:
             # Course → group (FK), Student → group (FK): filtrar por el grupo del curso
             qs = qs.filter(group__course__id=course_id)
+        search = request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(Q(user__name__icontains=search) | Q(user__email__icontains=search)
+                           | Q(document_number__icontains=search))
 
-        return Response(StudentSerializer(qs, many=True).data)
+        return listing(request, qs.order_by('user__name', 'pk'), StudentSerializer)
 
     def post(self, request):
         """
-        Crea el estudiante con una contraseña temporal. Requiere grado y grupo.
+        Crea el estudiante y le envía el enlace para elegir su contraseña. Requiere grado y grupo.
         """
         name = request.data.get('name', '').strip()
         email = request.data.get('email', '').strip()
@@ -168,18 +171,12 @@ class StudentListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        temp_password = generate_temp_password()
-        hashed = bcrypt_lib.hashpw(
-            temp_password.encode('utf-8'),
-            bcrypt_lib.gensalt(12)
-        ).decode('utf-8')
-
         # El padre se vincula después, con su correo real
         with transaction.atomic():
             student_user = User.objects.create(
                 name=name,
                 email=email,
-                password=hashed,
+                password=unusable_password(),
                 role='STUDENT',
                 is_active=True,
             )
@@ -191,36 +188,11 @@ class StudentListView(APIView):
                 group_id=group_id,
             )
 
-        try:
-            send_mail(
-                subject='Tus credenciales de acceso a MINIMU',
-                message=f"""Hola {name},
-
-Tu cuenta en MINIMU ha sido creada correctamente.
-
-Rol: Estudiante
-Correo: {email}
-Contraseña temporal: {temp_password}
-
-Accede aquí:
-{settings.FRONTEND_URL.rstrip('/')}/login
-
-Por seguridad, debes cambiar esta contraseña en tu primer inicio de sesión.
-
-Equipo MINIMU
-""",
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
-                fail_silently=False,
-            )
-        except Exception as e:
-            logger.error('Error enviando correo a estudiante %s: %s', email, str(e))
-
         return Response({
             'id': str(student.user.id),
             'name': student_user.name,
             'email': student_user.email,
-            'temp_password': temp_password,
+            'activation_sent': send_activation(student_user),
         }, status=status.HTTP_201_CREATED)
 
 
@@ -248,6 +220,29 @@ class StudentDetailView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         return Response(StudentSerializer(student).data)
+
+    def patch(self, request, pk):
+        """Cambia nombre, documento, grado o grupo. Requiere rol director o superior."""
+        if not IsDirector().has_permission(request, self):
+            return Response({'error': 'No autorizado'}, status=status.HTTP_403_FORBIDDEN)
+        student = first_or_none(scope(Student.objects.select_related('user'), request.user), pk)
+        if student is None:
+            return Response({'error': 'Estudiante no encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        name = str(request.data.get('name') or student.user.name).strip()
+        document = str(request.data.get('document_number') or student.document_number).strip()
+        grade_id = request.data.get('grade_id') or student.grade_id
+        group_id = request.data.get('group_id') or student.group_id
+        if not _placement_is_valid(student.institution, grade_id, group_id):
+            return Response({'error': 'El grado o el grupo no pertenecen a la institución'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if Student.objects.filter(institution=student.institution, document_number=document).exclude(pk=pk).exists():
+            return Response({'error': 'Ya existe un estudiante con ese documento'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            User.objects.filter(pk=student.user_id).update(name=name)
+            Student.objects.filter(pk=pk).update(document_number=document, grade_id=grade_id, group_id=group_id)
+        fresh = Student.objects.select_related('user', 'parent__user', 'group', 'grade').get(pk=pk)
+        return Response(StudentSerializer(fresh).data)
 
 
 class StudentImportView(APIView):
@@ -425,7 +420,7 @@ class StudentParentLinkView(APIView):
             )
 
         try:
-            student = scope(Student.objects.select_related('user'), request.user).get(pk=pk)
+            scope(Student.objects.select_related('user'), request.user).get(pk=pk)
         except Student.DoesNotExist:
             return Response(
                 {'error': 'Estudiante no encontrado'},
@@ -433,20 +428,13 @@ class StudentParentLinkView(APIView):
             )
 
         parent_created = False
-        temp_password = None
 
         parent_user = User.objects.find_by_email(parent_email)
         if parent_user is None:
-            temp_password = generate_temp_password()
-            hashed = bcrypt_lib.hashpw(
-                temp_password.encode('utf-8'),
-                bcrypt_lib.gensalt(12)
-            ).decode('utf-8')
-
             parent_user = User.objects.create(
                 name=parent_name,
                 email=parent_email,
-                password=hashed,
+                password=unusable_password(),
                 role='PARENT',
                 is_active=True,
             )
@@ -467,35 +455,7 @@ class StudentParentLinkView(APIView):
 
         Student.objects.filter(pk=pk).update(parent=parent)
 
-        email_sent = False
-        if parent_created and temp_password:
-            try:
-                send_mail(
-                    subject='Tus credenciales de acceso a MINIMU',
-                    message=f"""Hola {parent_name},
-
-Tu cuenta en MINIMU ha sido creada correctamente.
-
-Rol: Padre de familia
-Correo: {parent_email}
-Contraseña temporal: {temp_password}
-
-Accede aquí:
-{settings.FRONTEND_URL.rstrip('/')}/login
-
-Has sido vinculado al estudiante: {student.user.name}
-
-Por seguridad, debes cambiar esta contraseña en tu primer inicio de sesión.
-
-Equipo MINIMU
-""",
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[parent_email],
-                    fail_silently=False,
-                )
-                email_sent = True
-            except Exception as e:
-                logger.error('Error enviando correo a padre %s: %s', parent_email, str(e))
+        email_sent = send_activation(parent_user) if parent_created else False
 
         return Response({
             'message': 'Padre vinculado correctamente.',

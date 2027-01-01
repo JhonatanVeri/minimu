@@ -18,6 +18,8 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
+from django.db.models import OuterRef, Subquery
+from config.pagination import listing
 from .models import (
     Conversation, DirectMessage, Channel, ChannelMessage,
     MessageReadDirect, MessageReadChannel, ChannelMember,
@@ -86,8 +88,11 @@ class ConversationListView(APIView):
         """Lista las conversaciones del usuario autenticado, de la más reciente a la más antigua."""
         qs = Conversation.objects.filter(
             Q(user_a=request.user) | Q(user_b=request.user)
-        ).select_related('user_a', 'user_b').order_by('-last_message_at')
-        return Response(ConversationSerializer(qs, many=True).data)
+        ).select_related('user_a', 'user_b').order_by('-last_message_at').annotate(
+            last_body=Subquery(DirectMessage.objects.filter(
+                conversation=OuterRef('pk'), is_deleted=False).order_by('-sent_at').values('body')[:1])
+        )
+        return listing(request, qs, ConversationSerializer)
 
     @extend_schema(
         summary='Crear conversación 1:1',
@@ -153,7 +158,7 @@ class DirectMessageListView(APIView):
         qs = DirectMessage.objects.filter(
             conversation_id=conversation_id, is_deleted=False, expires_at__gt=timezone.now()
         ).select_related('sender').order_by('sent_at')
-        return Response(DirectMessageSerializer(qs, many=True).data)
+        return listing(request, qs, DirectMessageSerializer, newest_by='sent_at')
 
     @extend_schema(
         summary='Enviar mensaje directo',
@@ -326,7 +331,7 @@ class ChannelMessageListView(APIView):
         qs = ChannelMessage.objects.filter(
             channel_id=channel_id, is_deleted=False
         ).select_related('sender').order_by('sent_at')
-        return Response(ChannelMessageSerializer(qs, many=True).data)
+        return listing(request, qs, ChannelMessageSerializer, newest_by='sent_at')
 
     @extend_schema(
         summary='Enviar mensaje al canal',

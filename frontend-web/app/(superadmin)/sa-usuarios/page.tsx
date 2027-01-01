@@ -1,5 +1,6 @@
 'use client'
 
+import { VerMas, PAGE } from '@/components/shared/ver-mas'
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
 import { Search, RefreshCw, ShieldOff, Shield, Loader2 } from 'lucide-react'
@@ -33,29 +34,30 @@ export default function UsuariosPage() {
   const [search, setSearch]     = useState('')
   const [roleFilter, setRoleFilter] = useState('ALL')
   const [acting, setActing]     = useState<string | null>(null)
+  const [limit, setLimit]       = useState(PAGE)
+  const [total, setTotal]       = useState(0)
 
   const fetchUsers = async () => {
-    setLoading(true)
     try {
-      const { data } = await apiClient.get('/auth/users/')
+      // El servidor filtra: la búsqueda alcanza también a quien no está en la primera página
+      const { data, headers } = await apiClient.get('/auth/users/', {
+        params: { page_size: limit, search: search || undefined, role: roleFilter === 'ALL' ? undefined : roleFilter },
+      })
       setUsers(data)
+      setTotal(Number(headers['x-total-count'] ?? data.length))
     } catch { /* ok */ } finally { setLoading(false) }
   }
 
-  useEffect(() => { fetchUsers() }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchUsers() }, [search, roleFilter, limit])
 
-  const filtered = users.filter((u) => {
-    const matchSearch = u.name.toLowerCase().includes(search.toLowerCase()) ||
-                        u.email.toLowerCase().includes(search.toLowerCase())
-    const matchRole   = roleFilter === 'ALL' || u.role === roleFilter
-    return matchSearch && matchRole
-  })
+  const filtered = users
 
   const handleResetPassword = async (userId: string) => {
     setActing(userId)
     try {
       await apiClient.post(`/auth/users/${userId}/reset-password/`)
-      alert('Contraseña restablecida. El usuario recibirá instrucciones.')
+      alert('Enlace enviado. El usuario elegirá su contraseña.')
     } catch { alert('Error al restablecer contraseña') }
     finally { setActing(null) }
   }
@@ -164,7 +166,7 @@ export default function UsuariosPage() {
           <div>
             <div className="usr-title">Usuarios</div>
             <div className="usr-sub">
-              {loading ? '...' : `${filtered.length} de ${users.length} usuarios`}
+              {loading ? '...' : `${users.length} de ${total} usuarios`}
             </div>
           </div>
           <div className="usr-controls">
@@ -311,6 +313,7 @@ export default function UsuariosPage() {
               </tbody>
             </table>
           )}
+          <VerMas count={users.length} limit={limit} onMore={() => setLimit(limit + PAGE)} />
         </div>
       </div>
     </>

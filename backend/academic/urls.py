@@ -3,7 +3,7 @@ from .views import (
     AcademicPeriodListView, AcademicPeriodDetailView,
     GradeListView, GradeDetailView,
     GroupListView, GroupDetailView,
-    SubjectListView, CourseListView,
+    SubjectListView, SubjectDetailView, CourseListView, CourseDetailView,
 )
 
 urlpatterns = [
@@ -15,4 +15,6 @@ urlpatterns = [
     path('groups/<uuid:pk>/',  GroupDetailView.as_view(),          name='group-detail'),
     path('subjects/',          SubjectListView.as_view(),          name='subject-list'),
     path('courses/',           CourseListView.as_view(),           name='course-list'),
+    path('subjects/<uuid:pk>/', SubjectDetailView.as_view(),      name='subject-detail'),
+    path('courses/<uuid:pk>/',  CourseDetailView.as_view(),       name='course-detail'),
 ]

@@ -16,7 +16,6 @@ import { useHydrated } from '@/lib/hooks/use-hydrated'
 import { useLocalStorageState } from '@/lib/hooks/use-local-storage-state'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
 import { SidebarContent, type SidebarBrand } from './shell-sidebar'
 import {
   Breadcrumbs,
@@ -80,11 +79,10 @@ export function AppShell({ shell, children, sidebarExtra }: AppShellProps) {
 
   const handleLogout = () => void signOut()
 
-  const sbw = collapsed ? '5.5rem' : '17.5rem'
-
   return (
     <TooltipProvider>
-      <div className="min-h-dvh" style={{ ['--sbw' as string]: sbw }}>
+      {/* Todo el menú y el margen del contenido salen de --abre */}
+      <div className="menu-marco min-h-dvh" style={{ ['--abre' as string]: collapsed ? 0 : 1 }}>
         <a
           href="#main"
           className="tw-scope sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:shadow-lg"
@@ -94,10 +92,7 @@ export function AppShell({ shell, children, sidebarExtra }: AppShellProps) {
 
         {/* Barra lateral (escritorio) */}
         <aside
-          className={cn(
-            'tw-scope glass-strong fixed top-3 bottom-3 left-3 z-40 hidden rounded-xl p-3 transition-[width] duration-200 lg:block',
-            collapsed ? 'w-[4.5rem]' : 'w-64'
-          )}
+          className="tw-scope glass-strong fixed top-3 bottom-3 left-3 z-40 hidden w-[calc(4.5rem+var(--abre)*11.5rem)] rounded-xl p-3 lg:block"
         >
           <SidebarContent
             brand={brand}
@@ -127,7 +122,7 @@ export function AppShell({ shell, children, sidebarExtra }: AppShellProps) {
           </SheetContent>
         </Sheet>
 
-        <div className="flex min-h-dvh flex-col transition-[padding] duration-200 lg:pl-[calc(var(--sbw)+0.75rem)]">
+        <div className="flex min-h-dvh flex-col lg:pl-[calc(6.25rem+var(--abre)*12rem)]">
           <header className="tw-scope glass sticky top-3 z-30 mx-3 mt-3 flex h-14 items-center gap-1 rounded-xl px-2 sm:px-3 lg:mr-3 lg:ml-3">
             <MenuButton onClick={() => setDrawer(true)} label={t('openMenu')} />
             <Breadcrumbs items={crumbs} />

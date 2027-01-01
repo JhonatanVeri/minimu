@@ -1,5 +1,7 @@
 'use client'
 
+import { VerMas, PAGE } from '@/components/shared/ver-mas'
+import { RowEditor } from '@/components/shared/row-editor'
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
 import {
@@ -33,6 +35,8 @@ export default function EstudiantesPage() {
   const [groups, setGroups] = useState<Group[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [limit, setLimit] = useState(PAGE)
+  const [total, setTotal] = useState(0)
 
   const [showModal, setShowModal] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -59,15 +63,15 @@ export default function EstudiantesPage() {
   const setP = (k: string, v: string) => setParentForm(p => ({ ...p, [k]: v }))
 
   const load = async () => {
-    setLoading(true)
     try {
       const instId = useAuthStore.getState().institution?.id
       const [sRes, gRes, grRes] = await Promise.all([
-        apiClient.get(`/students/?institution_id=${instId}`),
+        apiClient.get(`/students/?institution_id=${instId}`, { params: { page_size: limit, search: search || undefined } }),
         apiClient.get(`/academic/grades/?institution_id=${instId}`),
         apiClient.get(`/academic/groups/?institution_id=${instId}`),
       ])
       setStudents(Array.isArray(sRes.data) ? sRes.data : [])
+      setTotal(Number(sRes.headers?.['x-total-count'] ?? sRes.data.length))
       setGrades(Array.isArray(gRes.data) ? gRes.data : [])
       setGroups(Array.isArray(grRes.data) ? grRes.data : [])
     } catch {
@@ -76,16 +80,11 @@ export default function EstudiantesPage() {
     }
   }
 
-  useEffect(() => { load() }, [])
+  // load lee search y limit de este mismo render
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [search, limit])
 
-  const filtered = students.filter(s => {
-    const q = search.toLowerCase()
-    return (
-      s.name?.toLowerCase().includes(q) ||
-      s.email?.toLowerCase().includes(q) ||
-      s.document_number?.toLowerCase().includes(q)
-    )
-  })
+  const filtered = students
 
   const handleSave = async () => {
     if (!form.name || !form.email) {
@@ -320,7 +319,7 @@ export default function EstudiantesPage() {
           <div>
             <div className="est-title">Estudiantes</div>
             <div className="est-sub">
-              {loading ? '...' : `${students.length} estudiante${students.length !== 1 ? 's' : ''} registrado${students.length !== 1 ? 's' : ''}`}
+              {loading ? '...' : `${total} estudiante${total !== 1 ? 's' : ''} registrado${total !== 1 ? 's' : ''}`}
             </div>
           </div>
           <button className="est-btn-new" onClick={() => { setShowModal(true); setError('') }}>
@@ -359,6 +358,7 @@ export default function EstudiantesPage() {
                   <th>Grupo</th>
                   <th>Padre / Acudiente</th>
                   <th>Matrícula</th>
+                  <th><span style={{ position:'absolute', left:-9999 }}>Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -390,11 +390,27 @@ export default function EstudiantesPage() {
                     <td style={{ color:'#9aab9f', fontSize:12 }}>
                       {s.enrolled_at ? new Date(s.enrolled_at).toLocaleDateString('es-CO') : '—'}
                     </td>
+                    <td>
+                      <RowEditor
+                        label={s.name}
+                        fields={[
+                          { key: 'name', label: 'Nombre', value: s.name },
+                          { key: 'document_number', label: 'Documento', value: s.document_number ?? '' },
+                          { key: 'group_id', label: 'Grupo', value: '', options: groups.map(g => ({ value: g.id, label: g.name })) },
+                        ]}
+                        onSave={async (values) => {
+                          const group = groups.find(g => g.id === values.group_id) as { grade?: string } | undefined
+                          await apiClient.patch(`/students/${s.user}/`, { ...values, group_id: values.group_id || undefined, grade_id: group?.grade })
+                          await load()
+                        }}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
+          <VerMas count={students.length} limit={limit} onMore={() => setLimit(limit + PAGE)} />
         </div>
       </div>
 

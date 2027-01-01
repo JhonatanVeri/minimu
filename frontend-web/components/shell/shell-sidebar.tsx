@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { ChevronsLeft } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { isActivePath, type NavItem } from './nav-config'
@@ -17,7 +17,7 @@ export interface SidebarBrand {
 function BrandBlock({ brand, collapsed }: { brand: SidebarBrand; collapsed: boolean }) {
   const initial = brand.name[0]?.toUpperCase() ?? 'M'
   return (
-    <div className={cn('flex items-center gap-3 px-1', collapsed && 'justify-center')}>
+    <div className="flex items-center gap-3 px-0.5">
       <span
         aria-hidden
         className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md text-lg font-extrabold text-white shadow-sm"
@@ -30,14 +30,12 @@ function BrandBlock({ brand, collapsed }: { brand: SidebarBrand; collapsed: bool
           initial
         )}
       </span>
-      {!collapsed && (
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm leading-tight font-extrabold text-foreground">{brand.name}</span>
-          <span className="mt-0.5 w-fit rounded-full bg-accent/20 px-2 py-0.5 text-[11px] leading-tight font-bold text-foreground">
-            {brand.roleLabel}
-          </span>
+      <span className="menu-texto flex min-w-0 flex-col" aria-hidden={collapsed}>
+        <span className="truncate text-sm leading-tight font-extrabold text-foreground">{brand.name}</span>
+        <span className="mt-0.5 w-fit rounded-full bg-accent/20 px-2 py-0.5 text-[11px] leading-tight font-bold text-foreground">
+          {brand.roleLabel}
         </span>
-      )}
+      </span>
     </div>
   )
 }
@@ -62,8 +60,7 @@ function NavLink({
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? label : undefined}
       className={cn(
-        'group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-        collapsed && 'justify-center px-0',
+        'menu-item group relative flex min-h-11 items-center gap-3 rounded-md px-[15px] text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
         active
           ? 'bg-[var(--color-sidebar-active)] text-foreground'
           : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
@@ -74,10 +71,9 @@ function NavLink({
       )}
       <item.icon
         aria-hidden
-        className={cn('size-[18px] shrink-0', active && 'text-ring')}
-        strokeWidth={active ? 2.4 : 1.9}
+        className={cn('menu-icono size-[18px] shrink-0', active && 'text-ring')}
       />
-      {!collapsed && <span className="truncate">{label}</span>}
+      <span className="menu-texto">{label}</span>
     </Link>
   )
 
@@ -113,12 +109,12 @@ export function SidebarContent({
   const ts = useTranslations('shell')
 
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="menu-lateral flex h-full flex-col gap-4 overflow-hidden">
       <BrandBlock brand={brand} collapsed={collapsed} />
 
-      {extra && !collapsed && <div>{extra}</div>}
+      {extra && <div className="menu-extra" inert={collapsed}>{extra}</div>}
 
-      <nav aria-label={ts('menuLabel')} className="flex-1 overflow-y-auto">
+      <nav aria-label={ts('menuLabel')} className="flex-1 overflow-x-hidden overflow-y-auto">
         <ul className="flex flex-col gap-1">
           {items.map((item) => (
             <li key={item.href}>
@@ -141,12 +137,11 @@ export function SidebarContent({
           aria-label={collapsed ? ts('expand') : ts('collapse')}
           aria-expanded={!collapsed}
           className={cn(
-            'flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-muted-foreground outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-            collapsed && 'justify-center px-0'
+            'menu-item flex min-h-11 items-center gap-3 rounded-md px-[15px] text-sm font-semibold text-muted-foreground outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
           )}
         >
-          {collapsed ? <ChevronsRight className="size-[18px]" aria-hidden /> : <ChevronsLeft className="size-[18px]" aria-hidden />}
-          {!collapsed && <span>{ts('collapse')}</span>}
+          <ChevronsLeft className="menu-icono menu-giro size-[18px] shrink-0" aria-hidden />
+          <span className="menu-texto">{ts('collapse')}</span>
         </button>
       )}
     </div>

@@ -18,11 +18,11 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
-import bcrypt as bcrypt_lib
 
+from config.pagination import listing
+from accounts.views import send_activation, unusable_password
 from .models import InstitutionRequest
 from .serializers import InstitutionRequestSerializer, InstitutionRequestReviewSerializer
-from config.passwords import generate_temp_password
 from config.permissions import IsSuperAdmin
 
 
@@ -57,7 +57,7 @@ class InstitutionRequestListView(APIView):
         qs = InstitutionRequest.objects.all().order_by('-created_at')
         if status_filter:
             qs = qs.filter(status=status_filter.upper())
-        return Response(InstitutionRequestSerializer(qs, many=True).data)
+        return listing(request, qs, InstitutionRequestSerializer)
 
     @extend_schema(
         summary='Solicitar registro de institución',
@@ -126,13 +126,6 @@ class InstitutionRequestReviewView(APIView):
         if Institution.objects.filter(nit=inst_request.nit).exists():
             return Response({'error': 'Ya existe una institución con ese NIT.'}, status=status.HTTP_409_CONFLICT)
 
-        # Contraseña temporal
-        temp_password = generate_temp_password()
-        hashed = bcrypt_lib.hashpw(
-            temp_password.encode('utf-8'),
-            bcrypt_lib.gensalt(12)
-        ).decode('utf-8')
-
         with transaction.atomic():
             # Crear institución
             institution = Institution.objects.create(
@@ -161,7 +154,7 @@ class InstitutionRequestReviewView(APIView):
             rector = User.objects.create(
                 name         = inst_request.rector_name,
                 email        = inst_request.rector_email,
-                password     = hashed,
+                password     = unusable_password(),
                 role         = 'RECTOR',
                 is_active    = True,
                 requires_2fa = True,
@@ -186,5 +179,5 @@ class InstitutionRequestReviewView(APIView):
             'message':        'Institución creada correctamente.',
             'institution_id': str(institution.id),
             'rector_email':   inst_request.rector_email,
-            'temp_password':  temp_password,
+            'activation_sent': send_activation(rector),
         })

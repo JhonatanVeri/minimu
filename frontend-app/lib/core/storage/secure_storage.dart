@@ -2,7 +2,7 @@
 // Archivo      : lib/core/storage/secure_storage.dart
 // Descripción  : Abstracción de almacenamiento seguro para tokens JWT y datos
 //                de sesión. Usa flutter_secure_storage en Android/iOS y
-//                shared_preferences en Web (sin Keychain/Keystore disponible).
+//                en Web los tokens quedan en memoria (sin Keychain/Keystore).
 // Autor        : Jhonatan Vera
 // Creado       : 2026-05-25
 // Modificado   : 2026-05-25
@@ -33,6 +33,10 @@ class SecureStorage {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
 
+  // En web no hay almacén cifrado: los tokens viven solo mientras la pestaña está abierta
+  static String? _webAccess;
+  static String? _webRefresh;
+
   static const _keyAccess = 'access_token';
   static const _keyRefresh = 'refresh_token';
   static const _keyUser = 'user_json';
@@ -45,9 +49,12 @@ class SecureStorage {
     required String refresh,
   }) async {
     if (kIsWeb) {
+      _webAccess = access;
+      _webRefresh = refresh;
+      // Borra los que hayan guardado versiones anteriores
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_keyAccess, access);
-      await prefs.setString(_keyRefresh, refresh);
+      await prefs.remove(_keyAccess);
+      await prefs.remove(_keyRefresh);
     } else {
       await Future.wait([
         _storage.write(key: _keyAccess, value: access),
@@ -77,18 +84,12 @@ class SecureStorage {
   // ── read ───────────────────────────────────────────────────────────────────
 
   static Future<String?> getAccessToken() async {
-    if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_keyAccess);
-    }
+    if (kIsWeb) return _webAccess;
     return _storage.read(key: _keyAccess);
   }
 
   static Future<String?> getRefreshToken() async {
-    if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_keyRefresh);
-    }
+    if (kIsWeb) return _webRefresh;
     return _storage.read(key: _keyRefresh);
   }
 
@@ -112,6 +113,7 @@ class SecureStorage {
 
   static Future<void> clear() async {
     if (kIsWeb) {
+      _webAccess = _webRefresh = null;
       final prefs = await SharedPreferences.getInstance();
       await Future.wait([
         prefs.remove(_keyAccess),

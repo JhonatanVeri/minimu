@@ -14,6 +14,7 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
+from config.pagination import listing
 from .models import NotificationLog
 from .serializers import NotificationLogSerializer
 from config.permissions import IsAdmin, IsStaffOrStudent
@@ -62,9 +63,7 @@ class NotificationLogListView(APIView):
         if success is not None:
             qs = qs.filter(success=(success.lower() == 'true'))
 
-        return Response(
-            NotificationLogSerializer(qs.order_by('-sent_at'), many=True).data
-        )
+        return listing(request, qs.order_by('-sent_at', 'pk'), NotificationLogSerializer)
 
     @extend_schema(
         summary='Registrar notificación',

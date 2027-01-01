@@ -26,6 +26,8 @@ class ConversationSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'created_at', 'last_message_at']
 
     def get_last_message_body(self, obj):
+        if hasattr(obj, 'last_body'):
+            return obj.last_body
         msg = obj.messages.filter(is_deleted=False).order_by('-sent_at').first()
         return msg.body if msg else None
 

@@ -227,11 +227,9 @@ class _AddStaffDialog extends StatefulWidget {
 class _AddStaffDialogState extends State<_AddStaffDialog> {
   final _name = TextEditingController();
   final _email = TextEditingController();
-  final _password = TextEditingController();
   String _role = 'TEACHER';
   bool _loading = false;
   String? _error;
-  bool _obscure = true;
 
   static const _roles = [
     ('TEACHER', 'Docente'),
@@ -243,7 +241,6 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
   void dispose() {
     _name.dispose();
     _email.dispose();
-    _password.dispose();
     super.dispose();
   }
 
@@ -279,22 +276,8 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
               keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _password,
-              obscureText: _obscure,
-              decoration: InputDecoration(
-                labelText: 'Contraseña inicial *',
-                prefixIcon: const Icon(Icons.lock_outline, size: 18),
-                suffixIcon: IconButton(
-                  icon: Icon(_obscure
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                      size: 18),
-                  onPressed: () =>
-                      setState(() => _obscure = !_obscure),
-                ),
-              ),
-            ),
+            const Text('Recibirá un correo para elegir su contraseña.',
+                style: TextStyle(fontSize: 12)),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _role,
@@ -341,11 +324,10 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
   Future<void> _submit() async {
     final name = _name.text.trim();
     final email = _email.text.trim();
-    final pw = _password.text.trim();
 
-    if (name.isEmpty || email.isEmpty || pw.isEmpty) {
+    if (name.isEmpty || email.isEmpty) {
       setState(
-          () => _error = 'Nombre, correo y contraseña son obligatorios');
+          () => _error = 'Nombre y correo son obligatorios');
       return;
     }
     setState(() {
@@ -357,7 +339,6 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
         'institution': widget.institutionId,
         'name': name,
         'email': email,
-        'password': pw,
         'role': _role,
       });
       if (mounted) Navigator.pop(context);

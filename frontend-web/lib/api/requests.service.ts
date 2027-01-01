@@ -45,7 +45,7 @@ export const requestsService = {
       message: string
       institution_id: string
       rector_email: string
-      temp_password: string
+      activation_sent: boolean
     }>(`/solicitudes/${id}/review/`, { action: 'approve' })
     return data
   },

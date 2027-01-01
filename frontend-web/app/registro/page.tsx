@@ -8,9 +8,9 @@
  *               pasan a texto libre para no bloquear la solicitud.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertTriangle,
   BookOpen,
@@ -34,12 +34,9 @@ import { AuthLogo, FormError, Stepper, SubmitButton } from '@/components/auth/au
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import { countryList } from '@/lib/countries'
 type Step = 1 | 2 | 3 | 4
 type Errors = Record<string, string>
-interface Country {
-  name: { common: string }
-  cca2: string
-}
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/
 const PERIODS = [
@@ -59,9 +56,8 @@ export default function RegistroPage() {
   const [errors, setErrors] = useState<Errors>({})
   const [success, setSuccess] = useState(false)
 
-  const [countries, setCountries] = useState<{ code: string; name: string }[]>([])
-  const [cities, setCities] = useState<string[]>([])
-  const [loadingCities, setLoadingCities] = useState(false)
+  const locale = useLocale()
+  const countries = useMemo(() => countryList(locale), [locale])
 
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -73,7 +69,7 @@ export default function RegistroPage() {
     rector_email: '',
     rector_phone: '',
     city: '',
-    country: '',
+    country:  'Colombia',
     primary_color: '#2E5E1E',
     secondary_color: '#C9A84C',
     grading_min: '0',
@@ -89,47 +85,6 @@ export default function RegistroPage() {
     setForm((p) => ({ ...p, [k]: v }))
     setErrors((e) => (e[k] ? { ...e, [k]: '' } : e))
   }
-
-  const loadCities = async (countryName: string) => {
-    setLoadingCities(true)
-    setCities([])
-    setForm((p) => ({ ...p, city: '' }))
-    try {
-      const res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ country: countryName }),
-      })
-      const data = await res.json()
-      if (data.data) setCities([...data.data].sort())
-    } catch {
-      setCities([])
-    } finally {
-      setLoadingCities(false)
-    }
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    fetch('https://restcountries.com/v3.1/all?fields=name,cca2')
-      .then((r) => r.json())
-      .then((data: Country[]) => {
-        if (cancelled) return
-        const sorted = data
-          .map((c) => ({ code: c.cca2, name: c.name.common }))
-          .sort((a, b) => a.name.localeCompare(b.name))
-        setCountries(sorted)
-        const co = sorted.find((c) => c.code === 'CO')
-        if (co) {
-          setForm((p) => ({ ...p, country: co.name }))
-          void loadCities(co.name)
-        }
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -324,15 +279,11 @@ export default function RegistroPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              {countries.length > 0 ? (
                 <AuthSelect
                   label={t('institution.country')}
                   icon={MapPin}
                   value={form.country}
-                  onChange={(e) => {
-                    set('country', e.target.value)
-                    void loadCities(e.target.value)
-                  }}
+                  onChange={(e) => set('country', e.target.value)}
                 >
                   <option value="">{t('select')}</option>
                   {countries.map((c) => (
@@ -341,36 +292,12 @@ export default function RegistroPage() {
                     </option>
                   ))}
                 </AuthSelect>
-              ) : (
-                <AuthField
-                  label={t('institution.country')}
-                  icon={MapPin}
-                  value={form.country}
-                  onChange={(e) => set('country', e.target.value)}
-                />
-              )}
-              {cities.length > 0 || loadingCities ? (
-                <AuthSelect
-                  label={t('institution.city')}
-                  value={form.city}
-                  onChange={(e) => set('city', e.target.value)}
-                  disabled={loadingCities}
-                >
-                  <option value="">{loadingCities ? t('loadingList') : t('select')}</option>
-                  {cities.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </AuthSelect>
-              ) : (
-                <AuthField
-                  label={t('institution.city')}
-                  value={form.city}
-                  onChange={(e) => set('city', e.target.value)}
-                  autoComplete="address-level2"
-                />
-              )}
+              <AuthField
+                label={t('institution.city')}
+                value={form.city}
+                onChange={(e) => set('city', e.target.value)}
+                autoComplete="address-level2"
+              />
             </div>
           </>
         )}

@@ -1,8 +1,9 @@
 /**
  * Archivo:      stores/auth.store.ts
  * Descripción:  Store global de autenticación con Zustand + persist. Guarda el
- *               usuario autenticado, la institución activa y los tokens JWT en
- *               localStorage bajo la clave "minimu-auth". Es la fuente de verdad
+ *               usuario autenticado y la institución activa en
+ *               localStorage ("minimu-auth"). El token de acceso vive solo en memoria y el
+ *               refresh en una cookie HttpOnly. Es la fuente de verdad
  *               para todos los layouts y el interceptor Axios.
  * Autor:        Jhonatan Felipe Vera Rico
  * Creado:       2026-05-25
@@ -37,9 +38,8 @@ interface AuthState {
   user: User | null
   institution: Institution | null
   accessToken: string | null
-  refreshToken: string | null
   isAuthenticated: boolean
-  setAuth: (user: User, accessToken: string, refreshToken: string) => void
+  setAuth: (user: User, accessToken: string) => void
   setInstitution: (institution: Institution) => void
   logout: () => void
 }
@@ -50,11 +50,10 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       institution: null,
       accessToken: null,
-      refreshToken: null,
       isAuthenticated: false,
 
-      setAuth: (user, accessToken, refreshToken) =>
-        set({ user, accessToken, refreshToken, isAuthenticated: true }),
+      setAuth: (user, accessToken) =>
+        set({ user, accessToken, isAuthenticated: true }),
 
       setInstitution: (institution) =>
         set({ institution }),
@@ -64,17 +63,20 @@ export const useAuthStore = create<AuthState>()(
           user: null,
           institution: null,
           accessToken: null,
-          refreshToken: null,
           isAuthenticated: false,
         }),
     }),
     {
       name: 'minimu-auth',
+      version: 1,
+      // Las sesiones guardadas antes llevaban los tokens: se descartan
+      migrate: (saved) => {
+        const { user, institution, isAuthenticated } = saved as AuthState
+        return { user, institution, isAuthenticated } as AuthState
+      },
       partialize: (state) => ({
         user: state.user,
         institution: state.institution,
-        accessToken: state.accessToken,
-        refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated,
       }),
     }

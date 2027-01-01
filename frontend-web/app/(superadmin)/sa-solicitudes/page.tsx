@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { requestsService, InstitutionRequest } from '@/lib/api/requests.service'
-import { CheckCircle, XCircle, Clock, X, Loader2, Copy, Check } from 'lucide-react'
+import { CheckCircle, XCircle, Clock, X, Loader2 } from 'lucide-react'
 
 const STATUS_LABELS: Record<string, { label: string; color: string; bg: string; icon: typeof Clock }> = {
   PENDING:  { label: 'Pendiente', color: '#C9A84C', bg: '#fdf8ee', icon: Clock },
@@ -13,7 +13,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string; bg: string; 
 interface CreatedRector {
   name: string
   email: string
-  password: string
+  sent: boolean
   institution: string
 }
 
@@ -29,7 +29,6 @@ export default function SolicitudesPage() {
   // Modal credenciales post-aprobación
   const [showCreds,    setShowCreds]    = useState(false)
   const [createdRector, setCreatedRector] = useState<CreatedRector | null>(null)
-  const [copied,       setCopied]       = useState(false)
 
 
   const fetchRequests = useCallback(async () => {
@@ -50,7 +49,7 @@ export default function SolicitudesPage() {
     setCreatedRector({
       name:        selected.rector_name,
       email:       selected.rector_email,
-      password:    res.temp_password,
+      sent:        res.activation_sent,
       institution: selected.institution_name,
     })
     setShowCreds(true)
@@ -74,14 +73,6 @@ export default function SolicitudesPage() {
       const e = err as { response?: { data?: { error?: string } } }
       setActionError(e.response?.data?.error || 'Error al rechazar')
     } finally { setActing(false) }
-  }
-
-  const handleCopy = () => {
-    if (!createdRector) return
-    const text = `Institución: ${createdRector.institution}\nRector: ${createdRector.name}\nCorreo: ${createdRector.email}\nContraseña temporal: ${createdRector.password}\n\nPor favor cambia tu contraseña al ingresar por primera vez.`
-    navigator.clipboard.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
   }
 
   return (
@@ -444,19 +435,20 @@ export default function SolicitudesPage() {
                 <CheckCircle size={24} color="#6ee7b7" />
               </div>
               <div className="cred-hdr-title">¡Institución aprobada!</div>
-              <div className="cred-hdr-sub">Comparte estas credenciales con el rector</div>
+              <div className="cred-hdr-sub">El rector elige su propia contraseña</div>
             </div>
             <div className="cred-body">
 
               <div className="cred-warn">
-                ⚠️ Copia y guarda estas credenciales antes de cerrar. No se volverán a mostrar.
+                {createdRector.sent
+                  ? 'Le enviamos un enlace para activar la cuenta. Vence en 3 días.'
+                  : 'No se pudo enviar el correo: envíale el enlace desde Usuarios o pídele usar «Olvidé mi contraseña».'}
               </div>
 
               {[
                 { label: 'Institución', val: createdRector.institution },
                 { label: 'Nombre del rector', val: createdRector.name },
                 { label: 'Correo de acceso', val: createdRector.email },
-                { label: 'Contraseña temporal', val: createdRector.password },
               ].map(f => (
                 <div key={f.label} className="cred-field">
                   <div className="cred-field-label">{f.label}</div>
@@ -464,9 +456,6 @@ export default function SolicitudesPage() {
                 </div>
               ))}
 
-              <button className="cred-btn-copy" onClick={handleCopy}>
-                {copied ? <><Check size={14} /> ¡Copiado!</> : <><Copy size={14} /> Copiar credenciales</>}
-              </button>
               <button className="cred-btn-close" onClick={() => { setShowCreds(false); setCreatedRector(null) }}>
                 Cerrar
               </button>
