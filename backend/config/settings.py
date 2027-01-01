@@ -126,6 +126,12 @@ SIMPLE_JWT = {
     'CHECK_REVOKE_TOKEN':     True,
 }
 
+# En local sin HTTPS se puede apagar; publicado, la cookie de sesión solo viaja cifrada
+SESSION_COOKIE_SECURE_REFRESH = env.bool('COOKIE_SECURE', default=not DEBUG)
+
+# La paginación informa el total en esta cabecera
+CORS_EXPOSE_HEADERS = ['X-Total-Count']
+
 # En desarrollo cualquier origen (Flutter web usa un puerto al azar); fuera de él, solo los listados
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 

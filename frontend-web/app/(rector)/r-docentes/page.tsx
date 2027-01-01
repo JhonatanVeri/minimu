@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 
 interface Teacher {
+  membership: string
   id:         string
   name:       string
   email:      string
@@ -43,10 +44,11 @@ export default function DocentesPage() {
       // Mapear el formato del endpoint staff
       if (tRes.status !== 'fulfilled') return
       const staffList = (tRes.value.data as {
-        user: string; user_name: string; user_email: string;
+        id: string; user: string; user_name: string; user_email: string;
         role: string; is_active: boolean; created_at: string
       }[]).filter(s => s.role === 'TEACHER').map(s => ({
         id:         s.user,
+        membership: s.id,
         name:       s.user_name,
         email:      s.user_email,
         role:       s.role,
@@ -64,6 +66,13 @@ export default function DocentesPage() {
     t.email.toLowerCase().includes(search.toLowerCase())
   )
 
+
+  const toggle = async (teacher: Teacher) => {
+    try {
+      await apiClient.patch(`/institutions/staff/${teacher.membership}/`, { is_active: !teacher.is_active })
+      await load()
+    } catch { window.alert('No se pudo cambiar el acceso') }
+  }
 
   const handleSave = async () => {
     if (!form.name || !form.email) { setError('Nombre y email son obligatorios'); return }
@@ -330,6 +339,9 @@ export default function DocentesPage() {
                     </div>
                     <div className="doc-card-email">{t.email}</div>
                   </div>
+                  <button type="button" onClick={() => toggle(t)} style={{ border:'1px solid #d5e0d1', background:'#fff', borderRadius:8, padding:'4px 8px', fontSize:11, fontWeight:700, cursor:'pointer' }}>
+                    {t.is_active ? 'Desactivar' : 'Activar'}
+                  </button>
                   <span className={t.is_active ? 'doc-badge-active' : 'doc-badge-inactive'}>
                     {t.is_active ? 'Activo' : 'Inactivo'}
                   </span>

@@ -27,6 +27,16 @@ from accounts.models import User
 from config.tenancy import belongs_to, check_tenant, first_or_none, require_institution, scope, taught_only
 
 
+IN_USE = 'Tiene información asociada y no se puede borrar.'
+
+
+def _has_dependents(obj):
+    return any(
+        relation.related_model.objects.filter(**{relation.field.name: obj}).exists()
+        for relation in obj._meta.related_objects
+    )
+
+
 # ── Generic detail mixin ──────────────────────────────────────────────────────
 
 class _DetailMixin:
@@ -73,6 +83,9 @@ class _DetailMixin:
         obj = self._get_obj(pk)
         if obj is None:
             return Response({'error': 'No encontrado'}, status=status.HTTP_404_NOT_FOUND)
+        # Borrar un grado o un período no puede llevarse por delante grupos, cursos o notas
+        if _has_dependents(obj):
+            return Response({'error': IN_USE}, status=status.HTTP_409_CONFLICT)
         try:
             obj.delete()
         except Exception as e:
@@ -403,3 +416,58 @@ class GroupDetailView(_DetailMixin, APIView):
 
     model      = Group
     serializer = GroupSerializer
+
+
+class _EditDeleteView(APIView):
+    """Cambiar o borrar un registro de la propia institución, sin arrastrar lo que ya depende de él."""
+
+    permission_classes = [IsDirector]
+    model = serializer = None
+    editable = ()
+
+    def _find(self, request, pk):
+        return first_or_none(scope(self.model.objects.all(), request.user), pk)
+
+    def patch(self, request, pk):
+        obj = self._find(request, pk)
+        if obj is None:
+            return Response({'error': 'No encontrado.'}, status=status.HTTP_404_NOT_FOUND)
+        data = {k: v for k, v in request.data.items() if k in self.editable}
+        serializer = self.serializer(obj, data=data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        check_tenant(request.user, serializer.validated_data, obj)
+        error = self.check(obj, serializer.validated_data)
+        if error:
+            return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
+        serializer.save()
+        return Response(serializer.data)
+
+    def check(self, obj, data):
+        return None
+
+    def delete(self, request, pk):
+        obj = self._find(request, pk)
+        if obj is None:
+            return Response({'error': 'No encontrado.'}, status=status.HTTP_404_NOT_FOUND)
+        if _has_dependents(obj):
+            return Response({'error': IN_USE}, status=status.HTTP_409_CONFLICT)
+        obj.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SubjectDetailView(_EditDeleteView):
+    """Una materia."""
+
+    model, serializer, editable = Subject, SubjectSerializer, ('name',)
+
+
+class CourseDetailView(_EditDeleteView):
+    """Un curso: se le puede cambiar el docente o el período."""
+
+    model, serializer, editable = Course, CourseSerializer, ('teacher', 'academic_period')
+
+    def check(self, obj, data):
+        teacher = data.get('teacher')
+        if teacher and not belongs_to(teacher, obj.institution_id):
+            return 'El docente no pertenece a la institución.'
+        return None

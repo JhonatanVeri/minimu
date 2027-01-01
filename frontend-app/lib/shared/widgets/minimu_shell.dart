@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // =============================================================================
 // Archivo      : lib/shared/widgets/minimu_shell.dart
 // Descripción  : Shell de navegación único (Glass Design Pro) para todos los
@@ -278,10 +279,21 @@ class _Sidebar extends StatelessWidget {
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'M';
     final role = session?.user.role;
 
-    // Sin animar el ancho: con contenido en modo expandido y un ancho intermedio
-    // la fila se desbordaría durante la transición.
+    // Todo sale de `t` (1 abierto, 0 contraído): ancho, textos, giro y brillo
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: collapsed ? 0 : 1),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
+      curve: Curves.easeInOut,
+      builder: (context, t, _) => _build(context, t, g, l10n, name, initial, inst, role),
+    );
+  }
+
+  Widget _build(BuildContext context, double t, GlassTheme g, AppLocalizations l10n,
+      String name, String initial, dynamic inst, UserRole? role) {
     return SizedBox(
-      width: collapsed ? 76 : 256,
+      width: 76 + t * 180,
       child: GlassSurface(
         variant: GlassVariant.strong,
         radius: AppRadius.xl,
@@ -290,9 +302,8 @@ class _Sidebar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              mainAxisAlignment:
-                  collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
               children: [
+                const SizedBox(width: 3),
                 Container(
                   width: 44,
                   height: 44,
@@ -319,10 +330,13 @@ class _Sidebar extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                               fontSize: 18)),
                 ),
-                if (!collapsed) ...[
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
+                Expanded(
+                  child: _Fading(
+                    t: t,
+                    height: 44,
+                    maxWidth: 170,
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(name,
@@ -350,7 +364,7 @@ class _Sidebar extends StatelessWidget {
                       ],
                     ),
                   ),
-                ],
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -364,6 +378,7 @@ class _Sidebar extends StatelessWidget {
                   label: navLabel(l10n, items[i].id),
                   active: i == activeIndex,
                   collapsed: collapsed,
+                  t: t,
                 ),
               ),
             ),
@@ -381,20 +396,22 @@ class _Sidebar extends StatelessWidget {
                     constraints:
                         const BoxConstraints(minHeight: kMinTouchTarget),
                     child: Row(
-                      mainAxisAlignment: collapsed
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.start,
                       children: [
-                        if (!collapsed) const SizedBox(width: AppSpacing.md),
-                        Icon(
-                            collapsed
-                                ? Icons.keyboard_double_arrow_right
-                                : Icons.keyboard_double_arrow_left,
-                            size: 20,
-                            color: g.mutedForeground),
-                        if (!collapsed) ...[
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
+                        const SizedBox(width: 15),
+                        Transform.rotate(
+                          angle: collapsed ? -t * math.pi : (1 - t) * math.pi,
+                          child: Icon(
+                              collapsed
+                                  ? Icons.keyboard_double_arrow_right
+                                  : Icons.keyboard_double_arrow_left,
+                              size: 20,
+                              color: g.mutedForeground.withValues(alpha: 1 - t * 0.4)),
+                        ),
+                        Expanded(
+                          child: _Fading(
+                            t: t,
+                            height: kMinTouchTarget,
+                            maxWidth: 190,
                             child: Text(l10n.shellCollapse,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -403,7 +420,7 @@ class _Sidebar extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: g.mutedForeground)),
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
@@ -417,17 +434,48 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
+/// Texto que acompaña a un icono: se recorta y se apaga sin desbordar la fila.
+class _Fading extends StatelessWidget {
+  final double t;
+  final double height;
+  final double maxWidth;
+  final Widget child;
+  const _Fading({required this.t, required this.height, required this.maxWidth, required this.child});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        // Del todo contraído el texto ni se construye: no lo lee nadie
+        child: t == 0 ? null : ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.centerLeft,
+            minWidth: 0,
+            maxWidth: maxWidth,
+            child: Padding(
+              padding: const EdgeInsets.only(left: AppSpacing.md),
+              child: Opacity(
+                opacity: t,
+                child: Align(alignment: Alignment.centerLeft, child: child),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _SidebarItem extends StatelessWidget {
   final NavItem item;
   final String label;
   final bool active;
   final bool collapsed;
+  final double t;
 
   const _SidebarItem({
     required this.item,
     required this.label,
     required this.active,
     required this.collapsed,
+    required this.t,
   });
 
   @override
@@ -457,19 +505,19 @@ class _SidebarItem extends StatelessWidget {
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  padding: EdgeInsets.symmetric(
-                      horizontal: collapsed ? 0 : AppSpacing.md),
                   child: Row(
-                    mainAxisAlignment: collapsed
-                        ? MainAxisAlignment.center
-                        : MainAxisAlignment.start,
                     children: [
+                      const SizedBox(width: 15),
+                      // Con el nombre al lado el icono acompaña; solo, va a pleno
                       Icon(item.icon,
                           size: 20,
-                          color: active ? g.ring : g.mutedForeground),
-                      if (!collapsed) ...[
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
+                          color: (active ? g.ring : g.mutedForeground)
+                              .withValues(alpha: 1 - t * (active ? 0.15 : 0.4))),
+                      Expanded(
+                        child: _Fading(
+                          t: t,
+                          height: kMinTouchTarget,
+                          maxWidth: 190,
                           child: Text(label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -482,7 +530,7 @@ class _SidebarItem extends StatelessWidget {
                                     : g.mutedForeground,
                               )),
                         ),
-                      ],
+                      ),
                     ],
                   ),
                 ),

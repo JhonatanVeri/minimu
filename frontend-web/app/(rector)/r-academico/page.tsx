@@ -1,5 +1,6 @@
 'use client'
 
+import { RowEditor } from '@/components/shared/row-editor'
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api/client'
 import {
@@ -13,13 +14,16 @@ interface Grade   { id: string; name: string }
 interface Group   { id: string; name: string; grade?: { id: string; name: string } }
 interface Subject { id: string; name: string; grade?: { name: string } }
 
-type Tab = 'periods' | 'grades' | 'groups' | 'subjects'
+interface Course  { id: string; subject_name: string; group_name: string; teacher: string | null; teacher_name: string | null; period_name: string }
+
+type Tab = 'periods' | 'grades' | 'groups' | 'subjects' | 'courses'
 
 const TABS: { key: Tab; label: string; icon: typeof BookOpen }[] = [
   { key: 'periods',  label: 'Períodos', icon: Calendar  },
   { key: 'grades',   label: 'Grados',   icon: Layers    },
   { key: 'groups',   label: 'Grupos',   icon: Users     },
   { key: 'subjects', label: 'Materias', icon: BookOpen  },
+  { key: 'courses',  label: 'Cursos',   icon: Users     },
 ]
 
 export default function AcademicoPage() {
@@ -28,6 +32,8 @@ export default function AcademicoPage() {
   const [grades,    setGrades]    = useState<Grade[]>([])
   const [groups,    setGroups]    = useState<Group[]>([])
   const [subjects,  setSubjects]  = useState<Subject[]>([])
+  const [courses,   setCourses]   = useState<Course[]>([])
+  const [teachers,  setTeachers]  = useState<{ value: string; label: string }[]>([])
   const [loading,   setLoading]   = useState(true)
   const [search,    setSearch]    = useState('')
   const [showModal, setShowModal] = useState(false)
@@ -40,7 +46,6 @@ export default function AcademicoPage() {
   const [formSubject, setFormSubject] = useState({ name:'', grade_id:'' })
 
   const load = async () => {
-    setLoading(true)
     try {
       const instId = useAuthStore.getState().institution?.id
       const [pRes, grdRes, grpRes, sRes] = await Promise.all([
@@ -53,6 +58,13 @@ export default function AcademicoPage() {
       setGrades(grdRes.data as Grade[])
       setGroups(grpRes.data as Group[])
       setSubjects(sRes.data as Subject[])
+      const [cRes, tRes] = await Promise.all([
+        apiClient.get(`/academic/courses/?institution_id=${instId}`).catch(() => ({ data: [] })),
+        apiClient.get(`/institutions/staff/?institution_id=${instId}`).catch(() => ({ data: [] })),
+      ])
+      setCourses(cRes.data as Course[])
+      setTeachers((tRes.data as { user: string; user_name: string; role: string }[])
+        .filter(t => t.role === 'TEACHER').map(t => ({ value: t.user, label: t.user_name })))
     } catch { } finally { setLoading(false) }
   }
 
@@ -106,14 +118,25 @@ export default function AcademicoPage() {
     if (tab === 'grades')   return grades.filter(g   => g.name.toLowerCase().includes(q))
     if (tab === 'groups')   return groups.filter(g   => g.name.toLowerCase().includes(q))
     if (tab === 'subjects') return subjects.filter(s => s.name.toLowerCase().includes(q))
+    if (tab === 'courses')  return courses.filter(c => `${c.subject_name} ${c.group_name}`.toLowerCase().includes(q))
     return []
   }
+
+  const actions = (path: string, id: string, name: string) => (
+    <RowEditor
+      label={name}
+      fields={[{ key: 'name', label: 'Nombre', value: name }]}
+      onSave={async (values) => { await apiClient.patch(`/academic/${path}/${id}/`, values); await load() }}
+      onDelete={async () => { await apiClient.delete(`/academic/${path}/${id}/`); await load() }}
+    />
+  )
 
   const modalTitle = {
     periods:  'Nuevo período',
     grades:   'Nuevo grado',
     groups:   'Nuevo grupo',
     subjects: 'Nueva materia',
+    courses:  'Nuevo curso',
   }[tab]
 
   return (
@@ -181,11 +204,13 @@ export default function AcademicoPage() {
         <div className="ac-header">
           <div>
             <div className="ac-title">Módulo Académico</div>
-            <div className="ac-sub">Gestiona períodos, grados, grupos y materias</div>
+            <div className="ac-sub">Gestiona períodos, grados, grupos, materias y cursos</div>
           </div>
-          <button className="ac-btn-new" onClick={() => { setShowModal(true); setError('') }}>
-            <Plus size={15} /> Nuevo
-          </button>
+          {tab !== 'courses' && (
+            <button className="ac-btn-new" onClick={() => { setShowModal(true); setError('') }}>
+              <Plus size={15} /> Nuevo
+            </button>
+          )}
         </div>
 
         <div className="ac-tabs">
@@ -230,6 +255,8 @@ export default function AcademicoPage() {
                   {tab === 'grades'   && <><th>Grado</th></>}
                   {tab === 'groups'   && <><th>Grupo</th><th>Grado</th></>}
                   {tab === 'subjects' && <><th>Materia</th><th>Grado</th></>}
+                  {tab === 'courses'  && <><th>Materia</th><th>Grupo</th><th>Período</th><th>Docente</th></>}
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -246,23 +273,43 @@ export default function AcademicoPage() {
                         {p.is_active ? 'Activo' : 'Inactivo'}
                       </span>
                     </td>
+                    <td>{actions('periods', p.id, p.name)}</td>
                   </tr>
                 ))}
                 {tab === 'grades' && (grades as Grade[]).filter(g => g.name.toLowerCase().includes(search.toLowerCase())).map(g => (
                   <tr key={g.id}>
                     <td style={{ fontWeight:700 }}>{g.name}</td>
+                    <td>{actions('grades', g.id, g.name)}</td>
                   </tr>
                 ))}
                 {tab === 'groups' && (groups as Group[]).filter(g => g.name.toLowerCase().includes(search.toLowerCase())).map(g => (
                   <tr key={g.id}>
                     <td style={{ fontWeight:700 }}>{g.name}</td>
                     <td style={{ color:'#6b8070' }}>{g.grade?.name ?? '—'}</td>
+                    <td>{actions('groups', g.id, g.name)}</td>
                   </tr>
                 ))}
                 {tab === 'subjects' && (subjects as Subject[]).filter(s => s.name.toLowerCase().includes(search.toLowerCase())).map(s => (
                   <tr key={s.id}>
                     <td style={{ fontWeight:700 }}>{s.name}</td>
                     <td style={{ color:'#6b8070' }}>{s.grade?.name ?? '—'}</td>
+                    <td>{actions('subjects', s.id, s.name)}</td>
+                  </tr>
+                ))}
+                {tab === 'courses' && courses.filter(c => `${c.subject_name} ${c.group_name}`.toLowerCase().includes(search.toLowerCase())).map(c => (
+                  <tr key={c.id}>
+                    <td style={{ fontWeight:700 }}>{c.subject_name}</td>
+                    <td style={{ color:'#6b8070' }}>{c.group_name}</td>
+                    <td style={{ color:'#6b8070' }}>{c.period_name}</td>
+                    <td style={{ color:'#6b8070' }}>{c.teacher_name ?? '—'}</td>
+                    <td>
+                      <RowEditor
+                        label={`${c.subject_name} ${c.group_name}`}
+                        fields={[{ key: 'teacher', label: 'Docente', value: '', options: teachers }]}
+                        onSave={async (values) => { if (values.teacher) await apiClient.patch(`/academic/courses/${c.id}/`, values); await load() }}
+                        onDelete={async () => { await apiClient.delete(`/academic/courses/${c.id}/`); await load() }}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>

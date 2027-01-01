@@ -5,6 +5,8 @@ from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
+from django.db.models import Count, Max
+from config.pagination import listing
 from .models import SupportTicket, SupportMessage
 from .serializers import (
     SupportTicketSerializer, SupportTicketListSerializer,
@@ -46,11 +48,11 @@ class SupportTicketListView(APIView):
         """Lista los tickets con sus mensajes, solo para SUPERADMIN."""
         if not _is_superadmin(request.user):
             return Response({'error': 'No autorizado'}, status=status.HTTP_403_FORBIDDEN)
-        qs = SupportTicket.objects.prefetch_related('messages').all()
+        qs = SupportTicket.objects.annotate(n_messages=Count('messages'), last_at=Max('messages__sent_at')).order_by('-created_at')
         st = request.query_params.get('status')
         if st:
             qs = qs.filter(status=st)
-        return Response(SupportTicketListSerializer(qs, many=True).data)
+        return listing(request, qs, SupportTicketListSerializer)
 
     @extend_schema(
         summary='Crear ticket de soporte (público)',

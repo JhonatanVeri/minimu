@@ -34,8 +34,10 @@ class SupportTicketListSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'email', 'subject', 'status', 'created_at', 'message_count', 'last_message_at']
 
     def get_message_count(self, obj):
-        return obj.messages.count()
+        return obj.n_messages if hasattr(obj, 'n_messages') else obj.messages.count()
 
     def get_last_message_at(self, obj):
+        if hasattr(obj, 'last_at'):
+            return obj.last_at.isoformat() if obj.last_at else None
         last = obj.messages.last()
         return last.sent_at.isoformat() if last else None

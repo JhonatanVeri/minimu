@@ -22,9 +22,29 @@ export const apiClient = axios.create({
   },
 })
 
+// Rutas de sesión: van por el mismo origen para que el navegador guarde la cookie
+export const sessionClient = axios.create({ baseURL: '/api', headers: { 'X-Session': 'cookie' } })
+
+let renewing: Promise<string> | null = null
+
+/** Una sola renovación a la vez, aunque fallen varias peticiones juntas. */
+export function renewAccess(): Promise<string> {
+  renewing ??= sessionClient
+    .post<{ access: string }>('/auth/refresh/', {})
+    .then((r) => r.data.access)
+    .finally(() => { renewing = null })
+  return renewing
+}
+
 // Interceptor — agrega el token en cada request
-apiClient.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().accessToken
+apiClient.interceptors.request.use(async (config) => {
+  const { accessToken, isAuthenticated, user, setAuth } = useAuthStore.getState()
+  let token = accessToken
+  // Al recargar solo queda la cookie: se renueva antes de pedir, no después de fallar
+  if (!token && isAuthenticated && user && !/\/auth\//.test(config.url ?? '')) {
+    token = await renewAccess().catch(() => null)
+    if (token) setAuth(user, token)
+  }
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -56,23 +76,11 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && !original._retry && !isAuthEndpoint) {
       original._retry = true
 
-      const refreshToken = useAuthStore.getState().refreshToken
-
-      if (!refreshToken) {
-        useAuthStore.getState().logout()
-        window.location.href = '/login'
-        return Promise.reject(error)
-      }
-
       try {
-        const { data } = await axios.post(`${API_URL}/auth/refresh/`, {
-          refresh: refreshToken,
-        })
-
+        const access = await renewAccess()
         const store = useAuthStore.getState()
-        store.setAuth(store.user!, data.access, refreshToken)
-
-        original.headers.Authorization = `Bearer ${data.access}`
+        store.setAuth(store.user!, access)
+        original.headers.Authorization = `Bearer ${access}`
         return apiClient(original)
       } catch {
         useAuthStore.getState().logout()

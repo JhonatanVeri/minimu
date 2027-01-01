@@ -81,3 +81,9 @@ Para publicarla, genera antes una clave de firma y declárala en `frontend-app/a
 ## Limitaciones
 
 - La API se duerme sin visitas; la primera carga tarda cerca de un minuto.
+
+## Sesión de la web
+
+Las peticiones a `/api/auth/` pasan por la propia web (reescritura de Next.js hacia `NEXT_PUBLIC_API_URL`) para que
+el token de refresco quede en una cookie `HttpOnly`. La variable se lee al compilar: si cambia la dirección de la
+API, vuelve a desplegar la web.

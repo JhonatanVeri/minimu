@@ -46,7 +46,7 @@ function signIn(user = rector) {
     user,
     institution: institution as never,
     accessToken: 't',
-    refreshToken: 'r',
+
   })
 }
 
@@ -56,7 +56,7 @@ beforeEach(() => {
   apiGet.mockReset()
   apiGet.mockResolvedValue({ data: [] })
   window.localStorage.clear()
-  useAuthStore.setState({ isAuthenticated: false, user: null, institution: null, accessToken: null, refreshToken: null })
+  useAuthStore.setState({ isAuthenticated: false, user: null, institution: null, accessToken: null })
 })
 afterEach(cleanup)
 

@@ -41,7 +41,6 @@ interface Institution {
 
 interface LoginResult {
   access: string
-  refresh: string
   user: { id: string; name: string; email: string; role: string; language?: 'es' | 'en' | 'fr' | 'pt'; theme?: 'light' | 'dark' | 'system' }
 }
 
@@ -88,7 +87,7 @@ export default function LoginPage() {
   }
 
   const finishLogin = async (data: LoginResult) => {
-    setAuth(data.user, data.access, data.refresh)
+    setAuth(data.user, data.access)
 
     try {
       if (data.user.role === 'STUDENT') {

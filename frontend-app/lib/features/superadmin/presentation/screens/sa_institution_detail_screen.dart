@@ -11,7 +11,6 @@
 // =============================================================================
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/sa_repository.dart';
@@ -283,35 +282,13 @@ class _TeacherDialogState extends State<_TeacherDialog> {
             Text('Nombre: ${_result!['name']}'),
             Text('Correo: ${_result!['email']}'),
             const SizedBox(height: 10),
-            const Text('Contraseña temporal:',
-                style: TextStyle(fontWeight: FontWeight.w600)),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${_result!['temp_password']}',
-                    style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 13,
-                        color: AppColors.darkGreen),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.copy, size: 18),
-                  tooltip: 'Copiar',
-                  onPressed: () => Clipboard.setData(ClipboardData(
-                      text: '${_result!['temp_password']}')),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
             Text(
-              _result!['email_sent'] == true
-                  ? 'Correo enviado con credenciales.'
-                  : 'No se pudo enviar el correo.',
+              _result!['activation_sent'] == true
+                  ? 'Le enviamos un enlace para elegir su contraseña (vence en 3 días).'
+                  : 'No se pudo enviar el correo. Puede usar «Olvidé mi contraseña».',
               style: TextStyle(
                 fontSize: 12,
-                color: _result!['email_sent'] == true
+                color: _result!['activation_sent'] == true
                     ? Colors.green.shade700
                     : Colors.orange.shade700,
               ),

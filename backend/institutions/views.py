@@ -17,14 +17,14 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 
+from config.pagination import listing
+from accounts.views import send_activation, unusable_password
 from .models import Institution, StaffMembership, AcademicConfig
 from .serializers import (
     InstitutionSerializer,
     StaffMembershipSerializer,
     AcademicConfigSerializer,
 )
-from config.passwords import generate_temp_password
-from config.passwords_check import password_error
 from config.permissions import IsSuperAdmin, IsRector, IsAdmin, IsStaff
 from config.tenancy import require_institution, scope
 
@@ -58,7 +58,7 @@ class InstitutionListView(APIView):
             memberships = StaffMembership.objects.filter(user=user, is_active=True)
             institution_ids = memberships.values_list('institution_id', flat=True)
             institutions = Institution.objects.filter(id__in=institution_ids)
-        return Response(InstitutionSerializer(institutions, many=True).data)
+        return listing(request, institutions.order_by('name', 'pk'), InstitutionSerializer)
 
     @extend_schema(
         summary='Crear institución',
@@ -211,7 +211,7 @@ class StaffMembershipListView(APIView):
         qs = scope(StaffMembership.objects.select_related('user'), request.user)
         if institution_id:
             qs = qs.filter(institution_id=institution_id)
-        return Response(StaffMembershipSerializer(qs, many=True).data)
+        return listing(request, qs.order_by('user__name', 'pk'), StaffMembershipSerializer)
 
     @extend_schema(
         summary='Agregar miembro al staff',
@@ -223,15 +223,13 @@ class StaffMembershipListView(APIView):
     def post(self, request):
         """
         Vincula a la institución un usuario existente o crea uno nuevo como ADMIN, DIRECTOR o
-        TEACHER, y le envía sus credenciales por correo.
+        TEACHER, y le envía un enlace para elegir su contraseña.
         """
-        import bcrypt as bcrypt_lib
         from accounts.models import User
 
         user_id        = request.data.get('user')
         name           = (request.data.get('name') or '').strip()
         email          = (request.data.get('email') or '').strip().lower()
-        password       = request.data.get('password') or ''
         role           = (request.data.get('role') or 'TEACHER').strip().upper()
         institution_id = request.data.get('institution')
         is_active      = request.data.get('is_active', True)
@@ -262,28 +260,19 @@ class StaffMembershipListView(APIView):
                     return Response({'error': 'Usuario no encontrado.'}, status=status.HTTP_404_NOT_FOUND)
             elif name and email:
                 # Crear nuevo usuario
-                if not password or len(password) < 8:
-                    return Response(
-                        {'error': 'La contraseña debe tener al menos 8 caracteres.'},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                error = password_error(password, User(email=email, name=name))
-                if error:
-                    return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
                 if User.objects.find_by_email(email):
                     return Response({'error': 'Ya existe un usuario con ese correo.'}, status=status.HTTP_400_BAD_REQUEST)
 
-                hashed = bcrypt_lib.hashpw(password.encode('utf-8'), bcrypt_lib.gensalt(12)).decode('utf-8')
                 user = User.objects.create(
                     name=name,
                     email=email,
-                    password=hashed,
+                    password=unusable_password(),
                     role=role,
                     is_active=True,
                 )
             else:
                 return Response(
-                    {'error': 'Se requiere user (UUID) o los campos name, email y password.'},
+                    {'error': 'Se requiere user (UUID) o los campos name y email.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -302,20 +291,10 @@ class StaffMembershipListView(APIView):
                 is_active=is_active,
             )
 
-        # Enviar correo de bienvenida (no bloquea la respuesta)
-        try:
-            from django.core.mail import EmailMultiAlternatives
-            msg = EmailMultiAlternatives(
-                subject='Bienvenido a MINIMU',
-                body=f'Hola {user.name},\n\nTu cuenta ha sido creada.\nCorreo: {user.email}\nContraseña: {password}\n\n— Equipo MINIMU',
-                from_email=None,
-                to=[user.email],
-            )
-            msg.send(fail_silently=False)
-        except Exception as exc:
-            logger.error('Error enviando correo a nuevo staff %s: %s', user.email, exc)
-
-        return Response(StaffMembershipSerializer(membership).data, status=status.HTTP_201_CREATED)
+        data = dict(StaffMembershipSerializer(membership).data)
+        if not user_id:
+            data['activation_sent'] = send_activation(user)
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 class StaffMembershipDetailView(APIView):
@@ -349,12 +328,9 @@ class TeacherCreateView(APIView):
 
     def post(self, request):
         """
-        Crea el usuario docente y su membresía con una contraseña temporal derivada del correo, la
-        envía por correo y la devuelve en la respuesta.
+        Crea el usuario docente y su membresía y le envía un enlace para elegir su contraseña.
+
         """
-        import bcrypt as bcrypt_lib
-        from django.core.mail import send_mail
-        from django.conf import settings
         from accounts.models import User
 
         name           = request.data.get('name', '').strip()
@@ -379,18 +355,11 @@ class TeacherCreateView(APIView):
         if User.objects.find_by_email(email):
             return Response({'error': 'Ya existe un usuario con ese email'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # 🔐 contraseña temporal
-        temp_password = generate_temp_password()
-        hashed = bcrypt_lib.hashpw(
-            temp_password.encode('utf-8'),
-            bcrypt_lib.gensalt(12)
-        ).decode('utf-8')
-
         # 👤 crear usuario docente
         teacher = User.objects.create(
             name=name,
             email=email,
-            password=hashed,
+            password=unusable_password(),
             role='TEACHER',
             is_active=True,
         )
@@ -403,38 +372,9 @@ class TeacherCreateView(APIView):
             is_active=True,
         )
 
-        # 📧 enviar correo
-        email_sent = False
-        try:
-            send_mail(
-                subject='Tus credenciales de acceso a MINIMU',
-                message=f"""Hola {name},
-
-Tu cuenta en MINIMU ha sido creada correctamente.
-
-Rol: Docente
-Correo: {email}
-Contraseña temporal: {temp_password}
-
-Accede aquí:
-{settings.FRONTEND_URL.rstrip('/')}/login
-
-Por seguridad, debes cambiar esta contraseña en tu primer inicio de sesión.
-
-Equipo MINIMU
-""",
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
-                fail_silently=False,
-            )
-            email_sent = True
-        except Exception as e:
-            logger.error('Error enviando correo a docente %s: %s', email, str(e))
-
         return Response({
             'id': str(teacher.id),
             'name': teacher.name,
             'email': teacher.email,
-            'temp_password': temp_password,
-            'email_sent': email_sent,
+            'activation_sent': send_activation(teacher),
         }, status=status.HTTP_201_CREATED)
